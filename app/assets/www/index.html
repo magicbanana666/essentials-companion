@@ -50,13 +50,14 @@
     border-radius: var(--radius); padding: 2px 8px 2px 2px; min-height: 52px; }
   .mon.dim { opacity: .45; }
   .icon { width: 48px; height: 48px; flex: none; background-repeat: no-repeat; background-size: 96px 48px;
-    image-rendering: pixelated; animation: bob .6s steps(1) infinite; }
-  .icon.sil { filter: brightness(0) opacity(.55); animation: none; }
-  .icon.s32 { width: 32px; height: 32px; background-size: 64px 32px; animation-name: bob32; }
-  .icon.s64 { width: 64px; height: 64px; background-size: 128px 64px; animation-name: bob64; }
-  @keyframes bob { 50% { background-position: -48px 0; } }
-  @keyframes bob32 { 50% { background-position: -32px 0; } }
-  @keyframes bob64 { 50% { background-position: -64px 0; } }
+    image-rendering: pixelated; }
+  .icon.sil { filter: brightness(0) opacity(.55); }
+  .icon.s32 { width: 32px; height: 32px; background-size: 64px 32px; }
+  .icon.s64 { width: 64px; height: 64px; background-size: 128px 64px; }
+  /* 2-frame icon animation, driven by a body class (setInterval at the bottom) */
+  body.f2 .icon:not(.sil) { background-position: -48px 0; }
+  body.f2 .icon.s32:not(.sil) { background-position: -32px 0; }
+  body.f2 .icon.s64:not(.sil) { background-position: -64px 0; }
   .mon .info { min-width: 0; flex: 1; }
   .mon .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
   .mon .meta { color: var(--muted); font-size: 12px; }
@@ -248,7 +249,7 @@
   header .loc .name { font-size: 18px; letter-spacing: .01em; }
   header .loc .sub b { color: var(--text); font-weight: 600; }
   .view.active { animation: viewin .18s ease-out; }
-  @keyframes viewin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes viewin { from { opacity: 0; } to { opacity: 1; } }
 
   nav { background: rgba(26, 23, 38, .96); border-top: 1px solid rgba(255,255,255,.06); padding: 4px 4px 5px; gap: 2px;
     box-shadow: 0 -2px 10px rgba(0,0,0,.25); position: relative; z-index: 2; }
@@ -380,6 +381,12 @@ const TYPE_COLORS = { NORMAL: '#9fa19f', FIRE: '#e62829', WATER: '#2980ef', GRAS
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
 const STAT_IDS = ['HP', 'ATTACK', 'DEFENSE', 'SPECIAL_ATTACK', 'SPECIAL_DEFENSE', 'SPEED'];
 
+// Replace a view's HTML only when it actually changed (avoids relayout/repaint
+// of the whole screen every time the game writes state.json).
+function setHTML(el, html) {
+  if (el._html === html) return false;
+  el._html = html; el.innerHTML = html; return true;
+}
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const img = p => p ? G + encodeURI(p).replace(/#/g, '%23') : '';
 const typeBadge = t => `<span class="tp" style="background:${TYPE_COLORS[t] || '#666'}">${esc(t)}</span>`;
@@ -417,7 +424,7 @@ async function poll() {
     if (++stateFails >= 2 && STATE) { STATE = null; lastT = 0; selMon = null; render(); }
   }
   document.getElementById('live').classList.toggle('ok', Date.now() - lastOk < 3000);
-  setTimeout(poll, 600);
+  setTimeout(poll, document.hidden ? 3000 : 600);
 }
 async function pollStatic() {
   try {
@@ -443,8 +450,11 @@ async function pollPerf() {
       const ratio = p.fps / (p.target || 40);
       chip.textContent = Math.round(p.fps) + ' / ' + p.target + ' fps' + (p.speed > 1 ? ' · ' + p.speed + '× speed' : '');
       chip.className = 'chip ' + (ratio >= .92 ? 'good' : ratio >= .7 ? 'warn' : 'bad');
-    } else if (Date.now() / 1000 - p.t > 6) { chip.textContent = ''; }
-  } catch (e) { chip.textContent = ''; }
+    }
+    // perf.json is only written while standing still (no disk I/O while walking),
+    // so an old file is normal: keep the last value, just fade it a little.
+    chip.style.opacity = Date.now() / 1000 - p.t > 6 ? '.6' : '';
+  } catch (e) { if (!STATE) chip.textContent = ''; }
   setTimeout(pollPerf, 2000);
 }
 let lastResultT = 0, pendingCmd = false;
@@ -567,22 +577,22 @@ function mapsAt(region, x, y) {
 }
 function renderRoute() {
   const el = document.getElementById('v-route');
-  if (!STATE || !STATIC) { el.innerHTML = waiting(); return; }
+  if (!STATE || !STATIC) { setHTML(el, waiting()); return; }
   const enc = STATIC.encounters[String(STATE.map.id)];
   if (!enc) {
     const p = STATE.map.pos;
     const near = p ? mapsAt(p.region, p.x, p.y).filter(id => STATIC.encounters[id]) : [];
     let html = `<div class="summary"><span class="chip">No wild Pokémon here</span></div>`;
-    if (!near.length) { el.innerHTML = html + `<div class="empty">Open <b>Map</b> to browse other routes.</div>`; return; }
+    if (!near.length) { setHTML(el, html + `<div class="empty">Open <b>Map</b> to browse other routes.</div>`); return; }
     for (const id of near) {
       const e = STATIC.encounters[id], st = routeStats(e.types);
       html += `<h3 style="color:var(--text);font-size:14px;text-transform:none;letter-spacing:0">Nearby: ${esc(e.name)} <span class="chip">${st.owned}/${st.total} caught</span></h3>` + encounterBlocks(e.types, null);
     }
-    el.innerHTML = html; return;
+    setHTML(el, html); return;
   }
   const st = routeStats(enc.types);
-  el.innerHTML = `<div class="summary"><span class="chip on">${st.owned}/${st.total} caught</span><span class="chip">${st.seen}/${st.total} seen</span>${STATE.surfing ? '<span class="chip">surfing</span>' : ''}</div>`
-    + encounterBlocks(enc.types, STATE.active);
+  setHTML(el, `<div class="summary"><span class="chip on">${st.owned}/${st.total} caught</span><span class="chip">${st.seen}/${st.total} seen</span>${STATE.surfing ? '<span class="chip">surfing</span>' : ''}</div>`
+    + encounterBlocks(enc.types, STATE.active));
 }
 
 /* ---------------- Map ---------------- */
@@ -650,8 +660,8 @@ function sheetHtml() {
 let selMon = null;
 function renderTeam() {
   const el = document.getElementById('v-team');
-  if (!STATE) { el.innerHTML = waiting(); return; }
-  el.innerHTML = '<div class="party">' + STATE.party.map((p, i) => {
+  if (!STATE) { setHTML(el, waiting()); return; }
+  setHTML(el, '<div class="party">' + STATE.party.map((p, i) => {
     if (p.egg) return `<div class="pk"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div><div class="info"><div class="nm">Egg</div></div></div>`;
     const f = p.totalhp ? p.hp / p.totalhp : 0, col = f > .5 ? 'var(--good)' : f > .2 ? 'var(--warn)' : 'var(--bad)';
     const st = STATUS[p.status] ? `<span class="st" style="background:${STATUS[p.status][1]}">${STATUS[p.status][0]}</span>` : (p.hp === 0 ? '<span class="st" style="background:#555">FNT</span>' : '');
@@ -664,12 +674,12 @@ function renderTeam() {
       <div class="hp"><i style="width:${Math.round(f * 100)}%;background-color:${col}"></i></div>
       <div class="row"><span>${p.hp}/${p.totalhp} HP</span></div>
       ${p.item ? `<div class="itm">${itm.icon ? `<img src="${img(itm.icon)}" onerror="this.remove()">` : '⧫'}<span>${esc(p.item)}</span></div>` : ''}</div></div>`;
-  }).join('') + '</div>' + (selMon !== null && STATE.party[selMon] ? monDetail(STATE.party[selMon], selMon) : '<div class="sub2" style="margin-top:10px">Tap a Pokémon for moves, ability and stats.</div>');
+  }).join('') + '</div>' + (selMon !== null && STATE.party[selMon] ? monDetail(STATE.party[selMon], selMon) : '<div class="sub2" style="margin-top:10px">Tap a Pokémon for moves, ability and stats.</div>'));
   el.querySelectorAll('.pk[data-i]').forEach(c => c.onclick = () => {
     const i = Number(c.dataset.i); selMon = selMon === i ? null : i; renderTeam();
     if (selMon !== null) document.querySelector('#v-team .detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
-  el.querySelector('[data-edit]')?.addEventListener('click', e => openEditor(Number(e.currentTarget.dataset.edit)));
+  const edb = el.querySelector('[data-edit]'); if (edb) edb.onclick = e => openEditor(Number(e.currentTarget.dataset.edit));
 }
 function monDetail(p, i) {
   const stats = (p.stats || []).map((v, k) => `<span>${STAT_NAMES[k]}</span><div class="bar"><i style="width:${Math.min(100, v / 2.5)}%"></i></div><b>${v}</b>`).join('');
@@ -685,14 +695,14 @@ function monDetail(p, i) {
 let bagPocket = Number(localStorage.getItem('pocket') || 0);
 function renderBag() {
   const el = document.getElementById('v-bag');
-  if (!STATE) { el.innerHTML = waiting(); return; }
+  if (!STATE) { setHTML(el, waiting()); return; }
   const bag = STATE.bag || [];
   if (bagPocket >= bag.length) bagPocket = 0;
   const pocket = bag[bagPocket];
-  el.innerHTML = `<div class="pills">${bag.map((p, i) => `<button data-p="${i}" class="${i === bagPocket ? 'on' : ''}">${esc(p.name)} <span style="opacity:.7">${p.items.length}</span></button>`).join('')}</div>`
+  setHTML(el, `<div class="pills">${bag.map((p, i) => `<button data-p="${i}" class="${i === bagPocket ? 'on' : ''}">${esc(p.name)} <span style="opacity:.7">${p.items.length}</span></button>`).join('')}</div>`
     + (pocket && pocket.items.length ? `<div class="items">${pocket.items.map(it =>
       `<div class="it"><img src="${img(it.icon)}" onerror="this.style.visibility='hidden'"><span>${esc(it.name)}</span><b>×${it.qty}</b></div>`).join('')}</div>`
-      : '<div class="empty">This pocket is empty.</div>');
+      : '<div class="empty">This pocket is empty.</div>'));
   el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { bagPocket = Number(b.dataset.p); localStorage.setItem('pocket', bagPocket); renderBag(); });
 }
 
@@ -700,7 +710,7 @@ function renderBag() {
 function renderBattle() {
   const el = document.getElementById('v-battle');
   const b = STATE?.battle;
-  if (!b) { el.innerHTML = '<div class="empty">No battle in progress.</div>'; return; }
+  if (!b) { setHTML(el, '<div class="empty">No battle in progress.</div>'); return; }
   let html = '<h3>Opponent' + (b.foes.length > 1 ? 's' : '') + (b.wild ? ' (wild)' : '') + '</h3>';
   for (const f of b.foes) {
     const fr = f.totalhp ? f.hp / f.totalhp : 0, col = fr > .5 ? 'var(--good)' : fr > .2 ? 'var(--warn)' : 'var(--bad)';
@@ -715,7 +725,7 @@ function renderBattle() {
       ${c.immune.length ? `<div class="chartrow"><span class="lbl">Immune</span>${c.immune.map(typeBadge).join(' ')}</div>` : ''}</div>`;
   }
   for (const m of b.mine) html += `<h3>Your ${esc(m.name)} · Lv ${m.level} · ${m.hp}/${m.totalhp} HP</h3><div class="moves">${(m.moves || []).map(mv => moveCard(mv, mv.vs)).join('')}</div>`;
-  el.innerHTML = html;
+  setHTML(el, html);
 }
 
 /* ---------------- Guide ---------------- */
@@ -978,7 +988,7 @@ async function loadLeaders() {
 }
 async function renderBadges() {
   const el = document.getElementById('v-badges');
-  if (!STATE) { el.innerHTML = waiting(); return; }
+  if (!STATE) { setHTML(el, waiting()); return; }
   const hasList = Array.isArray(STATE.player.badge_list);
   const list = STATE.player.badge_list || [];
   const curRegion = STATE.map?.pos?.region ?? STATE.player.region;
@@ -1008,7 +1018,7 @@ async function renderBadges() {
       ${others.length ? `<details class="lw"><summary>Elite Four & Champions (${others.length})</summary><div class="leaders">${others.map(card).join('')}</div></details>` : ''}
     </div>`;
   }
-  el.innerHTML = html;
+  setHTML(el, html);
 }
 
 /* ---------------- Picker ---------------- */
@@ -1275,6 +1285,8 @@ document.addEventListener('pointerdown', e => { if (isTextField(e.target)) wantF
 document.addEventListener('focusout', () => setTimeout(() => { if (!isTextField(document.activeElement)) wantFocus(false); }, 150), true);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && isTextField(e.target)) e.target.blur(); }, true);
 setView(view);
+// icon animation: one class flip every 300 ms, only while visible
+setInterval(() => { if (!document.hidden) document.body.classList.toggle('f2'); }, 300);
 poll(); pollStatic(); pollPerf(); pollResult();
 </script>
 </body>

@@ -177,6 +177,35 @@ module WideScreen
     log(e)
   end
 
+  # Screens that open without a fade (Poké Mart): keep the overworld wide, draw
+  # the screen centred at 4:3 and dim the map on both sides.
+  def centered(&block)
+    return yield if !enabled? || @pillar || @depth > 0 || real_width <= NORMAL_W
+    pillar_on do
+      make_dim
+      yield
+    end
+  end
+
+  def make_dim
+    dispose_fill
+    off = offset
+    return if off <= 0
+    suspend do
+      parts = []
+      [0, off + NORMAL_W].each do |vx|
+        vp = Viewport.new(vx, 0, off, HEIGHT)
+        vp.z = 99998
+        vp.color = Color.new(0, 0, 0, 150)
+        parts.push(vp)
+      end
+      @fill = [parts, []]
+    end
+  rescue Exception => e
+    raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+    log(e)
+  end
+
   def dispose_fill
     return if !@fill
     parts, bitmaps = @fill
@@ -255,6 +284,202 @@ class PokeBattle_Scene
     __ws_pbCreateBackdropSprites
     bg = @sprites["battle_bg"]
     WideScreen.make_fill(bg.bitmap) if bg && bg.bitmap && WideScreen.pillar?
+  end
+end
+
+# Poké Mart: Buy/Sell open without a fade and lay out against Graphics.width,
+# so at 682 wide the item list and text box ended up off the shop background.
+if defined?(PokemonMartScreen)
+  class PokemonMartScreen
+    alias __ws_pbBuyScreen pbBuyScreen unless method_defined?(:__ws_pbBuyScreen)
+    def pbBuyScreen(*args)
+      WideScreen.centered { __ws_pbBuyScreen(*args) }
+    end
+
+    alias __ws_pbSellScreen pbSellScreen unless method_defined?(:__ws_pbSellScreen)
+    def pbSellScreen(*args)
+      WideScreen.centered { __ws_pbSellScreen(*args) }
+    end
+  end
+end
+
+# While a centred screen is open the overworld behind it is still drawn and
+# updated: it must keep using the real (wide) screen size, not the faked 512.
+alias __ws_pbUpdateSceneMap pbUpdateSceneMap unless defined?(__ws_pbUpdateSceneMap)
+def pbUpdateSceneMap(*args)
+  WideScreen.suspend { __ws_pbUpdateSceneMap(*args) }
+end
+
+alias __ws_pbScrollMap pbScrollMap unless defined?(__ws_pbScrollMap)
+def pbScrollMap(*args)
+  WideScreen.suspend { __ws_pbScrollMap(*args) }
+end
+
+class Spriteset_Map
+  alias __ws_ssm_update update unless method_defined?(:__ws_ssm_update)
+  def update(*args)
+    WideScreen.suspend { __ws_ssm_update(*args) }
+  end
+end
+
+#-------------------------------------------------------------------------------
+# Room mask: Fire Ash packs many identical interiors (marts, centres, houses)
+# side by side on one big map, separated by 8 columns of a black filler tile.
+# At 4:3 you never see the neighbouring room; at 16:9 you would. The room the
+# player is in is found by a flood fill over non-filler tiles, and everything
+# left/right of it is covered with black (only while the screen is wide).
+#-------------------------------------------------------------------------------
+module WideScreen
+  module RoomMask
+    @map_id = nil
+    @filler = nil
+    @box    = nil   # [x0, y0, x1, y1] in tiles (inclusive)
+    @sprites = nil
+
+    module_function
+
+    # The most common plain tile (layer 0 only) if it covers a big part of the
+    # map and is (nearly) black in the tileset image; nil otherwise.
+    def find_filler(d)
+      xs, ys = d.xsize, d.ysize
+      counts = Hash.new(0)
+      ys.times do |y|
+        xs.times do |x|
+          id = d[x, y, 0]
+          next if !id || id < 384 || (d[x, y, 1] || 0) != 0 || (d.zsize > 2 && (d[x, y, 2] || 0) != 0)
+          counts[id] += 1
+        end
+      end
+      id, n = counts.max_by { |_k, v| v }
+      return nil if !id || n < xs * ys / 4
+      bmp = RPG::Cache.tileset($game_map.tileset_name) rescue nil
+      return nil if !bmp
+      i = id - 384
+      sx = (i % 8) * 32
+      sy = (i / 8) * 32
+      [4, 15, 27].each do |ox|
+        [4, 15, 27].each do |oy|
+          c = bmp.get_pixel(sx + ox, sy + oy)
+          return nil if c.alpha > 0 && c.red + c.green + c.blue > 45
+        end
+      end
+      id
+    end
+
+    def void?(d, x, y)
+      a = d[x, y, 0] || 0
+      b = d[x, y, 1] || 0
+      c = d.zsize > 2 ? (d[x, y, 2] || 0) : 0
+      return true if a == 0 && b == 0 && c == 0
+      a == @filler && b == 0 && c == 0
+    end
+
+    def find_room(d, px, py)
+      return nil if !@filler || px < 0 || py < 0 || px >= d.xsize || py >= d.ysize
+      return nil if void?(d, px, py)
+      xs, ys = d.xsize, d.ysize
+      seen = {}
+      stack = [[px, py]]
+      seen[py * xs + px] = true
+      x0 = x1 = px; y0 = y1 = py
+      while (cur = stack.pop)
+        x, y = cur
+        x0 = x if x < x0; x1 = x if x > x1; y0 = y if y < y0; y1 = y if y > y1
+        [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].each do |nx, ny|
+          next if nx < 0 || ny < 0 || nx >= xs || ny >= ys
+          k = ny * xs + nx
+          next if seen[k] || void?(d, nx, ny)
+          seen[k] = true
+          stack.push([nx, ny])
+        end
+      end
+      return nil if x0 == 0 && x1 == xs - 1   # spans the whole map: nothing to hide
+      [x0, y0, x1, y1]
+    end
+
+    def update
+      if !WideScreen.enabled? || WideScreen.real_width <= WideScreen::NORMAL_W || !$game_map || !$game_player
+        hide
+        return
+      end
+      d = $game_map.data
+      if @map_id != $game_map.map_id
+        @map_id = $game_map.map_id
+        @filler = find_filler(d)
+        @box = nil
+        @box_at = nil
+      end
+      if !@filler
+        hide
+        return
+      end
+      px, py = $game_player.x, $game_player.y
+      inside = @box && px >= @box[0] && px <= @box[2] && py >= @box[1] && py <= @box[3]
+      if !inside && @box_at != [px, py]
+        @box_at = [px, py]
+        @box = find_room(d, px, py) || false
+      end
+      return hide if !@box
+      draw
+    rescue Exception => e
+      raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+      WideScreen.log(e)
+      @filler = nil
+      hide
+    end
+
+    def viewport
+      Spriteset_Map.class_variable_get(:@@viewport1) rescue nil
+    end
+
+    def draw
+      vp = viewport
+      return hide if !vp || vp.disposed?
+      if !@sprites || @sprites.any? { |s| s.disposed? } || @sprites[0].viewport != vp
+        dispose
+        bmp = Bitmap.new(16, 16)
+        bmp.fill_rect(0, 0, 16, 16, Color.new(0, 0, 0))
+        @sprites = 2.times.map do
+          s = Sprite.new(vp)
+          s.bitmap = bmp
+          s.z = 99_000
+          s
+        end
+      end
+      w = WideScreen.real_width
+      h = WideScreen::HEIGHT
+      tw = Game_Map::TILE_WIDTH
+      left  = @box[0] * tw - ($game_map.display_x / Game_Map::X_SUBPIXELS.to_f).round
+      right = (@box[2] + 1) * tw - ($game_map.display_x / Game_Map::X_SUBPIXELS.to_f).round
+      l, r = @sprites
+      l.visible = left > 0
+      l.x = 0; l.y = 0
+      l.zoom_x = [left, 1].max / 16.0; l.zoom_y = h / 16.0
+      r.visible = right < w
+      r.x = right; r.y = 0
+      r.zoom_x = [w - right, 1].max / 16.0; r.zoom_y = h / 16.0
+    end
+
+    def hide
+      @sprites.each { |s| s.visible = false if !s.disposed? } if @sprites
+    end
+
+    def dispose
+      return if !@sprites
+      bmp = @sprites[0].bitmap rescue nil
+      @sprites.each { |s| s.dispose if !s.disposed? }
+      bmp.dispose if bmp && !bmp.disposed?
+      @sprites = nil
+    end
+  end
+end
+
+class Spriteset_Map
+  alias __ws_mask_update update unless method_defined?(:__ws_mask_update)
+  def update(*args)
+    ret = __ws_mask_update(*args)
+    WideScreen::RoomMask.update
+    ret
   end
 end
 

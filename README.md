@@ -29,7 +29,7 @@ The header shows the location, badges, money, day/night, Pokédex progress and t
 
 * `DualScreenExport.rb` – writes the game state to `DualScreen/*.json` inside the game folder.
 * `DualScreenCheats.rb` – executes cheat / editor commands from the app (only while you walk on the overworld) and writes the data lists for the editor.
-* `WideScreen.rb` – renders the overworld at 682×384 (16:9) instead of 512×384, so you *see more* instead of stretching. Menus switch to 4:3 behind a fade; battles stay exactly as designed in the centre with the sides filled by a blurred copy of the battle background. Disable it by creating an empty file `DualScreen/no_widescreen` in the game folder.
+* `WideScreen.rb` – renders the overworld at 682×384 (16:9) instead of 512×384, so you *see more* instead of stretching. Menus switch to 4:3 behind a fade; battles stay exactly as designed in the centre with the sides filled by a blurred copy of the battle background. The Poké Mart buy/sell screens are shown centred at 4:3 with the map dimmed at the sides. On maps that pack several interiors side by side (separated by a black filler tile, e.g. the Poké Mart map), everything outside the room you are in is blacked out, so the wider view never shows the neighbouring room. Disable it by creating an empty file `DualScreen/no_widescreen` in the game folder.
 
 Everything is wrapped in error handling: a problem in a plugin is logged to `DualScreen/error.txt` / `widescreen_error.txt` and never stops the game.
 
@@ -96,6 +96,7 @@ A local signing key (`app/companion.keystore`, git-ignored) is generated on the 
 
 * `tools/extract_scripts.py` – dump `Scripts.rxdata` / `PluginScripts.rxdata` to `.rb` files for reading.
 * `tools/test_plugins.rb` – smoke test for the plugins outside the game (JSON writer/parser, hooks). Runs with JRuby or MRI.
+* `tools/test_widescreen.rb` – stub test for `WideScreen.rb` (centred Poké Mart, room mask).
 * Tested with Fire Ash 3.7, JoiPlay 1.22 (RPG Maker plugin), AYN Thor (Android 13).
 
 ## Notes

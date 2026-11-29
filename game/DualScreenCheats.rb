@@ -288,16 +288,25 @@ module DualScreenCheats
     @fps_t ||= now
     @fps_fc ||= Graphics.frame_count
     @fps_frames += 1
-    if now - @fps_t >= 2.0 && !($game_player && $game_player.moving?)
+    # slowest frame (ms) since the last perf.json, also while walking
+    if @last_tick
+      gap = (now - @last_tick) * 1000.0
+      @worst = gap if gap > (@worst || 0) && gap < 5000
+      @walk_worst = gap if gap > (@walk_worst || 0) && gap < 5000 && $game_player && $game_player.moving?
+    end
+    @last_tick = now
+    if now - @fps_t >= 2.0 && DualScreenExport.idle?
       dt = now - @fps_t
       drawn = (Graphics.frame_count - @fps_fc) / dt
       DualScreenExport.write_file(PERF_FILE, DualScreenExport.json({
         "fps" => drawn.round(1), "logic" => (@fps_frames / dt).round(1),
-        "target" => Graphics.frame_rate, "speed" => ($GameSpeed || 1), "t" => Time.now.to_f }))
-      @fps_t = now; @fps_frames = 0; @fps_fc = Graphics.frame_count
+        "target" => Graphics.frame_rate, "speed" => ($GameSpeed || 1),
+        "worst_ms" => (@worst || 0).round(1), "walk_worst_ms" => (@walk_worst || 0).round(1),
+        "t" => Time.now.to_f }))
+      @fps_t = now; @fps_frames = 0; @fps_fc = Graphics.frame_count; @worst = 0; @walk_worst = 0
     end
-    return if @frame % 10 != 0
-    return if $game_player && $game_player.moving?
+    return if @frame % 20 != 0
+    return if !DualScreenExport.idle?
     export_editor if !@editor_done && $Trainer
     process_commands if $Trainer
   rescue Exception => e

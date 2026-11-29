@@ -376,11 +376,30 @@ module DualScreenExport
   end
 
   #-----------------------------------------------------------------------------
+  # Frames the player has been standing still. Disk writes to shared storage
+  # (FUSE on Android) can stall the game, so they only happen when the player
+  # has stood still for a moment, never on the single frame between two steps
+  # while a direction is held.
+  IDLE_FRAMES = 8
+  @still = 0
+
+  def track_idle
+    p = $game_player
+    moving = p && (p.moving? || (p.jumping? rescue false) || ($game_temp.player_transferring rescue false))
+    @still = moving ? 0 : @still + 1
+    @idle_fc = Graphics.frame_count
+  end
+
+  # Also idle when the map is not being updated (battle, menus run their own loop)
+  def idle?
+    @still >= IDLE_FRAMES || Graphics.frame_count - (@idle_fc || 0) > 3
+  end
+
   def update
     return if !$game_map || !$game_player || !$Trainer
     @frame += 1
     return if @frame % CHECK_FRAMES != 0
-    return if $game_player.moving? || ($game_player.jumping? rescue false) # no disk I/O while walking (stutter fix)
+    return if !idle? # no disk I/O while walking (stutter fix)
     export_static if !@static_done
     sig = signature
     return if sig == @last_sig
@@ -473,20 +492,24 @@ class Scene_Map
   alias __dualscreen_update update unless method_defined?(:__dualscreen_update)
   def update
     __dualscreen_update
+    DualScreenExport.track_idle
     DualScreenExport.update
   end
 end
 
 Events.onMapChange += proc { |_sender, _e| DualScreenExport.force }
 
-# Heartbeat: DualScreen/alive.txt is refreshed about once a second from every
+# Heartbeat: DualScreen/alive.txt is refreshed every 2 seconds from every
 # screen (title, overworld, menus, battles). The companion app's watcher uses it
-# to know that Fire Ash (and not another JoiPlay game) is running.
+# (4 s window) to know that Fire Ash (and not another JoiPlay game) is running,
+# only to decide when to show the overlay. Skipped while walking on the map:
+# the overlay is already up then, and the write would cause a hitch.
 module DualScreenExport
   @alive_at = 0.0
   def self.heartbeat
     now = Time.now.to_f
-    return if now - @alive_at < 1.0
+    return if now - @alive_at < 2.0
+    return if $scene.is_a?(Scene_Map) && !idle?
     @alive_at = now
     File.open(DIR + "/alive.txt", "wb") { |f| f.write(now.to_i.to_s) }
   rescue
