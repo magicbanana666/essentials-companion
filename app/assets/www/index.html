@@ -360,6 +360,11 @@
   .boxgrid .sl .up { position: absolute; right: 2px; top: 1px; font-size: 10px; color: var(--good); font-weight: 900; }
   .boxgrid .sl .sh { position: absolute; left: 3px; top: 1px; font-size: 10px; color: var(--accent2); }
   .pcnote { color: var(--muted); font-size: 12px; margin: 6px 2px 0; }
+  .sortbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0 0; }
+  .sortbar .pills { margin: 0; }
+  .sortbar .pills button { padding: 5px 10px; }
+  .sortbar .go { margin-left: auto; }
+  .sortbar .go.armed { background: var(--warn); border-color: var(--warn); color: #2a2000; }
 </style>
 </head>
 <body>
@@ -878,8 +883,37 @@ function renderPC() {
   const where = PC.held ? 'Holding a Pokémon' : PC.in_party ? 'In your party' : `Box ${PC.box + 1}/${PC.boxes}`;
   setHTML(el, `<div class="pcwrap"><div>${pcMonCard(PC.mon)}</div>
     <div class="boxcard"><div class="bh"><b>${esc(PC.box_name)}</b><span class="chip">${where}</span></div>
-    <div class="boxgrid">${grid}</div><div class="pcnote"><b style="color:var(--good)">▲</b> = evolves at the next level-up</div></div></div>`);
+    <div class="boxgrid">${grid}</div><div class="pcnote"><b style="color:var(--good)">▲</b> = evolves at the next level-up</div>
+    ${sortBar()}</div></div>`);
 }
+
+/* ---------------- Sort PC boxes ---------------- */
+let sortBy = localStorage.getItem('sortBy') || 'number', sortRev = localStorage.getItem('sortRev') === '1';
+function sortBar() {
+  return `<div class="sortbar"><span class="sub2" style="margin:0">Sort all boxes:</span>
+    <div class="pills"><button data-sortby="number" class="${sortBy === 'number' ? 'on' : ''}">No.</button><button data-sortby="type" class="${sortBy === 'type' ? 'on' : ''}">Type</button>
+    <button data-sortrev class="${sortRev ? 'on' : ''}">⇅ Reverse</button></div>
+    <button class="btn primary small go" data-sortgo>Sort</button></div>`;
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-sortby],[data-sortrev],[data-sortgo]');
+  if (!t) return;
+  ev.stopPropagation();
+  if (t.dataset.sortby) { sortBy = t.dataset.sortby; localStorage.setItem('sortBy', sortBy); }
+  else if (t.hasAttribute('data-sortrev')) { sortRev = !sortRev; localStorage.setItem('sortRev', sortRev ? '1' : '0'); }
+  else {
+    if (!t.classList.contains('armed')) {
+      t.classList.add('armed'); t.textContent = 'Tap again to sort';
+      clearTimeout(t._t); t._t = setTimeout(() => { t.classList.remove('armed'); t.textContent = 'Sort'; }, 4000);
+      return;
+    }
+    clearTimeout(t._t); t.classList.remove('armed'); t.textContent = 'Sent…'; t.disabled = true;
+    send({ op: 'sort_boxes', by: sortBy, reverse: sortRev }, PC?.open ? 'Sent – sorting…' : 'Sent – sorts on the overworld…');
+    return;
+  }
+  t.closest('.sortbar').querySelectorAll('[data-sortby]').forEach(b => b.classList.toggle('on', b.dataset.sortby === sortBy));
+  t.closest('.sortbar').querySelector('[data-sortrev]').classList.toggle('on', sortRev);
+}, true);
 
 /* ---------------- Bag ---------------- */
 let bagPocket = Number(localStorage.getItem('pocket') || 0);
@@ -1375,6 +1409,8 @@ function renderCheats() {
     <div class="card" style="grid-column:1/-1"><h4>⏩ Game speed <span class="sub2" style="margin:0;font-weight:400">same as F7 / AUX, but pick directly</span></h4>
       <div class="pills" style="margin:0">${[1, 2, 3, 4, 5].map(v => `<button data-speed="${v}" class="${(PERF?.speed || 1) === v ? 'on' : ''}" style="flex:1;font-size:14px;padding:8px 0">${v}×</button>`).join('')}</div></div>
     <div class="card"><h4>🚫 Repel</h4><div class="rowc"><button class="btn" data-repel="9999">No wild encounters</button><button class="btn" data-repel="0">Off</button></div></div>
+    <div class="card" style="grid-column:1/-1"><h4>🗃 Sort PC boxes</h4>
+      <div class="sub2" style="margin:0">Puts every boxed Pokémon in order, starting at box 1 (party not touched, eggs last). Also works while a PC box is open.</div>${sortBar()}</div>
     <div class="card"><h4>👻 Walk through walls</h4><div class="rowc"><button class="btn" data-noclip="1">On</button><button class="btn" data-noclip="0">Off</button></div>
       <div class="sub2" style="margin-top:6px">Turn it off before saving.</div></div>
   </div>`;
