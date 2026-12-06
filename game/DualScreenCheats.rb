@@ -261,7 +261,7 @@ module DualScreenCheats
       raise "Pokémon not found" if !pk
       raise "#{pk.name} can't evolve with #{iname} right now" if !pk.check_evolution_on_use_item(item)
       before = pk.species
-      pbUseItemOnPokemon(item, pk, ItemScene.new)
+      pbUseItemOnPokemon(item, pk, ItemScene.new(@pc_scene))
       pk.species != before ? "Evolved into #{pk.speciesName}!" : "#{pk.name} did not evolve"
     else
       raise "Unknown command #{op}"
@@ -282,10 +282,15 @@ module DualScreenCheats
 
   # Stand-in for the party screen when the game's item code is run from the
   # companion: messages go to the normal message box, refreshes are no-ops.
+  # Inside the PC, messages use the box screen's own message box and the box
+  # sprites are rebuilt afterwards.
   class ItemScene
-    def pbDisplay(msg); pbMessage(msg); end
+    def initialize(pc = nil); @pc = pc; end
+    def pbDisplay(msg); @pc ? @pc.pbDisplay(msg) : pbMessage(msg); end
     def pbConfirm(msg); pbConfirmMessage(msg); end
-    def pbUpdate; end
+    def pbUpdate; @pc.update if @pc; end
+    def pbHardRefresh; @pc.pbHardRefresh if @pc; end
+    def pbRefresh; @pc.pbRefresh if @pc; end
     def method_missing(*_args); nil; end
   end
 
@@ -297,15 +302,29 @@ module DualScreenCheats
       ($game_player.move_route_forcing rescue false)
   end
 
-  def process_commands
-    return if !File.exist?(CMD_FILE)
+  # pc_scene: called from the open PC box screen. Only item evolutions run
+  # there; anything else stays in cmd.json until you are back on the map.
+  # Returns true when commands were processed.
+  def process_commands(pc_scene = nil)
+    return false if !File.exist?(CMD_FILE)
     text = File.open(CMD_FILE, "rb") { |f| f.read }
-    return if text.include?("use_evo_item") && busy?
+    data = parse_json(text.dup.force_encoding("UTF-8")) rescue nil
+    cmds = (data.is_a?(Array) ? data : [data]).compact
+    if pc_scene
+      return false if cmds.empty? || cmds.any? { |c| !c.is_a?(Hash) || c["op"] != "use_evo_item" }
+    elsif text.include?("use_evo_item") && busy?
+      return false
+    end
     File.delete(CMD_FILE) rescue nil
-    data = parse_json(text.force_encoding("UTF-8")) rescue nil
-    cmds = data.is_a?(Array) ? data : [data]
+    @pc_scene = pc_scene
     results = []
-    cmds.compact.each do |c|
+    done = {}
+    cmds.each do |c|
+      if c["op"] == "use_evo_item"   # a double tap queues the same command twice
+        key = [c["pid"], c["item"]]
+        next if done[key]
+        done[key] = true
+      end
       begin
         msg = run(c)
         results.push({ "id" => c["id"], "ok" => true, "msg" => msg.to_s })
@@ -317,6 +336,9 @@ module DualScreenCheats
     pbSEPlay("GUI save choice") rescue nil
     DualScreenExport.write_file(RESULT_FILE, DualScreenExport.json({ "t" => Time.now.to_f, "results" => results }))
     DualScreenExport.force
+    true
+  ensure
+    @pc_scene = nil
   end
 
   #-----------------------------------------------------------------------------

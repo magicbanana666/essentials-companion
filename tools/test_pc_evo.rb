@@ -77,6 +77,9 @@ class PokemonStorageScene
   def pbStartBox(screen, cmd); @screen = screen; @storage = screen.instance_variable_get(:@storage); @log = [:start]; pbUpdateOverlay(0); end
   def pbUpdateOverlay(selection, party = nil); @log.push([:overlay, selection]); end
   def pbCloseBox; @log.push(:close); end
+  def update; @log.push(:update) if @log; end
+  def pbHardRefresh; @log.push(:hard_refresh); end
+  def pbDisplay(m); @log.push([:display, m]); end
 end
 
 load File.join(GAME, "DualScreenExport.rb")
@@ -172,4 +175,20 @@ check "command kept while an event is running", File.exist?(DualScreenCheats::CM
 $game_system.map_interpreter.r = false
 DualScreenCheats.process_commands
 check "command processed once free", !File.exist?(DualScreenCheats::CMD_FILE) && File.read(DualScreenCheats::RESULT_FILE).include?("No Thunder Stone")
+# ---- inside the open PC box ------------------------------------------------------
+class Bag; def pbHasItem?(i); i == :THUNDERSTONE; end; end
+pika_party.item = nil
+$game_system.map_interpreter.r = false
+pcs = PokemonStorageScene.new
+pcs.pbStartBox(screen, 0)
+File.write(DualScreenCheats::CMD_FILE, '[{"op":"money","value":5},{"op":"use_evo_item","pid":111,"item":"THUNDERSTONE"}]')
+25.times { pcs.update }
+check "mixed commands wait for the overworld while in the PC", File.exist?(DualScreenCheats::CMD_FILE) && pika_party.species == :PIKACHU
+$used.clear
+File.write(DualScreenCheats::CMD_FILE, '[{"op":"use_evo_item","pid":111,"item":"THUNDERSTONE"},{"op":"use_evo_item","pid":111,"item":"THUNDERSTONE"}]')
+25.times { pcs.update }
+check "item evolution runs inside the PC", !File.exist?(DualScreenCheats::CMD_FILE) && pika_party.species == :RAICHU
+check "double tap used the stone only once", $used == [[:THUNDERSTONE, 111]]
+check "box screen refreshed", pcs.log.include?(:hard_refresh)
+check "pc scene released afterwards", DualScreenCheats.instance_variable_get(:@pc_scene).nil?
 puts "ALL OK"

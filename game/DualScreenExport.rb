@@ -694,6 +694,25 @@ module DualScreenPC
   def write(obj)
     DualScreenExport.write_file(FILE, DualScreenExport.json(obj))
   end
+
+  # "Use <stone>" from the companion while the box is open: run it right here
+  # (see DualScreenCheats.process_commands), then refresh the box screen.
+  def poll_commands(scene)
+    return if @in_cmd || !defined?(DualScreenCheats)
+    @cmd_frame = (@cmd_frame || 0) + 1
+    return if @cmd_frame % 20 != 0
+    @in_cmd = true
+    if DualScreenCheats.process_commands(scene)
+      storage = scene.instance_variable_get(:@storage)
+      (scene.pbHardRefresh rescue nil)
+      (scene.pbUpdateOverlay(@sel.to_i, @in_party ? storage.party : nil) rescue nil) if @sel
+    end
+  rescue Exception => e
+    raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+    DualScreenExport.log_error(e)
+  ensure
+    @in_cmd = false
+  end
 end
 
 if defined?(PokemonStorageScene)
@@ -708,6 +727,12 @@ if defined?(PokemonStorageScene)
     def pbUpdateOverlay(selection, party = nil)
       DualScreenPC.hover(self, selection, party) rescue nil
       __dspc_pbUpdateOverlay(selection, party)
+    end
+
+    alias __dspc_update update unless method_defined?(:__dspc_update)
+    def update(*args)
+      __dspc_update(*args)
+      DualScreenPC.poll_commands(self)
     end
 
     alias __dspc_pbCloseBox pbCloseBox unless method_defined?(:__dspc_pbCloseBox)
