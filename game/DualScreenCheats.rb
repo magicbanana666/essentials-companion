@@ -252,14 +252,55 @@ module DualScreenCheats
       pk.calc_stats
       pk.heal if f["heal"]
       "#{pk.name} updated"
+    when "use_evo_item"
+      item = sym(cmd["item"])
+      raise "Unknown item" if !item || !GameData::Item.exists?(item)
+      iname = GameData::Item.get(item).name
+      raise "No #{iname} in your bag" if !$PokemonBag.pbHasItem?(item)
+      pk = find_pokemon(cmd["pid"].to_i)
+      raise "Pokémon not found" if !pk
+      raise "#{pk.name} can't evolve with #{iname} right now" if !pk.check_evolution_on_use_item(item)
+      before = pk.species
+      pbUseItemOnPokemon(item, pk, ItemScene.new)
+      pk.species != before ? "Evolved into #{pk.speciesName}!" : "#{pk.name} did not evolve"
     else
       raise "Unknown command #{op}"
     end
   end
 
+  # Party first, then every PC box (personalID is unique per Pokémon)
+  def find_pokemon(pid)
+    ($Trainer.party || []).each { |p| return p if p && p.personalID == pid }
+    st = $PokemonStorage
+    if st
+      (0...st.maxBoxes).each do |b|
+        (0...st.maxPokemon(b)).each { |i| p = st[b, i]; return p if p && p.personalID == pid }
+      end
+    end
+    nil
+  end
+
+  # Stand-in for the party screen when the game's item code is run from the
+  # companion: messages go to the normal message box, refreshes are no-ops.
+  class ItemScene
+    def pbDisplay(msg); pbMessage(msg); end
+    def pbConfirm(msg); pbConfirmMessage(msg); end
+    def pbUpdate; end
+    def method_missing(*_args); nil; end
+  end
+
+  # Commands that open the game's own scenes (evolution) wait until no event or
+  # message is running.
+  def busy?
+    ($game_system.map_interpreter.running? rescue false) ||
+      ($game_temp.message_window_showing rescue false) ||
+      ($game_player.move_route_forcing rescue false)
+  end
+
   def process_commands
     return if !File.exist?(CMD_FILE)
     text = File.open(CMD_FILE, "rb") { |f| f.read }
+    return if text.include?("use_evo_item") && busy?
     File.delete(CMD_FILE) rescue nil
     data = parse_json(text.force_encoding("UTF-8")) rescue nil
     cmds = data.is_a?(Array) ? data : [data]

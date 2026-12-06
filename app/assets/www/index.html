@@ -310,6 +310,56 @@
     border-radius: var(--radius); padding: 12px; margin-bottom: 8px; }
   .settings input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
   .path { font-family: monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+
+  /* Evolution */
+  .evo { margin-top: 10px; display: grid; gap: 6px; }
+  .evo .ev { display: flex; align-items: center; gap: 8px; background: var(--panel2); border-radius: 10px; padding: 4px 10px 4px 4px; border-left: 4px solid var(--line); }
+  .evo .ev.ready { border-left-color: var(--good); background: linear-gradient(90deg, rgba(91,214,138,.16), var(--panel2) 60%); }
+  .evo .ev.soon { border-left-color: var(--accent2); }
+  .evo .ev .t { flex: 1; min-width: 0; }
+  .evo .ev .t b { font-size: 14px; }
+  .evo .ev .req { font-size: 12.5px; color: #ddd5ee; margin-top: 1px; }
+  .evo .ev .req img { width: 22px; height: 22px; vertical-align: -6px; image-rendering: pixelated; }
+  .evo .ev .st2 { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .evo .ev.ready .st2 { color: var(--good); }
+  .evo .ev.soon .st2 { color: var(--accent2); }
+  .evo .lvbar { height: 4px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; margin-top: 4px; max-width: 220px; }
+  .evo .lvbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .evo .note { font-size: 12px; color: var(--warn); }
+  .pk .evc { font-size: 11px; font-weight: 700; color: var(--accent2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pk .evc.ready { color: var(--good); }
+  .evo .evbtn { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; background: var(--good); color: #10261a; border-color: var(--good); font-weight: 800; }
+  .evo .evbtn img { width: 22px; height: 22px; image-rendering: pixelated; margin: -4px 0; }
+  .evo .evbtn.armed { background: var(--warn); border-color: var(--warn); color: #2a2000; }
+  .evo .evbtn:disabled { opacity: .6; }
+
+  /* PC */
+  nav button.pcb { color: #7cc7ff; }
+  nav button.pcb.active { border-top-color: #7cc7ff; background: rgba(124,199,255,.12); }
+  .pcwrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+  @media (max-width: 600px) { .pcwrap { grid-template-columns: 1fr; } }
+  .pcwrap .detail { margin-top: 0; }
+  .pchead { display: flex; align-items: center; gap: 10px; }
+  .pchead .big { width: 76px; height: 76px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--tc, #6b6680) 50%, transparent) 0%, transparent 70%); }
+  .pchead .nm { font-size: 18px; font-weight: 800; }
+  .pchead .nm span { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+  .pchead .sub { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; align-items: center; }
+  .pcstats { display: grid; grid-template-columns: 34px 1fr 34px 74px; gap: 4px 8px; font-size: 12px; align-items: center; margin-top: 10px; }
+  .pcstats .ie { color: var(--muted); font-size: 11px; text-align: right; white-space: nowrap; }
+  .pcstats .ie b.max { color: var(--good); }
+  .pcstats .tot { grid-column: 1 / -1; color: var(--muted); font-size: 11px; text-align: right; }
+  .boxcard { background: linear-gradient(180deg, #25213a, #1e1b2e); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 8px; }
+  .boxcard .bh { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 6px; }
+  .boxcard .bh b { font-size: 15px; }
+  .boxgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+  .boxgrid .sl { aspect-ratio: 1; border-radius: 8px; background: rgba(255,255,255,.04); display: grid; place-items: center; position: relative; }
+  .boxgrid .sl.cur { outline: 2px solid var(--accent); background: rgba(255,122,61,.18); }
+  .boxgrid .sl .icon { width: 40px; height: 40px; background-size: 80px 40px; }
+  body.f2 .boxgrid .sl .icon:not(.sil) { background-position: -40px 0; }
+  .boxgrid .sl .up { position: absolute; right: 2px; top: 1px; font-size: 10px; color: var(--good); font-weight: 900; }
+  .boxgrid .sl .sh { position: absolute; left: 3px; top: 1px; font-size: 10px; color: var(--accent2); }
+  .pcnote { color: var(--muted); font-size: 12px; margin: 6px 2px 0; }
 </style>
 </head>
 <body>
@@ -326,6 +376,7 @@
   </header>
   <main>
     <section class="view" id="v-battle"></section>
+    <section class="view" id="v-pc"></section>
     <section class="view active" id="v-route"></section>
     <section class="view" id="v-map"></section>
     <section class="view" id="v-team"></section>
@@ -337,6 +388,7 @@
   </main>
   <nav>
     <button data-v="battle" class="battle" style="display:none"><svg viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 14.5 3 21M5 14l5 5"/></svg><span>Battle</span></button>
+    <button data-v="pc" class="pcb" style="display:none"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7"/></svg><span>PC</span></button>
     <button data-v="route" class="active"><svg viewBox="0 0 24 24"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg><span>Route</span></button>
     <button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button>
     <button data-v="team"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM3 12h6M15 12h6M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5z"/></svg><span>Team</span></button>
@@ -365,7 +417,7 @@
 const G = '/game/';
 let STATIC = null, STATE = null, EDITOR = null, lastT = 0, lastStaticGen = 0, lastEditorGen = 0, lastOk = 0;
 let view = localStorage.getItem('view') || 'route';
-if (view === 'battle') view = 'route';
+if (view === 'battle' || view === 'pc') view = 'route';
 let spoilers = localStorage.getItem('spoilers') === '1';
 let mapRegion = null, selSquare = null, followPlayer = true;
 
@@ -413,12 +465,20 @@ async function getJSON(path) {
 }
 
 /* ---------------- polling ---------------- */
+let lastPcT = 0;
+async function pollPC() {
+  try {
+    const p = await getJSON('DualScreen/pc.json');
+    if (p.t !== lastPcT) { lastPcT = p.t; PC = p; render(); }
+  } catch (e) { if (PC) { PC = null; lastPcT = 0; render(); } }
+}
 let stateFails = 0;
 async function poll() {
   try {
     const s = await getJSON('DualScreen/state.json');
     lastOk = Date.now(); stateFails = 0;
     if (s.t !== lastT) { lastT = s.t; STATE = s; render(); }
+    await pollPC();
   } catch (e) {
     // state.json is removed when the game boots: no save loaded yet -> clear the screen
     if (++stateFails >= 2 && STATE) { STATE = null; lastT = 0; selMon = null; render(); }
@@ -673,8 +733,8 @@ function renderTeam() {
       <div class="types">${(p.types || []).map(typeBadge).join('')}${st}</div>
       <div class="hp"><i style="width:${Math.round(f * 100)}%;background-color:${col}"></i></div>
       <div class="row"><span>${p.hp}/${p.totalhp} HP</span></div>
-      ${p.item ? `<div class="itm">${itm.icon ? `<img src="${img(itm.icon)}" onerror="this.remove()">` : '⧫'}<span>${esc(p.item)}</span></div>` : ''}</div></div>`;
-  }).join('') + '</div>' + (selMon !== null && STATE.party[selMon] ? monDetail(STATE.party[selMon], selMon) : '<div class="sub2" style="margin-top:10px">Tap a Pokémon for moves, ability and stats.</div>'));
+      ${p.item ? `<div class="itm">${itm.icon ? `<img src="${img(itm.icon)}" onerror="this.remove()">` : '⧫'}<span>${esc(p.item)}</span></div>` : ''}${evoShort(p)}</div></div>`;
+  }).join('') + '</div>' + (selMon !== null && STATE.party[selMon] ? monDetail(STATE.party[selMon], selMon) : '<div class="sub2" style="margin-top:10px">Tap a Pokémon for moves, ability, stats and evolution.</div>'));
   el.querySelectorAll('.pk[data-i]').forEach(c => c.onclick = () => {
     const i = Number(c.dataset.i); selMon = selMon === i ? null : i; renderTeam();
     if (selMon !== null) document.querySelector('#v-team .detail')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -687,8 +747,138 @@ function monDetail(p, i) {
     ${p.ability ? '<span class="chip">' + esc(p.ability) + '</span>' : ''}${p.nature ? '<span class="chip">' + esc(p.nature) + '</span>' : ''}
     ${p.exp != null ? '<span class="chip">EXP ' + p.exp + '% → Lv ' + (p.level + 1) + '</span>' : ''}
     <span style="flex:1"></span>${p.sid ? `<button class="btn primary small" data-edit="${i}">✎ Edit</button>` : ''}</div>
-    <div class="moves">${(p.moves || []).map(m => moveCard(m)).join('')}</div>
+    ${evoBlock(p)}
+    <div class="moves" style="margin-top:10px">${(p.moves || []).map(m => moveCard(m)).join('')}</div>
     <div class="stats">${stats}</div></div>`;
+}
+
+/* ---------------- Evolution ---------------- */
+const EVO_COND = { Male: '♂ only', Female: '♀ only', Day: 'during the day', Night: 'at night', Morning: 'in the morning',
+  Afternoon: 'in the afternoon', Evening: 'in the evening', NoWeather: 'in clear weather', Sun: 'in harsh sunlight',
+  Rain: 'in the rain', Snow: 'in a hailstorm/snow', Sandstorm: 'in a sandstorm', Cycling: 'while cycling',
+  Surfing: 'while surfing', Diving: 'while diving', Darkness: 'in a dark place', DarkInParty: 'with a Dark-type in your party' };
+const itemImg = e => e.item_icon ? `<img src="${img(e.item_icon)}" onerror="this.remove()"> ` : '';
+// Requirement text for one evolution ([html, short text for the party card])
+function evoReq(e) {
+  const m = e.method, P = esc(e.param), I = itemImg(e) + '<b>' + P + '</b>';
+  const cond = k => EVO_COND[k] ? ' ' + EVO_COND[k] : '';
+  let r;
+  if (/^Level/.test(m)) { const k = m.slice(5); r = [`Level ${P}${cond(k)}`, `Lv ${P}${k ? '*' : ''}`]; }
+  else if (m === 'AttackGreater') r = [`Level ${P} with Attack > Defense`, `Lv ${P}*`];
+  else if (m === 'DefenseGreater') r = [`Level ${P} with Defense > Attack`, `Lv ${P}*`];
+  else if (m === 'AtkDefEqual') r = [`Level ${P} with Attack = Defense`, `Lv ${P}*`];
+  else if (m === 'Silcoon' || m === 'Cascoon') r = [`Level ${P} (depends on its personality)`, `Lv ${P}*`];
+  else if (m === 'Ninjask') r = [`Level ${P}`, `Lv ${P}`];
+  else if (m === 'Shedinja') r = [`Level ${P} — with a free party slot and a Poké Ball in the bag`, `Lv ${P}*`];
+  else if (m === 'MaxHappiness') r = ['Level up with max friendship', 'Friendship'];
+  else if (m === 'HappinessMove') r = [`Level up with high friendship, knowing <b>${P}</b>`, 'Friendship*'];
+  else if (m === 'HappinessMoveType') r = [`Level up with high friendship, knowing a ${P}-type move`, 'Friendship*'];
+  else if (m === 'HappinessHoldItem') r = [`Level up with high friendship, holding ${I}`, 'Friendship*'];
+  else if (/^Happiness/.test(m)) r = [`Level up with high friendship${cond(m.slice(9))}`, 'Friendship' + (m.length > 9 ? '*' : '')];
+  else if (m === 'Beauty') r = [`Level up with Beauty ≥ ${P}`, 'Beauty'];
+  else if (m === 'HoldItemHappiness') r = [`Level up holding ${I} with high friendship`, e.param];
+  else if (/HoldItem/.test(m)) { const k = m.replace('HoldItem', ''); r = [`Level up holding ${I}${cond(k)}`, 'Hold ' + e.param]; }
+  else if (m === 'HasMove') r = [`Level up knowing <b>${P}</b>`, 'Move ' + e.param];
+  else if (m === 'HasMoveType') r = [`Level up knowing a ${P}-type move`, e.param + ' move'];
+  else if (m === 'HasInParty') r = [`Level up with <b>${P}</b> in your party`, 'With ' + e.param];
+  else if (m === 'Location') r = [`Level up at <b>${P}</b>`, 'At ' + e.param];
+  else if (m === 'Region') r = [`Level up in <b>${P}</b>`, 'In ' + e.param];
+  else if (m === 'ItemCandy') r = [`Feed it ${P} candies`, 'Candies'];
+  else if (m === 'ItemHappiness') r = [`Use ${I} with high friendship`, e.param];
+  else if (/^Item/.test(m)) r = [`Use ${I}${cond(m.slice(4))}`, e.param];
+  else if (m === 'TradeItem') r = [`Trade it while holding ${I}`, 'Trade'];
+  else if (m === 'TradeSpecies') r = [`Trade it for a <b>${P}</b>`, 'Trade'];
+  else if (/^Trade/.test(m)) r = [`Trade it${cond(m.slice(5))}`, 'Trade'];
+  else if (m === 'CriticalHits') r = [`Land ${P} critical hits in one battle`, 'Crits'];
+  else if (m === 'DamageDone') r = [`Take ${P}+ damage, then a special event`, 'Event'];
+  else if (m === 'Kubfu') r = ['Special event', 'Event'];
+  else r = [`${esc(m)}${e.param != null ? ' ' + P : ''}`, m];
+  return r;
+}
+// Status line: [class, text]. Uses the game's own check (e.ready) where it can.
+function evoStatus(e, p) {
+  const lvl = e.when === 'levelup' && typeof e.param === 'number' && !e.min;
+  if (e.when === 'levelup') {
+    if (e.ready) return ['ready', 'Evolves at the next level-up'];
+    if (lvl && p.level < e.param) { const n = e.param - p.level; return [n <= 3 ? 'soon' : '', `${n} level${n > 1 ? 's' : ''} to go`]; }
+    if (e.happiness != null) return [e.happiness >= 120 ? 'soon' : '', `Friendship ${e.happiness} / 160`];
+    return ['', lvl ? 'Level reached — the other condition is not met yet' : 'Condition not met yet'];
+  }
+  if (e.when === 'item') {
+    if (e.have === true) return [e.ready ? 'ready' : 'soon', e.ready ? 'In your bag' : 'In your bag (other condition not met yet)'];
+    if (e.have === false) return ['', 'Not in your bag'];
+    return [e.ready ? 'ready' : '', e.ready ? 'Ready' : ''];
+  }
+  if (e.when === 'trade') return ['', 'Needs a trade'];
+  return ['', ''];
+}
+function evoBlock(p) {
+  if (p.egg) return '';
+  const evo = p.evo || [];
+  if (!evo.length) return '<div class="evo"><div class="sub2" style="margin:0">Does not evolve further.</div></div>';
+  return '<div class="evo">' + (p.everstone ? '<div class="note">Holds an Everstone — it will not evolve.</div>' : '') + evo.map(e => {
+    const [req] = evoReq(e), [cls, txt] = evoStatus(e, p);
+    const lvl = e.when === 'levelup' && typeof e.param === 'number' && !e.min && !e.ready && p.level < e.param;
+    const bar = lvl ? `<div class="lvbar"><i style="width:${Math.max(4, Math.round(p.level / e.param * 100))}%"></i></div>` : '';
+    const canUse = e.when === 'item' && e.have && e.ready && !p.everstone && p.pid != null && e.item_id;
+    const btn = canUse ? `<button class="btn primary small evbtn" data-evo-use="${p.pid}|${esc(e.item_id)}">${itemImg(e)}Use ${esc(e.param)}</button>` : '';
+    return `<div class="ev ${p.everstone ? '' : cls}"><div class="icon${e.owned || spoilers ? '' : ' sil'}" style="background-image:url('${img(e.icon)}')"></div>
+      <div class="t"><b>→ ${esc(e.to)}</b><div class="req">${req}</div>${txt ? `<div class="st2">${txt}</div>` : ''}${bar}${btn}</div></div>`;
+  }).join('') + '</div>';
+}
+// "Use <stone>" button: first tap arms it, second tap within 4 s sends the command
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-evo-use]');
+  if (!b || b.disabled) return;
+  ev.stopPropagation();
+  if (!b.classList.contains('armed')) {
+    b.classList.add('armed'); b._label = b.innerHTML; b.textContent = 'Tap again to evolve';
+    clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('armed'); b.innerHTML = b._label; }, 4000);
+    return;
+  }
+  clearTimeout(b._t);
+  const [pid, item] = b.dataset.evoUse.split('|');
+  send({ op: 'use_evo_item', pid: Number(pid), item });
+  b.disabled = true; b.classList.remove('armed'); b.textContent = 'Sent…';
+}, true);
+// One short line for the party card
+function evoShort(p) {
+  const evo = p.evo || [];
+  if (p.egg || !evo.length || p.everstone) return '';
+  const r = evo.find(e => e.ready);
+  if (r) return `<div class="evc ready">▲ Evolves${r.when === 'item' ? ' (use ' + esc(r.param) + ')' : ' at next level'}</div>`;
+  const e = evo[0];
+  return `<div class="evc">→ ${esc(e.to)}: ${esc(evoReq(e)[1])}${evo.length > 1 ? ' +' + (evo.length - 1) : ''}</div>`;
+}
+
+/* ---------------- PC (Pokémon Storage) ---------------- */
+let PC = null;
+function pcMonCard(p) {
+  if (!p) return '<div class="detail"><div class="sub2" style="margin:0">Move the cursor onto a Pokémon in the game to see it here.</div></div>';
+  if (p.egg) return `<div class="detail"><div class="pchead"><div class="big"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div><div class="nm">Egg</div></div></div>`;
+  const tc = TYPE_COLORS[(p.types || [])[0]] || '#6b6680';
+  const iv = p.iv || [], ev = p.ev || [], st = p.stats || [];
+  const stats = st.map((v, k) => `<span>${STAT_NAMES[k]}</span><div class="bar"><i style="width:${Math.min(100, v / 2.5)}%"></i></div><b>${v}</b>
+    <span class="ie">${iv.length ? `IV ${iv[k] === 31 ? '<b class="max">31</b>' : iv[k]}` : ''}${ev.length ? ` · EV ${ev[k]}` : ''}</span>`).join('');
+  const ivTot = iv.reduce((a, b) => a + b, 0), evTot = ev.reduce((a, b) => a + b, 0);
+  return `<div class="detail">
+    <div class="pchead"><div class="big" style="--tc:${tc}"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div>
+      <div style="min-width:0"><div class="nm">${p.shiny ? '<b class="shiny">★</b>' : ''}${esc(p.name)}<span>Lv ${p.level}</span>${p.name !== p.species ? `<span>(${esc(p.species)})</span>` : ''}</div>
+      <div class="sub">${(p.types || []).map(typeBadge).join('')}${p.nature ? '<span class="chip">' + esc(p.nature) + '</span>' : ''}${p.ability ? '<span class="chip">' + esc(p.ability) + '</span>' : ''}</div>
+      <div class="sub">${p.item ? '<span class="chip">⧫ ' + esc(p.item) + '</span>' : ''}${p.exp != null ? '<span class="chip">EXP ' + p.exp + '% → Lv ' + (p.level + 1) + '</span>' : ''}${p.happiness != null ? '<span class="chip">♥ ' + p.happiness + '</span>' : ''}</div></div></div>
+    <h3 style="margin-top:12px">Evolution</h3>${evoBlock(p)}
+    <h3>Stats</h3><div class="pcstats">${stats}${iv.length ? `<div class="tot">IV total ${ivTot}/186 · EV total ${evTot}/510</div>` : ''}</div>
+    ${(p.moves || []).length ? `<h3>Moves</h3><div class="moves">${p.moves.map(m => moveCard(m)).join('')}</div>` : ''}</div>`;
+}
+function renderPC() {
+  const el = document.getElementById('v-pc');
+  if (!PC?.open) { setHTML(el, '<div class="empty">Open a PC box in the game.</div>'); return; }
+  const cur = !PC.in_party && !PC.held ? PC.sel : -1;
+  const grid = (PC.mons || []).map((m, i) => `<div class="sl${i === cur ? ' cur' : ''}">${m ? `<div class="icon" style="background-image:url('${img(m.icon)}')"></div>${m.shiny ? '<span class="sh">★</span>' : ''}${m.evo_ready ? '<span class="up" title="Ready to evolve">▲</span>' : ''}` : ''}</div>`).join('');
+  const where = PC.held ? 'Holding a Pokémon' : PC.in_party ? 'In your party' : `Box ${PC.box + 1}/${PC.boxes}`;
+  setHTML(el, `<div class="pcwrap"><div>${pcMonCard(PC.mon)}</div>
+    <div class="boxcard"><div class="bh"><b>${esc(PC.box_name)}</b><span class="chip">${where}</span></div>
+    <div class="boxgrid">${grid}</div><div class="pcnote"><b style="color:var(--good)">▲</b> = evolves at the next level-up</div></div></div>`);
 }
 
 /* ---------------- Bag ---------------- */
@@ -1233,19 +1423,24 @@ function renderSettings() {
 }
 
 /* ---------------- render loop ---------------- */
-let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null;
+let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;
 function render() {
   if (STATE) { STATE._seen = new Set(STATE.seen); STATE._owned = new Set(STATE.owned); }
   const nowBattle = !!STATE?.battle;
   document.querySelector('nav button[data-v="battle"]').style.display = nowBattle ? '' : 'none';
   if (nowBattle && !inBattle) { inBattle = true; viewBeforeBattle = view; setView('battle'); return; }
   if (!nowBattle && inBattle) { inBattle = false; if (view === 'battle') { setView(viewBeforeBattle || 'route'); return; } }
+  const nowPC = !!PC?.open && !nowBattle;
+  document.querySelector('nav button[data-v="pc"]').style.display = nowPC ? '' : 'none';
+  if (nowPC && !inPC) { inPC = true; viewBeforePC = view; setView('pc'); return; }
+  if (!nowPC && inPC) { inPC = false; if (view === 'pc') { setView(viewBeforePC || 'route'); return; } }
   renderHeader();
   if (view === 'route') renderRoute();
   if (view === 'team') renderTeam();
   if (view === 'bag') renderBag();
   if (view === 'badges') { const k = JSON.stringify(STATE?.player?.badge_list) + (STATE?.map?.pos?.region ?? ''); if (k !== lastBadgeKey) { lastBadgeKey = k; renderBadges(); } }
   if (view === 'battle') renderBattle();
+  if (view === 'pc') renderPC();
   if (view === 'set') renderSettings();
   if (view === 'cheats' && !document.activeElement?.matches?.('#v-cheats input')) renderCheats();
   if (view === 'guide') {

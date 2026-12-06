@@ -296,33 +296,92 @@ module DualScreenExport
   end
 
   def party_info
-    ($Trainer.party || []).map do |pkmn|
-      {
-        "moves"   => (pkmn.moves || []).map { |m| move_info(m) },
-        "ability" => (pkmn.ability ? pkmn.ability.name : nil rescue nil),
-        "nature"  => (pkmn.nature ? pkmn.nature.name : nil rescue nil),
-        "stats"   => ([pkmn.totalhp, pkmn.attack, pkmn.defense, pkmn.spatk, pkmn.spdef, pkmn.speed] rescue []),
-        "exp"     => (begin
-                        gr = GameData::GrowthRate.get(pkmn.growth_rate)
-                        lo = gr.minimum_exp_for_level(pkmn.level)
-                        hi = gr.minimum_exp_for_level([pkmn.level + 1, GameData::GrowthRate.max_level].min)
-                        hi > lo ? ((pkmn.exp - lo) * 100.0 / (hi - lo)).round : 100
-                      rescue
-                        nil
-                      end),
-        "name"    => pkmn.name,
-        "species" => (GameData::Species.get(pkmn.species).name rescue pkmn.species.to_s),
-        "level"   => pkmn.level,
-        "hp"      => pkmn.hp,
-        "totalhp" => pkmn.totalhp,
-        "status"  => (pkmn.status ? pkmn.status.to_s : "NONE"),
-        "shiny"   => (pkmn.shiny? rescue false),
-        "egg"     => (pkmn.egg? rescue false),
-        "item"    => (pkmn.item ? (GameData::Item.get(pkmn.item).name rescue pkmn.item.to_s) : nil),
-        "types"   => ([pkmn.type1, pkmn.type2].compact.uniq.map(&:to_s) rescue []),
-        "icon"    => (GameData::Species.icon_filename_from_pokemon(pkmn) rescue nil)
+    ($Trainer.party || []).map { |pkmn| mon_info(pkmn) }
+  end
+
+  # Everything the companion shows about one Pokémon (party, PC box)
+  def mon_info(pkmn)
+    {
+      "moves"   => (pkmn.moves || []).map { |m| move_info(m) },
+      "ability" => (pkmn.ability ? pkmn.ability.name : nil rescue nil),
+      "nature"  => (pkmn.nature ? pkmn.nature.name : nil rescue nil),
+      "stats"   => ([pkmn.totalhp, pkmn.attack, pkmn.defense, pkmn.spatk, pkmn.spdef, pkmn.speed] rescue []),
+      "exp"     => (begin
+                      gr = GameData::GrowthRate.get(pkmn.growth_rate)
+                      lo = gr.minimum_exp_for_level(pkmn.level)
+                      hi = gr.minimum_exp_for_level([pkmn.level + 1, GameData::GrowthRate.max_level].min)
+                      hi > lo ? ((pkmn.exp - lo) * 100.0 / (hi - lo)).round : 100
+                    rescue
+                      nil
+                    end),
+      "name"    => pkmn.name,
+      "species" => (GameData::Species.get(pkmn.species).name rescue pkmn.species.to_s),
+      "level"   => pkmn.level,
+      "hp"      => pkmn.hp,
+      "totalhp" => pkmn.totalhp,
+      "status"  => (pkmn.status ? pkmn.status.to_s : "NONE"),
+      "shiny"   => (pkmn.shiny? rescue false),
+      "egg"     => (pkmn.egg? rescue false),
+      "item"    => (pkmn.item ? (GameData::Item.get(pkmn.item).name rescue pkmn.item.to_s) : nil),
+      "types"   => ([pkmn.type1, pkmn.type2].compact.uniq.map(&:to_s) rescue []),
+      "icon"    => (GameData::Species.icon_filename_from_pokemon(pkmn) rescue nil),
+      "evo"     => (evo_info(pkmn) rescue []),
+      "pid"     => (pkmn.personalID rescue nil),
+      "everstone" => (pkmn.hasItem?(:EVERSTONE) rescue false)
+    }
+  end
+
+  # How each Pokémon can evolve and whether it is ready now. Only the side
+  # effect free checks (level-up / item use) are run; trade, battle and event
+  # evolutions are only described.
+  def evo_info(pkmn)
+    return [] if !pkmn || pkmn.egg? || (pkmn.shadowPokemon? rescue false)
+    ret = []
+    pkmn.species_data.get_evolutions(true).each do |to, method, param, prevo|
+      next if prevo
+      ev = (GameData::Evolution.get(method) rescue nil)
+      ptype = ev ? ev.parameter : nil
+      h = {
+        "to"     => (GameData::Species.get(to).name rescue to.to_s),
+        "icon"   => (GameData::Species.icon_filename(to) rescue nil),
+        "owned"  => ($Trainer.owned?(to) rescue false),
+        "method" => method.to_s,
+        "min"    => (ev ? ev.minimum_level : 0)
       }
+      case ptype
+      when :Item
+        h["param"] = (GameData::Item.get(param).name rescue param.to_s)
+        h["item_id"] = param.to_s
+        h["item_icon"] = (GameData::Item.icon_filename(param) rescue nil)
+        h["have"] = ($PokemonBag.pbHasItem?(param) rescue false)
+      when :Move    then h["param"] = (GameData::Move.get(param).name rescue param.to_s)
+      when :Type    then h["param"] = (GameData::Type.get(param).name rescue param.to_s)
+      when :Species then h["param"] = (GameData::Species.get(param).name rescue param.to_s)
+      else
+        if method == :Location
+          h["param"] = (pbGetMapNameFromId(param) rescue param.to_s)
+        elsif method == :Region
+          h["param"] = (pbGetMessage(MessageTypes::RegionNames, param) rescue nil) || param.to_s
+        else
+          h["param"] = param
+        end
+      end
+      if ev && ev.level_up_proc
+        h["when"]  = "levelup"
+        h["ready"] = !!(ev.call_level_up(pkmn, param) rescue false)
+      elsif ev && ev.use_item_proc
+        h["when"]  = "item"
+        h["ready"] = !!(ev.call_use_item(pkmn, param, ptype == :Item ? param : nil) rescue false)
+      elsif ev && ev.on_trade_proc  then h["when"] = "trade"
+      elsif ev && ev.on_battle_proc then h["when"] = "battle"
+      elsif ev && ev.in_event_proc  then h["when"] = "event"
+      end
+      if method.to_s.start_with?("Happiness") || method == :MaxHappiness || method == :ItemHappiness || method == :HoldItemHappiness
+        h["happiness"] = (pkmn.happiness rescue nil)
+      end
+      ret.push(h)
     end
+    ret
   end
 
   def dex_lists
@@ -535,10 +594,139 @@ end
 # stale team/badges on the title screen, and drop unprocessed cheat commands.
 begin
   Dir.mkdir(DualScreenExport::DIR) rescue nil
-  ["state.json", "cmd.json", "cmd_result.json", "perf.json"].each do |f|
+  ["state.json", "cmd.json", "cmd_result.json", "perf.json", "pc.json"].each do |f|
     path = DualScreenExport::DIR + "/" + f
     File.delete(path) if File.exist?(path) rescue nil
   end
   File.open(DualScreenExport::DIR + "/boot.txt", "wb") { |f| f.write(Time.now.to_i.to_s) }
 rescue
+end
+
+#===============================================================================
+# Pokémon Storage (PC): while the box screen is open, DualScreen/pc.json holds
+# the current box and the Pokémon under the cursor (or held), so the companion
+# can show a PC view with stats and evolution info. Written a few frames after
+# the cursor stops (not on every step while scrolling); {"open":false} on close.
+#===============================================================================
+module DualScreenPC
+  FILE  = DualScreenExport::DIR + "/pc.json"
+  DELAY = 6   # frames the cursor must rest before writing
+
+  @scene = nil
+  @dirty_at = nil
+
+  module_function
+
+  def opened(scene)
+    @scene = scene
+    @sel = 0
+    @in_party = false
+    @dirty_at = Graphics.frame_count - DELAY   # write right away
+  end
+
+  def hover(scene, selection, party)
+    @scene = scene
+    @sel = selection
+    @in_party = !party.nil?
+    @dirty_at = Graphics.frame_count
+  end
+
+  def closed
+    return if !@scene
+    @scene = nil
+    @dirty_at = nil
+    write({ "open" => false, "t" => Time.now.to_f })
+  end
+
+  def flush
+    return if !@scene || !@dirty_at
+    return if Graphics.frame_count - @dirty_at < DELAY
+    @dirty_at = nil
+    write(build)
+  rescue Exception => e
+    raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+    DualScreenExport.log_error(e)
+  end
+
+  def mini(pkmn)
+    return nil if !pkmn
+    {
+      "name"  => (pkmn.egg? ? "Egg" : pkmn.name),
+      "level" => pkmn.level,
+      "icon"  => (GameData::Species.icon_filename_from_pokemon(pkmn) rescue nil),
+      "shiny" => (pkmn.shiny? rescue false),
+      "egg"   => (pkmn.egg? rescue false),
+      "types" => ([pkmn.type1, pkmn.type2].compact.uniq.map(&:to_s) rescue []),
+      "evo_ready" => ((DualScreenExport.evo_info(pkmn).any? { |e| e["ready"] && e["when"] == "levelup" }) rescue false)
+    }
+  end
+
+  def full(pkmn)
+    return nil if !pkmn
+    h = DualScreenExport.mon_info(pkmn)
+    h.merge!(DualScreenCheats.editor_fields(pkmn)) if defined?(DualScreenCheats) rescue nil
+    h["happiness"] ||= (pkmn.happiness rescue nil)
+    h
+  end
+
+  def build
+    storage = @scene.instance_variable_get(:@storage)
+    screen  = @scene.instance_variable_get(:@screen)
+    held    = (screen.pbHeldPokemon rescue nil)
+    box     = storage.currentBox
+    sel     = @sel.to_i
+    pkmn = held
+    pkmn ||= (@in_party ? storage.party[sel] : storage[box, sel]) if sel >= 0
+    {
+      "open"     => true,
+      "t"        => Time.now.to_f,
+      "box"      => box,
+      "boxes"    => (storage.maxBoxes rescue 0),
+      "box_name" => (storage[box].name rescue "Box #{box + 1}"),
+      "mons"     => (0...storage.maxPokemon(box)).map { |i| mini(storage[box, i]) },
+      "in_party" => @in_party,
+      "sel"      => sel,
+      "held"     => !held.nil?,
+      "mon"      => full(pkmn)
+    }
+  end
+
+  def write(obj)
+    DualScreenExport.write_file(FILE, DualScreenExport.json(obj))
+  end
+end
+
+if defined?(PokemonStorageScene)
+  class PokemonStorageScene
+    alias __dspc_pbStartBox pbStartBox unless method_defined?(:__dspc_pbStartBox)
+    def pbStartBox(*args)
+      DualScreenPC.opened(self) rescue nil
+      __dspc_pbStartBox(*args)
+    end
+
+    alias __dspc_pbUpdateOverlay pbUpdateOverlay unless method_defined?(:__dspc_pbUpdateOverlay)
+    def pbUpdateOverlay(selection, party = nil)
+      DualScreenPC.hover(self, selection, party) rescue nil
+      __dspc_pbUpdateOverlay(selection, party)
+    end
+
+    alias __dspc_pbCloseBox pbCloseBox unless method_defined?(:__dspc_pbCloseBox)
+    def pbCloseBox(*args)
+      __dspc_pbCloseBox(*args)
+    ensure
+      DualScreenPC.closed rescue nil
+    end
+  end
+end
+
+module Graphics
+  class << self
+    if method_defined?(:update) && !method_defined?(:__dspc_update)
+      alias __dspc_update update
+      def update(*args)
+        __dspc_update(*args)
+        DualScreenPC.flush
+      end
+    end
+  end
 end
