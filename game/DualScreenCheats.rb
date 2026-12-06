@@ -6,10 +6,10 @@
 # DualScreen/perf.json (measured FPS).
 #===============================================================================
 module DualScreenCheats
-  CMD_FILE    = "DualScreen/cmd.json"
-  RESULT_FILE = "DualScreen/cmd_result.json"
-  EDITOR_FILE = "DualScreen/editor.json"
-  PERF_FILE   = "DualScreen/perf.json"
+  CMD_FILE    = DualScreenExport::DIR + "/cmd.json"
+  RESULT_FILE = DualScreenExport::DIR + "/cmd_result.json"
+  EDITOR_FILE = DualScreenExport::DIR + "/editor.json"
+  PERF_FILE   = DualScreenExport::DIR + "/perf.json"
   STATS = [:HP, :ATTACK, :DEFENSE, :SPECIAL_ATTACK, :SPECIAL_DEFENSE, :SPEED]
 
   @frame = 0

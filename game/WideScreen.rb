@@ -24,13 +24,13 @@ module WideScreen
   module_function
 
   def enabled?
-    @enabled = !(File.exist?("DualScreen/no_widescreen") rescue false) if @enabled.nil?
+    @enabled = !(File.exist?(DualScreenExport::DIR + "/no_widescreen") rescue false) if @enabled.nil?
     @enabled
   end
 
   def log(e)
-    Dir.mkdir("DualScreen") rescue nil
-    File.open("DualScreen/widescreen_error.txt", "ab") { |f| f.write("[#{Time.now}] #{e.class}: #{e.message}\n#{(e.backtrace || [])[0, 5].join("\n")}\n\n") }
+    Dir.mkdir(DualScreenExport::DIR) rescue nil
+    File.open(DualScreenExport::DIR + "/widescreen_error.txt", "ab") { |f| f.write("[#{Time.now}] #{e.class}: #{e.message}\n#{(e.backtrace || [])[0, 5].join("\n")}\n\n") }
   rescue
   end
 
@@ -46,6 +46,19 @@ module WideScreen
   # true while game code should believe the screen is 512 wide and viewports get centred
   def pillar?
     @pillar && @suspend == 0
+  end
+
+  # Only Graphics.width reads 512 (no viewport shifting), e.g. to build a
+  # transition that hard-codes an 8-column layout
+  def narrow_width?
+    @narrow_width.to_i > 0
+  end
+
+  def with_narrow_width
+    @narrow_width = @narrow_width.to_i + 1
+    yield
+  ensure
+    @narrow_width -= 1
   end
 
   def want_wide?
@@ -224,7 +237,47 @@ module Graphics
   class << self
     alias __ws_width width unless method_defined?(:__ws_width)
     def width
-      WideScreen.pillar? ? WideScreen::NORMAL_W : __ws_width
+      (WideScreen.pillar? || WideScreen.narrow_width?) ? WideScreen::NORMAL_W : __ws_width
+    end
+  end
+end
+
+# Trainer battle intro "ThreeBallDown" (indoors, daytime) orders its black
+# tiles with a fixed 8-entry table per row. At 682 px wide it gets 10 columns
+# -> nil -> "TypeError: coerce must return [x, y]". Build it at 512 wide and
+# add the missing columns on the right ourselves.
+if defined?(Transitions::ThreeBallDown)
+  class Transitions::ThreeBallDown
+    alias __ws_initialize initialize unless method_defined?(:__ws_initialize)
+    def initialize(numframes)
+      real_w = Graphics.width
+      return __ws_initialize(numframes) if real_w <= WideScreen::NORMAL_W
+      WideScreen.with_narrow_width { __ws_initialize(numframes) }
+      return if @disposed || !@blacksprites || !@frame
+      begin
+        tw  = @blackbitmap.width
+        th  = @blackbitmap.height
+        cx0 = WideScreen::NORMAL_W / tw
+        cx  = (real_w + tw - 1) / tw
+        cy  = @numtiles / cx0
+        for i in 0...cy
+          for j in cx0...cx
+            s = Sprite.new(@viewport)
+            s.x = tw * j
+            s.y = th * i
+            s.visible = false
+            s.bitmap = @blackbitmap
+            @blacksprites.push(s)
+            @frame.push(@frame[i * cx0 + (j % cx0)])
+          end
+        end
+        @numtiles = @blacksprites.length
+        off = (real_w - WideScreen::NORMAL_W) / 2
+        @ballsprites.each { |b| b.x += off } if @ballsprites
+      rescue Exception => e
+        raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+        WideScreen.log(e)
+      end
     end
   end
 end

@@ -6,7 +6,9 @@
 # Everything is wrapped in rescue blocks: a failure here never stops the game.
 #===============================================================================
 module DualScreenExport
-  DIR          = "DualScreen"
+  # FIREASH_DS_DIR: set by the PC companion launcher so the live files land outside
+  # the (OneDrive-synced) game folder. Unset (JoiPlay/Thor) -> "DualScreen".
+  DIR          = ((d = ENV["FIREASH_DS_DIR"].to_s.strip).empty? ? "DualScreen" : d.tr("\\", "/")) rescue "DualScreen"
   STATE_FILE   = DIR + "/state.json"
   STATIC_FILE  = DIR + "/static.json"
   ERROR_FILE   = DIR + "/error.txt"

@@ -81,6 +81,23 @@ class PokemonMartScreen
   end
 end
 
+# Real ThreeBallDown transition from the extracted game scripts (not in git)
+TRANS_SRC = File.join(GAME, "../src/scripts/0098_Transitions.rb")
+if File.exist?(TRANS_SRC)
+  src = File.read(TRANS_SRC)
+  body = src[/^  class ThreeBallDown\s.*?(?=^  #====)/m]
+  module Transitions; end
+  Transitions.module_eval(body)
+  class Sprite
+    attr_accessor :ox, :oy
+    attr_writer :angle
+    def angle; @angle || 0; end
+    def zoom_x; @zoom_x || 1.0; end
+    def zoom_y; @zoom_y || 1.0; end
+  end
+  module RPG; module Cache; def self.transition(n); n == "black_square" ? Bitmap.new(64, 64) : Bitmap.new(32, 32); end; end; end
+  def Graphics.snap_to_bitmap; Bitmap.new(@w, 384); end
+end
 load File.join(GAME, "WideScreen.rb")
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
@@ -140,4 +157,18 @@ WideScreen.apply(512)
 WideScreen::RoomMask.update
 check "no mask at 4:3", !sp[0].visible && !sp[1].visible
 WideScreen.apply(682)
+if defined?(Transitions::ThreeBallDown)
+  WideScreen.apply(682)
+  t = Transitions::ThreeBallDown.new(50)
+  bs = t.instance_variable_get(:@blacksprites)
+  check "ThreeBallDown builds at 682 wide", !t.disposed?
+  check "ThreeBallDown tiles cover full width", bs.map { |b| b.x + 64 }.max >= 682
+  check "ThreeBallDown frames all set", t.instance_variable_get(:@frame).all? { |f| f.is_a?(Integer) }
+  check "Graphics.width back to 682", Graphics.width == 682
+  51.times { t.update }
+  check "ThreeBallDown runs to the end", t.disposed?
+  WideScreen.apply(512)
+  check "ThreeBallDown still fine at 512", Transitions::ThreeBallDown.new(50).instance_variable_get(:@blacksprites).length == 48
+  WideScreen.apply(682)
+end
 puts "ALL OK"
