@@ -529,10 +529,10 @@ async function pollResult() {
   } catch (e) { }
   setTimeout(pollResult, pendingCmd ? 400 : 1500);
 }
-function send(cmds) {
+function send(cmds, sentMsg) {
   if (!window.Native) { toast('Not running on the device', false); return; }
   const list = (Array.isArray(cmds) ? cmds : [cmds]).map(c => ({ id: Math.random().toString(36).slice(2, 8), ...c }));
-  if (Native.sendCommands(JSON.stringify(list))) { pendingCmd = true; toast('Sent – applies on the overworld…'); }
+  if (Native.sendCommands(JSON.stringify(list))) { pendingCmd = true; toast(sentMsg || 'Sent – applies on the overworld…'); }
   else toast('Could not write the command file', false);
 }
 
@@ -838,7 +838,7 @@ document.addEventListener('click', ev => {
   }
   clearTimeout(b._t);
   const [pid, item] = b.dataset.evoUse.split('|');
-  send({ op: 'use_evo_item', pid: Number(pid), item });
+  send({ op: 'use_evo_item', pid: Number(pid), item }, 'Sent – evolving…');
   b.disabled = true; b.classList.remove('armed'); b.textContent = 'Sent…';
 }, true);
 // One short line for the party card
