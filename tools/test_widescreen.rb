@@ -98,6 +98,32 @@ if File.exist?(TRANS_SRC)
   module RPG; module Cache; def self.transition(n); n == "black_square" ? Bitmap.new(64, 64) : Bitmap.new(32, 32); end; end; end
   def Graphics.snap_to_bitmap; Bitmap.new(@w, 384); end
 end
+# Transition safety net: a transition that fails to build / to animate
+module DualScreenExport; DIR = "DualScreen" unless const_defined?(:DIR); end
+module Transitions
+  class Broken
+    def initialize(d); @vp = Viewport.new(0, 0, 10, 10); $broken_vp = @vp; raise TypeError, "boom"; end
+    def update; end
+  end
+  class BadUpdate
+    def initialize(d); @viewport = Viewport.new(0, 0, 10, 10); $bad_vp = @viewport; end
+    def disposed?; @disposed; end
+    def dispose; @disposed = true; end
+    def update; nil + 1; end
+  end
+end
+module Graphics
+  @@transition = nil
+  def self.judge_special_transition(d, f)
+    case f
+    when "broken"    then @@transition = Transitions::Broken.new(d)
+    when "badupdate" then @@transition = Transitions::BadUpdate.new(d)
+    else return false
+    end
+    true
+  end
+  def self.current_transition; @@transition; end
+end
 load File.join(GAME, "WideScreen.rb")
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
@@ -171,4 +197,12 @@ if defined?(Transitions::ThreeBallDown)
   check "ThreeBallDown still fine at 512", Transitions::ThreeBallDown.new(50).instance_variable_get(:@blacksprites).length == 48
   WideScreen.apply(682)
 end
+check "broken transition build -> no crash, plain fade", Graphics.judge_special_transition(10, "broken") == false
+check "broken transition's viewport cleaned up", $broken_vp.disposed?
+check "broken transition logged", File.read("DualScreen/widescreen_error.txt").include?("boom")
+check "good transition still works", Graphics.judge_special_transition(10, "badupdate") == true
+t = Graphics.current_transition
+t.update
+check "failing transition update -> disposed, no crash", t.disposed? && $bad_vp.disposed?
+check "viewports untracked afterwards", WideScreen.tracked_viewports.nil?
 puts "ALL OK"

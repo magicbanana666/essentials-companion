@@ -298,6 +298,81 @@ class Viewport
       end
     end
     __ws_vp_initialize(*args)
+    WideScreen.tracked_viewports.push(self) if WideScreen.tracked_viewports
+  end
+end
+
+#-------------------------------------------------------------------------------
+# Safety net for animated screen transitions (battle intros etc.): if one fails
+# to build or to animate, log it and fall back to a plain fade instead of
+# crashing the game. (The game itself already does this for image transitions.)
+#-------------------------------------------------------------------------------
+module WideScreen
+  class << self
+    attr_reader :tracked_viewports
+
+    # Collects the viewports created inside the block, so a transition that
+    # failed halfway can be cleaned off the screen.
+    def track_viewports
+      outer = @tracked_viewports
+      @tracked_viewports = []
+      yield
+    ensure
+      made = @tracked_viewports || []
+      @tracked_viewports = outer
+      outer.concat(made) if outer
+    end
+
+    def fatal?(e)
+      e.is_a?(SystemExit) || e.class.name == "Reset"
+    end
+  end
+end
+
+if Graphics.respond_to?(:judge_special_transition)
+  module Graphics
+    class << self
+      alias __ws_judge_special_transition judge_special_transition unless method_defined?(:__ws_judge_special_transition)
+      def judge_special_transition(*args)
+        made = nil
+        begin
+          WideScreen.track_viewports do
+            begin
+              __ws_judge_special_transition(*args)
+            ensure
+              made = WideScreen.tracked_viewports.dup
+            end
+          end
+        rescue Exception => e
+          raise e if WideScreen.fatal?(e)
+          WideScreen.log(e)
+          (made || []).each { |vp| vp.dispose rescue nil }
+          t = Graphics.class_variable_get(:@@transition) rescue nil
+          (t.dispose rescue nil) if t
+          Graphics.class_variable_set(:@@transition, nil) rescue nil
+          false   # -> game falls back to a normal (fade) transition
+        end
+      end
+    end
+  end
+end
+
+if defined?(Transitions)
+  Transitions.constants.each do |c|
+    k = Transitions.const_get(c)
+    next unless k.is_a?(Class) && k.method_defined?(:update) && !k.method_defined?(:__ws_tr_update)
+    k.class_eval do
+      alias_method :__ws_tr_update, :update
+      def update
+        __ws_tr_update
+      rescue Exception => e
+        raise e if WideScreen.fatal?(e)
+        WideScreen.log(e)
+        (dispose rescue nil)
+        @disposed = true
+        (@viewport.dispose rescue nil) if @viewport && !(@viewport.disposed? rescue true)
+      end
+    end
   end
 end
 
