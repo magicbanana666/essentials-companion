@@ -263,9 +263,44 @@ module DualScreenCheats
       before = pk.species
       pbUseItemOnPokemon(item, pk, ItemScene.new(@pc_scene))
       pk.species != before ? "Evolved into #{pk.speciesName}!" : "#{pk.name} did not evolve"
+    when "sort_boxes"
+      sort_boxes(cmd["by"].to_s, !!cmd["reverse"])
     else
       raise "Unknown command #{op}"
     end
+  end
+
+  # Sort every PC box: all boxed Pokémon are collected, sorted and put back
+  # from box 1, slot 1 onwards (party untouched, eggs last).
+  #   by: "number" (Pokédex number) or "type" (primary type, then number)
+  def sort_boxes(by, reverse)
+    st = $PokemonStorage
+    raise "No PC storage" if !st
+    if @pc_scene
+      held = (@pc_scene.instance_variable_get(:@screen).pbHeldPokemon rescue nil)
+      raise "Put down the Pokémon you are holding first" if held
+    end
+    slots = []
+    (0...st.maxBoxes).each { |b| (0...st.maxPokemon(b)).each { |i| slots.push([b, i]) } }
+    mons = slots.map { |b, i| st[b, i] }.compact
+    raise "Your boxes are empty" if mons.empty?
+    order = {}
+    mons.each_with_index { |p, k| order[p.object_id] = k }
+    num = proc { |p| (p.species_data.id_number rescue 0) }
+    tnum = proc { |p| (GameData::Type.get(p.type1).id_number rescue 99) }
+    eggs, rest = mons.partition { |p| p.egg? }
+    rest = rest.sort_by do |p|
+      base = [num.call(p), (p.form rescue 0), -p.level]
+      (by == "type" ? [tnum.call(p)] + base : base) + [order[p.object_id]]
+    end
+    rest.reverse! if reverse
+    sorted = rest + eggs
+    raise "Sort check failed, nothing changed" if sorted.length != mons.length
+    slots.each_with_index { |(b, i), k| st[b, i] = sorted[k] }
+    after = slots.map { |b, i| st[b, i] }.compact.length
+    raise "Sort check failed (#{after}/#{mons.length})" if after != mons.length
+    last_box = slots[mons.length - 1][0] + 1
+    "Sorted #{mons.length} Pokémon by #{by == "type" ? "type" : "Pokédex number"}#{reverse ? " (reversed)" : ""} into box 1#{last_box > 1 ? "–#{last_box}" : ""}"
   end
 
   # Party first, then every PC box (personalID is unique per Pokémon)
@@ -302,6 +337,8 @@ module DualScreenCheats
       ($game_player.move_route_forcing rescue false)
   end
 
+  PC_OPS = ["use_evo_item", "sort_boxes"]   # may run while the PC box is open
+
   # pc_scene: called from the open PC box screen. Only item evolutions run
   # there; anything else stays in cmd.json until you are back on the map.
   # Returns true when commands were processed.
@@ -311,7 +348,7 @@ module DualScreenCheats
     data = parse_json(text.dup.force_encoding("UTF-8")) rescue nil
     cmds = (data.is_a?(Array) ? data : [data]).compact
     if pc_scene
-      return false if cmds.empty? || cmds.any? { |c| !c.is_a?(Hash) || c["op"] != "use_evo_item" }
+      return false if cmds.empty? || cmds.any? { |c| !c.is_a?(Hash) || !PC_OPS.include?(c["op"]) }
     elsif text.include?("use_evo_item") && busy?
       return false
     end

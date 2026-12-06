@@ -191,4 +191,51 @@ check "item evolution runs inside the PC", !File.exist?(DualScreenCheats::CMD_FI
 check "double tap used the stone only once", $used == [[:THUNDERSTONE, 111]]
 check "box screen refreshed", pcs.log.include?(:hard_refresh)
 check "pc scene released afterwards", DualScreenCheats.instance_variable_get(:@pc_scene).nil?
+# ---- sort all boxes --------------------------------------------------------------
+SortMon = Struct.new(:name, :num, :type1, :level, :egg) do
+  def species_data; Struct.new(:id_number).new(num); end
+  def form; 0; end
+  def egg?; !!egg; end
+end
+module GameData; class Type; ORDER = { NORMAL: 0, FIRE: 1, WATER: 2, GRASS: 3 }; def self.get(t); Struct.new(:id_number).new(ORDER[t]); end; end; end
+class MultiStorage
+  def initialize(boxes, size); @b = Array.new(boxes) { Array.new(size) }; end
+  def maxBoxes; @b.length; end
+  def maxPokemon(b); @b[b].length; end
+  def [](b, i); @b[b][i]; end
+  def []=(b, i, v); @b[b][i] = v; end
+  def all; @b.flatten; end
+end
+saved_storage = $PokemonStorage
+st = MultiStorage.new(3, 4)
+st[0, 1] = SortMon.new("Squirtle", 7, :WATER, 5)
+st[0, 3] = SortMon.new("Egg", 1, :GRASS, 1, true)
+st[1, 0] = SortMon.new("Charmander", 4, :FIRE, 8)
+st[1, 2] = SortMon.new("Bulbasaur", 1, :GRASS, 5)
+st[2, 1] = SortMon.new("Pidgey", 16, :NORMAL, 3)
+st[2, 3] = SortMon.new("Bulbasaur", 1, :GRASS, 12)
+$PokemonStorage = st
+names = -> { st.all.compact.map { |m| m.name + (m.name == "Bulbasaur" ? m.level.to_s : "") } }
+msg = DualScreenCheats.run({ "op" => "sort_boxes", "by" => "number" })
+check "sort by number, from box 1, eggs last", names.() == %w[Bulbasaur12 Bulbasaur5 Charmander Squirtle Pidgey Egg] && st.all[0, 6].none?(&:nil?)
+check "sort message", msg == "Sorted 6 Pokémon by Pokédex number into box 1–2"
+DualScreenCheats.run({ "op" => "sort_boxes", "by" => "number", "reverse" => true })
+check "reverse keeps eggs last", names.() == %w[Pidgey Squirtle Charmander Bulbasaur5 Bulbasaur12 Egg]
+DualScreenCheats.run({ "op" => "sort_boxes", "by" => "type" })
+check "sort by type then number", names.() == %w[Pidgey Charmander Squirtle Bulbasaur12 Bulbasaur5 Egg]
+check "nothing lost", st.all.compact.length == 6 && st.all.length == 12
+empty = MultiStorage.new(2, 3); $PokemonStorage = empty
+check "empty boxes refused", (DualScreenCheats.run({ "op" => "sort_boxes", "by" => "number" }) rescue $!.message) == "Your boxes are empty"
+# inside the PC: refused while holding a Pokémon, runs + refreshes otherwise
+$PokemonStorage = st
+screen.held = SortMon.new("Held", 99, :FIRE, 1)
+pcs2 = PokemonStorageScene.new; pcs2.pbStartBox(screen, 0)
+File.write(DualScreenCheats::CMD_FILE, '[{"op":"sort_boxes","by":"number"}]')
+25.times { pcs2.update }
+check "sort in PC refused while holding", File.read(DualScreenCheats::RESULT_FILE).include?("Put down") && names.().first == "Pidgey"
+screen.held = nil
+File.write(DualScreenCheats::CMD_FILE, '[{"op":"sort_boxes","by":"number"}]')
+25.times { pcs2.update }
+check "sort runs inside the PC", names.().first == "Bulbasaur12" && pcs2.log.include?(:hard_refresh)
+$PokemonStorage = saved_storage
 puts "ALL OK"
