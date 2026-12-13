@@ -1329,8 +1329,8 @@ end
 begin
   Dir.mkdir(DualScreenExport::DIR) rescue nil
   ["state.json", "cmd.json", "cmd_result.json", "perf.json", "pc.json"].each do |f|
-    path = DualScreenExport::DIR + "/" + f
-    (File.delete(path) if File.exist?(path)) rescue nil
+    ds_file = DualScreenExport::DIR + "/" + f
+    (File.delete(ds_file) if File.exist?(ds_file)) rescue nil
   end
   File.open(DualScreenExport::DIR + "/boot.txt", "wb") { |f| f.write(Time.now.to_i.to_s) }
 rescue
