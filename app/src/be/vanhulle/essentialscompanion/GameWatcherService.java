@@ -1,4 +1,4 @@
-package be.vanhulle.fireashcompanion;
+package be.vanhulle.essentialscompanion;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
@@ -16,7 +16,7 @@ import android.webkit.WebView;
 import java.io.File;
 
 /**
- * Shows the companion on the second screen while Fire Ash is in front, and hides it
+ * Shows the companion on the second screen while a supported game is in front, and hides it
  * when you leave the game (quit, home button, other app). Coming back shows it again.
  *
  * The companion is shown as an accessibility overlay window instead of an activity:
@@ -24,8 +24,8 @@ import java.io.File;
  * the controller would stop working in the game until you tap the top screen. An
  * overlay never takes the focus, so the game keeps all controller input.
  *
- * Fire Ash is recognised by DualScreen/alive.txt, which the in-game plugin refreshes
- * every second. Only package/class names of window changes are used; no screen
+ * The running game is recognised by DualScreen/alive.txt, which the in-game plugin
+ * refreshes every second; the companion switches to that game's folder by itself. Only package/class names of window changes are used; no screen
  * content is read.
  */
 public class GameWatcherService extends AccessibilityService {
@@ -140,20 +140,12 @@ public class GameWatcherService extends AccessibilityService {
     final Runnable pollTask = new Runnable() {
         @Override public void run() {
             if (!gameOnTop || overlay != null) { polling = false; return; }
-            if (fireAshRunning()) { polling = false; showOverlay(); return; }
+            File game = CompanionWeb.runningGame(ALIVE_FRESH_MS, gameOnTopSince - 5_000);
+            if (game != null) { polling = false; CompanionWeb.useGame(GameWatcherService.this, game); showOverlay(); return; }
             if (System.currentTimeMillis() - gameOnTopSince > WAIT_FOR_GAME_MS) { polling = false; return; }
             handler.postDelayed(this, 1000);
         }
     };
-
-    boolean fireAshRunning() {
-        long now = System.currentTimeMillis();
-        File dir = new File(CompanionWeb.gameDir(this), "DualScreen");
-        File alive = new File(dir, "alive.txt");
-        if (alive.isFile() && now - alive.lastModified() < ALIVE_FRESH_MS) return true;
-        File boot = new File(dir, "boot.txt");   // written the moment the game's scripts load
-        return boot.isFile() && boot.lastModified() >= gameOnTopSince - 5_000;
-    }
 
     Display secondDisplay() {
         DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
@@ -183,7 +175,7 @@ public class GameWatcherService extends AccessibilityService {
             Point size = realSize(d);
             overlayLp.width = size.x;
             overlayLp.height = size.y;
-            overlayLp.setTitle("Fire Ash Companion");
+            overlayLp.setTitle("Essentials Companion");
             overlay = CompanionWeb.create(dc, this::setOverlayFocusable);
             overlayWm.addView(overlay, overlayLp);
             ((DisplayManager) getSystemService(Context.DISPLAY_SERVICE)).registerDisplayListener(displayListener, handler);
