@@ -1,7 +1,7 @@
 # Stub test for the evolution info (Team) and the PC box export (pc.json):
 #   java -jar jruby.jar tools/test_pc_evo.rb
 require "tmpdir"
-GAME = File.expand_path("../game", __dir__)
+GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end

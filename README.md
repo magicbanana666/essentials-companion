@@ -1,11 +1,21 @@
-# Fire Ash Companion
+# Essentials Companion
 
-A second-screen companion for **Pokémon Fire Ash** (Pokémon Essentials v19.1) running in **JoiPlay** on Android dual-screen handhelds such as the **AYN Thor** — plus a 16:9 widescreen mode for the game itself.
+A second-screen companion for **Pokémon Essentials fan games** running in **JoiPlay** on Android dual-screen handhelds such as the **AYN Thor**. The game runs on the top screen; the companion lives on the bottom screen and updates live while you play.
 
-The game runs on the top screen; the companion app lives on the bottom screen and updates live while you play.
+Supported games:
 
-> Fan project. Not affiliated with Nintendo, Game Freak, The Pokémon Company or the Fire Ash team.
-> **No game files are included** — you need your own copy of Fire Ash.
+| Game | Engine | Tabs |
+|---|---|---|
+| **Pokémon Fire Ash** 3.7 | Essentials v19.1 | everything below, plus a 16:9 widescreen mode for the game |
+| **Pokémon Infinite Fusion** 6.x | Essentials v19 fork | Battle, Route, Map, Team, Bag, PC, Cheats, PokeEditor (fusions shown with head + body) |
+| **Pokémon Uranium** 1.4.x | Essentials v16/17 | Battle, Route, Map, Team, Bag, PC, Cheats, PokeEditor (incl. the Nuclear type) |
+
+**One app for all of them.** Each game gets a small in-game plugin. The plugin tells the app which game is running and what it supports; the app switches to that game's folder by itself and only shows the tabs that game has (the guide, badge case and widescreen are Fire Ash only). Open the app outside a game and it shows the game you played last. You can still pin a folder by hand in ⚙ Settings.
+
+> Fan project. Not affiliated with Nintendo, Game Freak, The Pokémon Company or the teams behind these games.
+> **No game files are included** — you need your own copy of each game.
+
+This project started as [Fire Ash Companion](https://github.com/magicbanana666/fire-ash-companion); its history is included here.
 
 ## Features
 
@@ -36,51 +46,56 @@ Everything is wrapped in error handling: a problem in a plugin is logged to `Dua
 ## How it works
 
 ```
-Fire Ash (JoiPlay, top screen)                 Companion app (bottom screen)
-  plugins in Data/Scripts.rxdata                 WebView UI (app/assets/www)
+Game (JoiPlay, top screen)                     Companion app (bottom screen)
+  plugin loaded with the game scripts            WebView UI (app/assets/www)
      │ writes DualScreen/state.json  ───────────▶  polls the files ~2×/s
      │ writes static.json / editor.json             (served via a local
      │ reads   DualScreen/cmd.json   ◀───────────   https://app.local/ handler)
+     │ refreshes DualScreen/alive.txt ──────────▶  which game is running?
 ```
 
-No network, no root. The app needs "All files access" to read the game folder.
+`state.json` / `static.json` carry `game_id` (`fireash`, `infinitefusion`, `uranium`) and `features` (the tabs that work). No network, no root. The app needs "All files access" to read the game folders under `/storage/emulated/0/JoiPlay/`.
 
 ## Installation
 
-### 1. Patch the game scripts
+### 1. Install the plugin into each game
 
-Requirements: Python 3 with `pip install rubymarshal`.
+| Game | Plugin | How |
+|---|---|---|
+| Fire Ash | `game/fireash/*.rb` | inject into `Data/Scripts.rxdata`, see below |
+| Infinite Fusion | `game/infinitefusion/DualScreenCompanion.rb` | copy to `Data/Scripts/998_ZZ_DualScreen/` — see [game/infinitefusion/INSTALL.md](game/infinitefusion/INSTALL.md) |
+| Uranium | `game/uranium/DualScreenCompanion.rb` | `python tools/uranium_install.py "<Uranium folder>"` unpacks `Uranium.rgssad` and injects the plugin — see [game/uranium/INSTALL.md](game/uranium/INSTALL.md) |
+
+Fire Ash (Python 3 with `pip install rubymarshal`):
 
 ```bash
 # back up first!
 cp "Fire Ash/Data/Scripts.rxdata" "Fire Ash/Data/Scripts_backup.rxdata"
 
 python tools/inject_script.py "Fire Ash/Data/Scripts.rxdata" "Fire Ash/Data/Scripts.rxdata" \
-    DualScreenExport game/DualScreenExport.rb \
-    DualScreenCheats game/DualScreenCheats.rb \
-    WideScreen       game/WideScreen.rb
+    DualScreenExport game/fireash/DualScreenExport.rb \
+    DualScreenCheats game/fireash/DualScreenCheats.rb \
+    WideScreen       game/fireash/WideScreen.rb
 ```
 
 The tool inserts the three scripts right before `Main` (re-running it replaces them) and verifies the result. To undo, restore your backup.
 
 ### 2. Install the app
 
-Download `FireAshCompanion.apk` from the [Releases](../../releases) page (or build it, see below) and install it. On first start, allow **All files access**.
+Download `EssentialsCompanion.apk` from the [Releases](../../releases) page (or build it, see below) and install it. On first start, allow **All files access**.
 
-Default game folder: `/storage/emulated/0/JoiPlay/Pokemon Fire Ash 3.7` — if yours differs, pick it in the ⚙ tab.
-
-On a dual-screen device the app moves itself to the second screen.
+On a dual-screen device the app moves itself to the second screen. If you used Fire Ash Companion before, uninstall it (or switch off its accessibility service) so you don't get two overlays.
 
 ### 3. Show it automatically on the second screen (recommended)
 
-The app contains an accessibility service that only looks at *which app* is in front on the main screen (it never reads screen content). While Fire Ash is in front, the companion is shown on the second screen; when you quit the game, press Home or switch apps, it disappears, and it comes back when you return.
+The app contains an accessibility service that only looks at *which app* is in front on the main screen (it never reads screen content). While a supported game is in front, the companion is shown on the second screen for that game; when you quit the game, press Home or switch apps, it disappears, and it comes back when you return.
 
-It is shown as an overlay window rather than a normal app, so the **game keeps the controller focus** (no need to tap the top screen first, no focus border on the bottom screen). Fire Ash is recognised by a heartbeat file the in-game plugin refreshes every second, so other JoiPlay games are left alone.
+It is shown as an overlay window rather than a normal app, so the **game keeps the controller focus** (no need to tap the top screen first, no focus border on the bottom screen). The running game is recognised by the heartbeat file its plugin refreshes every second, so JoiPlay games without the plugin are left alone.
 
-Enable it under *Settings → Accessibility → Fire Ash Companion auto-start*, or via adb (keep any services you already have in that list):
+Enable it under *Settings → Accessibility → Essentials Companion auto-start*, or via adb (keep any services you already have in that list):
 
 ```bash
-adb shell settings put secure enabled_accessibility_services be.vanhulle.fireashcompanion/.GameWatcherService
+adb shell settings put secure enabled_accessibility_services be.vanhulle.essentialscompanion/.GameWatcherService
 ```
 ## Building the APK
 
@@ -95,14 +110,17 @@ A local signing key (`app/companion.keystore`, git-ignored) is generated on the 
 ## Development
 
 * `tools/extract_scripts.py` – dump `Scripts.rxdata` / `PluginScripts.rxdata` to `.rb` files for reading.
-* `tools/test_plugins.rb` – smoke test for the plugins outside the game (JSON writer/parser, hooks). Runs with JRuby or MRI.
-* `tools/test_widescreen.rb` – stub test for `WideScreen.rb` (centred Poké Mart, room mask).
-* Tested with Fire Ash 3.7, JoiPlay 1.22 (RPG Maker plugin), AYN Thor (Android 13).
+* `tools/uranium_install.py` – unpacks `Uranium.rgssad` (RGSSAD v1) and injects the Uranium plugin.
+* `tools/test_plugins.rb`, `tools/test_pc_evo.rb`, `tools/test_widescreen.rb` – stub tests for the Fire Ash plugins outside the game. Run with JRuby or MRI (`java -jar jruby.jar tools/test_plugins.rb`).
+* `tools/test_if_plugin.rb` – stub test for the Infinite Fusion plugin (exports, a fused Pokémon, battle, commands).
+* Tested with Fire Ash 3.7, Infinite Fusion 6.9.3 and Uranium 1.4.1 in JoiPlay 1.22 (RPG Maker plugin) on an AYN Thor (Android 13).
 
 ## Notes
 
 * Cheats and editor changes are applied when you are walking on the overworld (not in menus or battles). Save in-game to keep them.
-* Other Essentials v19.1 games may partially work (Route/Map/Team/Bag/Battle), but the guide, badge layout and widescreen tweaks were made for Fire Ash.
+* Infinite Fusion: game speed uses the game's own speed-up (max 3×). Seen/caught counts are per base species.
+* Uranium: no game speed. Uranium's online features are not touched by the plugin.
+* Adding another Essentials game: write a plugin that produces the same JSON with its own `game_id` and `features`; add its name to `GAMES` in `app/assets/www/index.html`.
 
 ## License
 

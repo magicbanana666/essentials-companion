@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="be.vanhulle.fireashcompanion"
-    android:versionCode="5"
-    android:versionName="0.3.0">
+    package="be.vanhulle.essentialscompanion"
+    android:versionCode="1"
+    android:versionName="1.0.0">
 
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="33" />
 
@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 
     <application
-        android:label="Fire Ash Companion"
+        android:label="Essentials Companion"
         android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
         android:hardwareAccelerated="true">
@@ -28,7 +28,7 @@
 
         <service
             android:name=".GameWatcherService"
-            android:label="Fire Ash Companion auto-start"
+            android:label="Essentials Companion auto-start"
             android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

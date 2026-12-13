@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Fire Ash Companion</title>
+<title>Essentials Companion</title>
 <style>
   :root {
     --bg: #15131f; --panel: #201d2e; --panel2: #2a2640; --panel3: #343052; --line: #36314f;
@@ -372,7 +372,7 @@
   <header>
     <div class="live" id="live"></div>
     <div class="loc">
-      <div class="name" id="locname">Fire Ash Companion</div>
+      <div class="name" id="locname">Essentials Companion</div>
       <div class="sub" id="locsub">Waiting for the game…</div>
     </div>
     <div class="chip" id="chipfps"></div>
@@ -427,15 +427,49 @@ let spoilers = localStorage.getItem('spoilers') === '1';
 let mapRegion = null, selSquare = null, followPlayer = true;
 
 const TYPE_BASE = { Land: 'Grass', Cave: 'Cave', Water: 'Surfing', OldRod: 'Old Rod', GoodRod: 'Good Rod',
-  SuperRod: 'Super Rod', RockSmash: 'Rock Smash', HeadbuttLow: 'Headbutt', HeadbuttHigh: 'Headbutt (rare)', BugContest: 'Bug Contest' };
+  SuperRod: 'Super Rod', RockSmash: 'Rock Smash', HeadbuttLow: 'Headbutt', HeadbuttHigh: 'Headbutt (rare)', BugContest: 'Bug Contest',
+  Land1: 'Grass (1)', Land2: 'Grass (2)', Land3: 'Grass (3)', Land4: 'Grass (4)', TallGrass: 'Tall grass', Puddle: 'Puddle', Headbutt: 'Headbutt' };
 const TIME_SUFFIX = { Day: 'day', Night: 'night', Morning: 'morning', Afternoon: 'afternoon', Evening: 'evening' };
-const ORDER = ['Land', 'Cave', 'Water', 'OldRod', 'GoodRod', 'SuperRod', 'RockSmash', 'HeadbuttLow', 'HeadbuttHigh', 'BugContest'];
+const ORDER = ['Land', 'Land1', 'Land2', 'Land3', 'Land4', 'TallGrass', 'Cave', 'Water', 'Puddle', 'OldRod', 'GoodRod', 'SuperRod', 'RockSmash', 'HeadbuttLow', 'HeadbuttHigh', 'Headbutt', 'BugContest'];
 const STATUS = { SLEEP: ['SLP', '#8b7fb8'], POISON: ['PSN', '#a04fc0'], BURN: ['BRN', '#e0603a'], PARALYSIS: ['PAR', '#d6b21f'], FROZEN: ['FRZ', '#4fb3e0'] };
 const TYPE_COLORS = { NORMAL: '#9fa19f', FIRE: '#e62829', WATER: '#2980ef', GRASS: '#3fa129', ELECTRIC: '#d9b000',
   ICE: '#3dcef3', FIGHTING: '#ff8000', POISON: '#9141cb', GROUND: '#915121', FLYING: '#81b9ef', PSYCHIC: '#ef4179',
   BUG: '#91a119', ROCK: '#afa981', GHOST: '#704170', DRAGON: '#5060e1', DARK: '#624d4e', STEEL: '#60a1b8', FAIRY: '#ef70ef',
-  SOUND: '#c77dff', COSMIC: '#3b3b98', SHADOW: '#403050' };
+  SOUND: '#c77dff', COSMIC: '#3b3b98', SHADOW: '#403050', NUCLEAR: '#62d321', QMARKS: '#68a090' };
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
+
+/* ---------------- game profiles ----------------
+ * Every in-game plugin writes game_id + features into state.json / static.json.
+ * The app shows only the tabs that game supports. The original Fire Ash plugin
+ * predates this and writes neither, so no game_id means Fire Ash with everything. */
+const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'badges', 'widescreen'];
+const GAMES = {
+  fireash: { name: 'Pokémon Fire Ash' },
+  infinitefusion: { name: 'Pokémon Infinite Fusion' },
+  uranium: { name: 'Pokémon Uranium' }
+};
+const gameId = () => STATE?.game_id || STATIC?.game_id || (STATE || STATIC ? 'fireash' : null);
+const gameName = () => GAMES[gameId()]?.name || STATE?.game || STATIC?.game || 'your game';
+function features() {
+  const f = STATE?.features || STATIC?.features;
+  if (f) return new Set(f);
+  return new Set(gameId() === 'fireash' ? ALL_FEATURES : ['route', 'map', 'team', 'bag', 'battle', 'pc']);
+}
+const has = f => features().has(f);
+const NAV_FEATURE = { route: 'route', map: 'map', team: 'team', bag: 'bag', badges: 'badges', guide: 'guide', cheats: 'cheats' };
+let lastFeatureKey = '';
+function applyProfile() {
+  const key = gameId() + '|' + [...features()].sort().join(',');
+  if (key === lastFeatureKey) return false;
+  lastFeatureKey = key;
+  document.title = (gameId() ? gameName() + ' · ' : '') + 'Essentials Companion';
+  for (const [v, f] of Object.entries(NAV_FEATURE)) {
+    const b = document.querySelector(`nav button[data-v="${v}"]`);
+    if (b) b.style.display = (!gameId() || has(f)) ? '' : 'none';
+  }
+  if (gameId() && NAV_FEATURE[view] && !has(NAV_FEATURE[view])) { setView('route'); return true; }
+  return false;
+}
 const STAT_IDS = ['HP', 'ATTACK', 'DEFENSE', 'SPECIAL_ATTACK', 'SPECIAL_DEFENSE', 'SPEED'];
 
 // Replace a view's HTML only when it actually changed (avoids relayout/repaint
@@ -607,14 +641,14 @@ function moveCard(m, vs) {
     <div class="bot">${typeBadge(m.type)}<span>${esc(m.cat)}</span>${m.power > 1 ? '<span>Pow ' + m.power + '</span>' : ''}${m.acc ? '<span>Acc ' + m.acc + '</span>' : ''}${eff}</div></div>`;
 }
 function waiting() {
-  return `<div class="empty">Start <b>Fire Ash</b> in JoiPlay and load your save.<br><br>This app reads <code>DualScreen/state.json</code> from the game folder live.</div>`;
+  return `<div class="empty">Start <b>${esc(gameId() ? gameName() : 'a supported game')}</b> in JoiPlay and load your save.<br><br>Supported: Pokémon Fire Ash, Infinite Fusion and Uranium (with the companion plugin installed).<br>This app reads <code>DualScreen/state.json</code> from the game folder live.</div>`;
 }
 
 /* ---------------- header ---------------- */
 function renderHeader() {
   const n = document.getElementById('locname'), s = document.getElementById('locsub');
   if (!STATE) {
-    n.textContent = 'Fire Ash Companion'; s.textContent = 'Waiting for a save to be loaded…';
+    n.textContent = gameId() ? gameName() : 'Essentials Companion'; s.textContent = 'Waiting for a save to be loaded…';
     document.getElementById('chiptime').textContent = ''; document.getElementById('chipdex').textContent = '';
     return;
   }
@@ -669,7 +703,8 @@ function renderMap() {
   if (mapRegion === null || followPlayer) mapRegion = cur;
   const reg = STATIC.regions[mapRegion];
   if (!reg) { el.innerHTML = '<div class="empty">No region map found.</div>'; return; }
-  const sq = STATIC.square || 16, cols = 480 / sq, rows = 320 / sq;
+  // map image size in pixels: per region if the plugin knows it (Infinite Fusion: 820x628), else Essentials' 480x320
+  const sq = STATIC.square || 16, cols = reg.cols || STATIC.cols || Math.round((reg.w || 480) / sq), rows = reg.rows || STATIC.rows || Math.round((reg.h || 320) / sq);
   const encSquares = new Set();
   for (const id of Object.keys(STATIC.encounters)) {
     const m = STATIC.maps[id]; if (!m?.pos || m.pos[0] !== mapRegion) continue;
@@ -751,7 +786,7 @@ function monDetail(p, i) {
   return `<div class="detail"><div class="head"><b>${esc(p.name)}</b>${(p.types || []).map(typeBadge).join('')}
     ${p.ability ? '<span class="chip">' + esc(p.ability) + '</span>' : ''}${p.nature ? '<span class="chip">' + esc(p.nature) + '</span>' : ''}
     ${p.exp != null ? '<span class="chip">EXP ' + p.exp + '% → Lv ' + (p.level + 1) + '</span>' : ''}
-    <span style="flex:1"></span>${p.sid ? `<button class="btn primary small" data-edit="${i}">✎ Edit</button>` : ''}</div>
+    <span style="flex:1"></span>${p.sid && has('editor') ? `<button class="btn primary small" data-edit="${i}">✎ Edit</button>` : ''}</div>
     ${evoBlock(p)}
     <div class="moves" style="margin-top:10px">${(p.moves || []).map(m => moveCard(m)).join('')}</div>
     <div class="stats">${stats}</div></div>`;
@@ -884,7 +919,7 @@ function renderPC() {
   setHTML(el, `<div class="pcwrap"><div>${pcMonCard(PC.mon)}</div>
     <div class="boxcard"><div class="bh"><b>${esc(PC.box_name)}</b><span class="chip">${where}</span></div>
     <div class="boxgrid">${grid}</div><div class="pcnote"><b style="color:var(--good)">▲</b> = evolves at the next level-up</div>
-    ${sortBar()}</div></div>`);
+    ${has('cheats') ? sortBar() : ''}</div></div>`);
 }
 
 /* ---------------- Sort PC boxes ---------------- */
@@ -1445,9 +1480,12 @@ function renderSettings() {
   const dir = window.Native ? Native.getGameDir() : '?';
   const access = window.Native ? Native.hasStorageAccess() : true;
   const games = window.Native ? Native.listJoiPlayGames().split('\n').filter(Boolean) : [];
+  const pinned = window.Native && Native.isGameDirPinned ? Native.isGameDirPinned() : false;
   el.innerHTML = `
     <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>
-    <label style="display:block"><b>Game folder</b><div class="path">${esc(dir)}</div>
+    <label style="display:block"><b>Game</b><div class="path">${esc(gameId() ? gameName() : 'not detected yet')}</div></label>
+    <label style="display:block"><b>Game folder</b> <span style="color:var(--muted)">(${pinned ? 'fixed' : 'automatic: follows the game you start'})</span><div class="path">${esc(dir)}</div>
+      ${pinned ? '<button class="btn primary" style="margin:6px 6px 0 0" id="dirauto">Automatic</button>' : ''}
       ${games.length > 1 ? games.map(g => `<button class="btn" style="margin:6px 6px 0 0" data-dir="${esc(g)}">${esc(g.split('/').pop())}</button>`).join('') : ''}</label>
     <label style="display:block"><b>Status</b>
       <div class="path">File access: ${access ? 'ok' : 'NOT granted'}<br>
@@ -1455,12 +1493,15 @@ function renderSettings() {
       editor.json: ${EDITOR ? 'loaded (' + EDITOR.species.length + ' species, ' + EDITOR.moves.length + ' moves, ' + EDITOR.items.length + ' items)' : 'not found yet'}<br>
       state.json: ${STATE ? 'live' : 'not found yet'}</div></label>`;
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
-  el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { Native.setGameDir(b.dataset.dir); STATIC = STATE = EDITOR = null; lastT = lastStaticGen = lastEditorGen = 0; render(); });
+  const reset = () => { STATIC = STATE = EDITOR = PC = null; lastT = lastStaticGen = lastEditorGen = lastPcT = 0; lastFeatureKey = ''; render(); };
+  el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { Native.setGameDir(b.dataset.dir); reset(); });
+  const auto = el.querySelector('#dirauto'); if (auto) auto.onclick = () => { Native.setGameDirAuto(); reset(); };
 }
 
 /* ---------------- render loop ---------------- */
 let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;
 function render() {
+  if (applyProfile()) return;
   if (STATE) { STATE._seen = new Set(STATE.seen); STATE._owned = new Set(STATE.owned); }
   const nowBattle = !!STATE?.battle;
   document.querySelector('nav button[data-v="battle"]').style.display = nowBattle ? '' : 'none';

@@ -1,4 +1,4 @@
-# Builds FireAshCompanion.apk without Gradle (aapt2 + javac + d8 + apksigner).
+# Builds EssentialsCompanion.apk without Gradle (aapt2 + javac + d8 + apksigner).
 #
 # Needs: JDK 17+ and an Android SDK with "build-tools;34.0.0" and "platforms;android-34".
 #   -Sdk  defaults to $env:ANDROID_HOME, then $env:ANDROID_SDK_ROOT
@@ -39,8 +39,8 @@ if ($LASTEXITCODE) { throw 'adding classes.dex failed (needs Python 3 as "py")' 
 & "$bt\zipalign.exe" -f -p 4 "$out\base.apk" "$out\aligned.apk"
 $ks = Join-Path $here 'companion.keystore'
 if (-not (Test-Path $ks)) {
-  & keytool -genkeypair -keystore $ks -storepass companion -keypass companion -alias companion -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Fire Ash Companion" 2>&1 | Out-Null
+  & keytool -genkeypair -keystore $ks -storepass companion -keypass companion -alias companion -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Essentials Companion" 2>&1 | Out-Null
 }
-& "$bt\apksigner.bat" sign --ks $ks --ks-pass pass:companion --key-pass pass:companion --out "$here\FireAshCompanion.apk" "$out\aligned.apk"
+& "$bt\apksigner.bat" sign --ks $ks --ks-pass pass:companion --key-pass pass:companion --out "$here\EssentialsCompanion.apk" "$out\aligned.apk"
 if ($LASTEXITCODE) { throw 'apksigner failed' }
-Get-Item "$here\FireAshCompanion.apk" | Select-Object Name, Length
+Get-Item "$here\EssentialsCompanion.apk" | Select-Object Name, Length

@@ -1,4 +1,4 @@
-package be.vanhulle.fireashcompanion;
+package be.vanhulle.essentialscompanion;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -25,7 +25,9 @@ import java.util.Map;
  */
 public final class CompanionWeb {
     public static final String HOST = "app.local";
-    public static final String DEFAULT_GAME_DIR = "/storage/emulated/0/JoiPlay/Pokemon Fire Ash 3.7";
+    public static final String JOIPLAY_ROOT = "/storage/emulated/0/JoiPlay";
+    /** Used only until a game with the companion plugin has run once. */
+    public static final String DEFAULT_GAME_DIR = JOIPLAY_ROOT + "/Pokemon Fire Ash 3.7";
 
     /** Lets the page ask for keyboard focus while you type in a text field. */
     public interface Host { void setFocusable(boolean focusable); }
@@ -34,6 +36,53 @@ public final class CompanionWeb {
 
     public static String gameDir(Context ctx) {
         return prefs(ctx).getString("gameDir", DEFAULT_GAME_DIR);
+    }
+
+    /** JoiPlay game folders that contain the companion plugin's DualScreen folder. */
+    static File[] companionGames() {
+        File[] kids = new File(JOIPLAY_ROOT).listFiles();
+        if (kids == null) return new File[0];
+        java.util.List<File> out = new java.util.ArrayList<>();
+        for (File k : kids) if (k.isDirectory() && new File(k, "DualScreen").isDirectory()) out.add(k);
+        return out.toArray(new File[0]);
+    }
+
+    /** Time the plugin of this game last showed a sign of life (alive.txt / boot.txt), 0 if never. */
+    static long lastSeen(File game) {
+        File ds = new File(game, "DualScreen");
+        return Math.max(new File(ds, "alive.txt").lastModified(), new File(ds, "boot.txt").lastModified());
+    }
+
+    /**
+     * The game whose plugin is running now (heartbeat newer than freshMs, or booted
+     * after notBefore), else null. With several candidates the newest wins.
+     */
+    static File runningGame(long freshMs, long notBefore) {
+        long now = System.currentTimeMillis();
+        File best = null; long bestT = 0;
+        for (File g : companionGames()) {
+            File ds = new File(g, "DualScreen");
+            long alive = new File(ds, "alive.txt").lastModified();
+            long boot = new File(ds, "boot.txt").lastModified();
+            long t = 0;
+            if (alive > 0 && now - alive < freshMs) t = alive;
+            if (boot > 0 && boot >= notBefore) t = Math.max(t, boot);
+            if (t > bestT) { bestT = t; best = g; }
+        }
+        return best;
+    }
+
+    /** The most recently played companion game (for opening the app outside the game). */
+    static File lastPlayedGame() {
+        File best = null; long bestT = 0;
+        for (File g : companionGames()) { long t = lastSeen(g); if (t > bestT) { bestT = t; best = g; } }
+        return best;
+    }
+
+    /** Switches the companion to this game unless the user pinned a folder in the settings. */
+    static void useGame(Context ctx, File game) {
+        if (game == null || prefs(ctx).getBoolean("gameDirPinned", false)) return;
+        prefs(ctx).edit().putString("gameDir", game.getAbsolutePath()).apply();
     }
 
     static SharedPreferences prefs(Context ctx) {
@@ -135,7 +184,18 @@ public final class CompanionWeb {
         public String getGameDir() { return gameDir(ctx); }
 
         @JavascriptInterface
-        public void setGameDir(String dir) { prefs(ctx).edit().putString("gameDir", dir).apply(); }
+        public void setGameDir(String dir) { prefs(ctx).edit().putString("gameDir", dir).putBoolean("gameDirPinned", true).apply(); }
+
+        /** Back to automatic: follow whichever supported game is running. */
+        @JavascriptInterface
+        public void setGameDirAuto() {
+            prefs(ctx).edit().putBoolean("gameDirPinned", false).apply();
+            File g = runningGame(4_000, Long.MAX_VALUE);
+            useGame(ctx, g != null ? g : lastPlayedGame());
+        }
+
+        @JavascriptInterface
+        public boolean isGameDirPinned() { return prefs(ctx).getBoolean("gameDirPinned", false); }
 
         @JavascriptInterface
         public boolean hasStorageAccess() { return Environment.isExternalStorageManager(); }

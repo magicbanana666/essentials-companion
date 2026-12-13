@@ -1,7 +1,7 @@
 # Smoke test for the plugins outside the game (stubs for Essentials classes).
 # Run with:  java -jar jruby-complete.jar tools/test_plugins.rb   (or MRI ruby)
 require "tmpdir"
-GAME = File.expand_path("../game", __dir__)
+GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)   # the plugins write DualScreen/boot.txt on load
 
 class Scene_Map; def update; end; end

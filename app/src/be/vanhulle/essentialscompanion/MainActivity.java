@@ -1,4 +1,4 @@
-package be.vanhulle.fireashcompanion;
+package be.vanhulle.essentialscompanion;
 
 import android.app.Activity;
 import android.app.ActivityOptions;
@@ -55,6 +55,9 @@ public class MainActivity extends Activity {
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         current = this;
+        // Show the game that is running now, else the one played last.
+        java.io.File running = CompanionWeb.runningGame(4_000, Long.MAX_VALUE);
+        CompanionWeb.useGame(this, running != null ? running : CompanionWeb.lastPlayedGame());
         web = CompanionWeb.create(this, this::setFocusable);
         setContentView(web);
         hideSystemBars();

@@ -1,7 +1,7 @@
-# Stub test for game/WideScreen.rb (no game needed):
+# Stub test for game/fireash/WideScreen.rb (no game needed):
 #   java -jar jruby.jar tools/test_widescreen.rb
 require "tmpdir"
-GAME = File.expand_path("../game", __dir__)
+GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 module Settings; SCREEN_WIDTH = 512; SCREEN_HEIGHT = 384; end
