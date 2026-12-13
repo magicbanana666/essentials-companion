@@ -22,7 +22,8 @@ module DualScreenExport
   CHECK_FRAMES = 15            # how often (in frames) to look for changes
 
   GAME_ID   = "infinitefusion"
-  GAME_NAME = "Pokémon Infinite Fusion"
+  HOENN     = ((Settings::GAME_ID rescue nil) == :IF_HOENN)
+  GAME_NAME = HOENN ? "Pokémon Infinite Fusion: Hoenn" : "Pokémon Infinite Fusion"
   # Feature keys the companion may show for this game (guide/badges/widescreen
   # are Fire Ash only).
   FEATURES  = ["route", "map", "team", "bag", "battle", "pc", "cheats", "editor"]
@@ -341,7 +342,7 @@ module DualScreenExport
       next regions.push(nil) if !r
       rname = (pbGetMessage(MessageTypes::RegionNames, i) rescue nil)
       rname = r[0] if nil_or_empty?(rname)
-      rname = "Kanto" if nil_or_empty?(rname)
+      rname = (HOENN ? "Hoenn" : "Kanto") if nil_or_empty?(rname)
       points = (r[2] || []).map do |p|
         pname = (pbGetMessageFromHash(MessageTypes::PlaceNames, p[2]) rescue nil) || p[2]
         poi   = (p[3] && !p[3].to_s.empty?) ? ((pbGetMessageFromHash(MessageTypes::PlaceDescriptions, p[3]) rescue nil) || p[3]) : nil

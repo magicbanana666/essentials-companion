@@ -449,7 +449,7 @@ const GAMES = {
   uranium: { name: 'Pokémon Uranium' }
 };
 const gameId = () => STATE?.game_id || STATIC?.game_id || (STATE || STATIC ? 'fireash' : null);
-const gameName = () => GAMES[gameId()]?.name || STATE?.game || STATIC?.game || 'your game';
+const gameName = () => (gameId() !== 'fireash' && (STATE?.game || STATIC?.game)) || GAMES[gameId()]?.name || 'your game';
 function features() {
   const f = STATE?.features || STATIC?.features;
   if (f) return new Set(f);
@@ -641,7 +641,7 @@ function moveCard(m, vs) {
     <div class="bot">${typeBadge(m.type)}<span>${esc(m.cat)}</span>${m.power > 1 ? '<span>Pow ' + m.power + '</span>' : ''}${m.acc ? '<span>Acc ' + m.acc + '</span>' : ''}${eff}</div></div>`;
 }
 function waiting() {
-  return `<div class="empty">Start <b>${esc(gameId() ? gameName() : 'a supported game')}</b> in JoiPlay and load your save.<br><br>Supported: Pokémon Fire Ash, Infinite Fusion and Uranium (with the companion plugin installed).<br>This app reads <code>DualScreen/state.json</code> from the game folder live.</div>`;
+  return `<div class="empty">Start <b>${esc(gameId() ? gameName() : 'a supported game')}</b> in JoiPlay and load your save.<br><br>Supported: Pokémon Fire Ash, Infinite Fusion (Kanto and Hoenn) and Uranium (with the companion plugin installed).<br>This app reads <code>DualScreen/state.json</code> from the game folder live.</div>`;
 }
 
 /* ---------------- header ---------------- */
