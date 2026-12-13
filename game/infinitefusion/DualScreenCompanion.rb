@@ -1517,9 +1517,23 @@ end
 begin
   Dir.mkdir(DualScreenExport::DIR) rescue nil
   ["state.json", "cmd.json", "cmd_result.json", "perf.json", "pc.json"].each do |f|
-    path = DualScreenExport::DIR + "/" + f
-    File.delete(path) if File.exist?(path) rescue nil
+    ds_file = DualScreenExport::DIR + "/" + f
+    File.delete(ds_file) if File.exist?(ds_file) rescue nil
   end
   File.open(DualScreenExport::DIR + "/boot.txt", "wb") { |f| f.write(Time.now.to_i.to_s) }
 rescue
+end
+#===============================================================================
+# JoiPlay controls fix for Pokémon Infinite Fusion (Kanto and Hoenn)
+#
+# On first start Infinite Fusion copies Data/keybindings.mkxp1 into the game
+# folder as its controller layout. In JoiPlay on handhelds such as the AYN Thor
+# that layout swaps the d-pad's left and right and moves the confirm button.
+# With this block the game skips that copy, so mkxp's default controls are used,
+# the same ones Pokémon Fire Ash uses. Delete the already copied
+# ".keybindings.mkxp1" in the game folder once after installing this.
+#===============================================================================
+class PokemonLoadScreen
+  def copyKeybindings
+  end
 end
