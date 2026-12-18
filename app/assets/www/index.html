@@ -526,6 +526,164 @@
   .pk.sel { box-shadow: inset 0 0 0 2px #121a2e, 0 0 0 2px rgba(255,203,5,.35), 0 3px 0 rgba(0,0,0,.35); }
   .pk { cursor: pointer; transition: transform .1s; }
   .pk:active { transform: scale(.98); }
+
+  /* ===================== Classic theme (GBA / DS menus) =====================
+   * Light in-game windows with a double frame on a striped teal background,
+   * blue party cards, a coloured button per tab and the game's pixel font.
+   * Everything is scoped to body.classic; the Pokédex theme above stays as is. */
+  body.classic {
+    --bg: #3a8e86; --panel: #f6f6ee; --panel2: #e7e9ee; --panel3: #d9dde6; --line: #b9bfcc;
+    --text: #383840; --muted: #737a8a; --accent: #f07830; --accent2: #d8581c;
+    --good: #2f9e58; --warn: #d89a12; --bad: #d8403f;
+    --ink: #2c3440; --winfill: #f6f6ee; --shadowtxt: #d3d3c9;
+    --win: inset 0 0 0 2px #fff, inset 0 0 0 4px #c9ced8, 0 3px 0 rgba(0,0,0,.25);
+    background:
+      repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 18px, transparent 18px 36px),
+      linear-gradient(180deg, #46a096, #2f7f78) fixed;
+    color: var(--text);
+  }
+  body.classic.pix { font-family: var(--pix); font-size: 18px; line-height: 1.12; }
+  body.classic.pix .gp, body.classic.pix .gsnip, body.classic input, body.classic select { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* windows */
+  body.classic :is(.mon, .card, .detail, .foe, .breg, .boxcard, .it, .gtr, .gres, .gwild, .gmart, details.ggen, .settings label, .popt,
+    .gsec, .rg-here, .rg-loc, .rg-al, .ghead) {
+    background: var(--winfill); border: 2px solid var(--ink); border-radius: 9px; box-shadow: var(--win); color: var(--text); }
+  body.classic :is(.mon, .it, .popt, .gtr) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d3d7df, 0 2px 0 rgba(0,0,0,.22); }
+  body.classic .gsec { padding: 10px 12px 0; }
+  body.classic .ghead { background: linear-gradient(180deg, #fff, #eceee6); margin: 0 0 10px; }
+  body.classic .ghead h2, body.classic .rg-here > .h h2 { color: #c84818; text-shadow: 1px 1px 0 #f3c9a8; }
+  body.classic .ghead .gsub { color: var(--muted); }
+  body.classic .rg-al { background: linear-gradient(180deg, #fff4d6, #fbe3a8); border-color: #8a5a10; }
+  body.classic .rg-al .h { color: #b04810; }
+  body.classic .rg-al .row, body.classic .rg-todo { border-top-color: #dcdccf; }
+  body.classic .rg-here { border-color: #2c6e3e; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #b6dcc0, 0 3px 0 rgba(0,0,0,.25); }
+
+  /* text with a soft in-game drop shadow */
+  body.classic :is(.mon .nm, .it span, .card h4, .detail .head b, .breg .bh b, .boxcard .bh b, .pchead .nm, .gtr .t, .popt .n, .rg-loc > summary .n, .rg-todo .l) {
+    color: var(--text); text-shadow: 1px 1px 0 var(--shadowtxt); }
+  body.classic .card h4 { color: #c84818; }
+  body.classic :is(.gp, .gsnip, .evo .ev .req, .gm) { color: #34343c; }
+  body.classic .gi { color: #9a4a10; }
+  body.classic .gp b.tm { color: #c84818; }
+  body.classic .stats > span, body.classic .pcstats > span:not(.ie) { color: var(--text); }
+
+  /* text that sits straight on the teal background */
+  body.classic :is(.view > .sub2, #gbody > .sub2, .legend, .empty, .pcnote, #rgbody > .rg-sub, #v-cheats > p, .maptop .rname, .sheet-title, .sidecol .sub2) {
+    color: #fff; text-shadow: 1px 1px 0 #1f5a55, 2px 2px 0 rgba(0,0,0,.15); }
+  body.classic h3 { color: #fff; text-shadow: 2px 2px 0 #1f5a55; }
+  body.classic h3::after { background: linear-gradient(90deg, rgba(255,255,255,.7), transparent); }
+
+  /* header: an in-game title bar */
+  body.classic header { background: linear-gradient(180deg, #fbfbf6, #e9ebe4); border-bottom: 3px solid var(--ink);
+    box-shadow: inset 0 -3px 0 #c9ced8, 0 3px 0 rgba(0,0,0,.2); }
+  body.classic.day header { background: linear-gradient(180deg, #fbfbf6, #e9ebe4); }
+  body.classic header .loc .name { color: #303038; text-shadow: 2px 2px 0 #d0d0c6; }
+  body.classic header .loc .sub, body.classic header .loc .sub b { color: #5b6272; }
+  body.classic header .chip { background: #fff; color: #303038; border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px #e3e6ec; }
+  body.classic .live { box-shadow: 0 0 0 2px var(--ink), inset -4px -4px 0 rgba(0,0,0,.25); }
+
+  /* tab bar: a coloured button per tab */
+  body.classic nav { background: #24635e; border-top: 3px solid var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.12); padding: 6px 6px 7px; gap: 5px; }
+  body.classic nav button { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+    border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 0 0 2px #182228, 0 3px 0 #182228;
+    color: #fff; font-family: var(--pix); font-size: 17px; text-transform: uppercase; letter-spacing: .03em; text-shadow: 1px 1px 0 rgba(0,0,0,.45);
+    padding: 9px 0 8px; justify-content: center; }
+  body.classic nav button svg { display: none; }
+  body.classic nav button.gear svg { display: block; stroke: #fff; }
+  body.classic nav button.active { transform: translateY(-2px); box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #fff, 0 0 0 4px #182228, 0 5px 0 #182228; }
+  body.classic nav button.active span { color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); }
+  body.classic nav button.active, body.classic nav button.battle.active, body.classic nav button.pcb.active { color: #fff; }
+  body.classic nav button[data-v="route"] { --c: #3fa35a; }
+  body.classic nav button[data-v="map"] { --c: #d9a21e; }
+  body.classic nav button[data-v="team"] { --c: #e0463a; }
+  body.classic nav button[data-v="bag"] { --c: #2f9f8f; }
+  body.classic nav button[data-v="badges"] { --c: #ef7d28; }
+  body.classic nav button[data-v="guide"] { --c: #3a78d8; }
+  body.classic nav button[data-v="cheats"] { --c: #8a5ad8; }
+  body.classic nav button[data-v="set"] { --c: #e0609e; }
+  body.classic nav button.battle { --c: #c8302a; }
+  body.classic nav button.pcb { --c: #2a68c0; }
+  body.classic nav button .dot { top: -4px; left: auto; right: -3px; width: 12px; height: 12px; background: #ffd23f; box-shadow: 0 0 0 2px #182228; }
+
+  /* party cards like the FireRed party screen */
+  body.classic .pk { background: linear-gradient(180deg, #8ccdfa 0%, #5aa6ec 48%, #3d86d6 100%); border: 2px solid #1d3d6a;
+    border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7), 0 3px 0 rgba(0,0,0,.25); color: #fff; }
+  body.classic .pk.fnt { background: linear-gradient(180deg, #f2b276 0%, #df8a45 50%, #c96f2e 100%); border-color: #6a3410; }
+  body.classic .pk.sel { background: linear-gradient(180deg, #c4ecff, #8fd0ff 55%, #64b4f4); border-color: #f06428;
+    box-shadow: inset 0 0 0 2px #fff, 0 0 0 3px #f06428, 0 3px 0 rgba(0,0,0,.25); }
+  body.classic .pk .nm, body.classic .pk .row, body.classic .pk .itm { color: #fff; text-shadow: 1px 1px 0 #24507e, 2px 2px 0 rgba(0,0,0,.12); }
+  body.classic .pk.fnt .nm, body.classic .pk.fnt .row, body.classic .pk.fnt .itm { text-shadow: 1px 1px 0 #7a3c10; }
+  body.classic .pk .nm span { color: #fff; }
+  body.classic .pk .evc { color: #fff6b0; text-shadow: 1px 1px 0 #24507e; }
+  body.classic .pk .evc.ready { color: #c8ffb0; }
+  body.classic .ibg, body.classic .pchead .big { background: radial-gradient(circle, rgba(255,255,255,.55) 0 55%, rgba(255,255,255,0) 57%); }
+  body.classic .mon .ibg { background: radial-gradient(circle, color-mix(in srgb, var(--tc, #9aa) 30%, #fff) 0 55%, transparent 57%); }
+
+  /* HP bar with the "HP" tag */
+  body.classic .hp { display: flex; align-items: stretch; height: 12px; background: #4a5260; border: 2px solid #2c3440; border-radius: 6px; box-shadow: none; padding: 1px; }
+  body.classic .hp::before { content: "HP"; font: 700 9px/1 system-ui, sans-serif; color: #ffc020; padding: 0 4px 0 2px; display: flex; align-items: center; letter-spacing: .02em; }
+  body.classic .hp i { flex: 1 1 auto; max-width: calc(100% - 22px); border-radius: 3px; background-image: linear-gradient(180deg, rgba(255,255,255,.35) 0 40%, transparent 40%); }
+  body.classic :is(.bar, .bprog, .cbar, .evo .lvbar) { background: #d3d7df; box-shadow: inset 0 0 0 1px #aeb4c0; }
+
+  /* buttons, pills, chips, inputs */
+  body.classic .btn { background: linear-gradient(180deg, #fff, #e6e8ee); color: #303038; border: 2px solid var(--ink); border-radius: 7px;
+    box-shadow: inset 0 0 0 2px #fff, 0 2px 0 rgba(0,0,0,.25); font-weight: 700; }
+  body.classic .btn.primary { background: linear-gradient(180deg, #ffe26a, #f3c31f); border-color: #6a4a00; color: #3a2a00; }
+  body.classic.pix .btn, body.classic.pix .pills button, body.classic.pix .rg-filters button { font-size: 17px; }
+  body.classic :is(.pills button, .rg-filters button, .gindex button, .done-btn) {
+    background: linear-gradient(180deg, #fff3c6, #f2d784); color: #5a4210; border: 2px solid #7a5a18; border-radius: 6px; box-shadow: inset 0 0 0 1px #fff8e0; }
+  body.classic :is(.pills button.on, .rg-filters button.on, .done-btn.on) { background: linear-gradient(180deg, #ff9a50, #e2601e); color: #fff; border-color: #6a2a08; text-shadow: 1px 1px 0 rgba(0,0,0,.3); }
+  body.classic main .chip, body.classic .overlay .chip { background: #fff; color: #404452; border: 2px solid #9aa2b2; border-radius: 6px; }
+  body.classic main .chip.on, body.classic .overlay .chip.on { background: #ffd23f; color: #3a2a00; border-color: #8a6a00; }
+  body.classic main .chip.good, body.classic .overlay .chip.good { background: #5ccf7d; color: #0e2d18; border-color: #237040; }
+  body.classic :is(.guidebar input, .guidebar select, .field input, .field select, .card input[type=number], .card input[type=text], .pickbtn, #pk-q) {
+    background: #fff; color: #303038; border: 2px solid #9aa2b2; }
+  body.classic .tp { border-radius: 4px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.25); }
+  body.classic .mv { background: #eef0f4; border: 1px solid #c9ced8; }
+  body.classic .mv .top { color: var(--text); }
+
+  /* sticky bars, overlays, picker */
+  body.classic .guidebar { background: linear-gradient(180deg, #fbfbf6, #e9ebe4); border-bottom: 3px solid var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  body.classic .gnav { background: linear-gradient(180deg, rgba(246,246,238,0), var(--winfill) 40%); margin: 10px -12px 0; }
+  body.classic .overlay { background: inherit; background: linear-gradient(180deg, #46a096, #2f7f78); }
+  body.classic .ovhead { background: linear-gradient(180deg, #fbfbf6, #e9ebe4); border-bottom: 3px solid var(--ink); }
+  body.classic .ovhead .t { color: #303038; text-shadow: 2px 2px 0 #d0d0c6; }
+  body.classic .popt.cur, body.classic .breg.cur { border-color: #f06428; box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #f06428; }
+  body.classic #toast { background: #fff; color: #303038; border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px #e3e6ec, 0 3px 0 rgba(0,0,0,.3); }
+  body.classic .empty::before { border-color: var(--ink); }
+
+  /* small bits on light windows */
+  body.classic .mon .pct, body.classic .it b, body.classic .gmart b, body.classic .rg-loc > summary .c b { color: #d8581c; }
+  body.classic .rg-todo .dir { color: #2f9e58; }
+  body.classic .bslot { background: #e7e9ee; box-shadow: inset 0 0 0 1px #c9ced8; }
+  body.classic .bslot.on { background: radial-gradient(circle, #fff4c8, #e7e9ee 70%); }
+  body.classic .boxgrid .sl { background: #e9ecf1; }
+  body.classic .boxgrid .sl.cur { background: #ffe0c8; outline-color: #f06428; }
+  body.classic .evo .ev { background: #eef0f4; }
+  body.classic .evo .ev.ready { background: linear-gradient(90deg, #d6f5df, #eef0f4 60%); }
+  body.classic .gindex button.cur { border-color: #f06428; color: #b04010; }
+  body.classic .gm .seen { border-color: #8a90a0; }
+  body.classic details.lw summary, body.classic details.ggen summary .cnt { color: var(--muted); }
+  body.classic #mapimg { border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px #fff, 0 3px 0 rgba(0,0,0,.25); border-radius: 8px; }
+
+  /* pixel font sizes (only when the game's font loaded) */
+  body.classic.pix :is(.mon .nm, .it span, .popt .n, .rg-todo .l, .gtr .t) { font-size: 18px; font-weight: 400; }
+  body.classic.pix :is(.mon .meta, .row, .pk .itm, .rg-todo .s, .popt .n small, .sub2, .rg-more, .legend, .pcnote, .gwild .note, .chartrow) { font-size: 15px; }
+  body.classic.pix .pk .nm { font-size: 21px; font-weight: 400; }
+  body.classic.pix .pk .nm span { font-size: 16px; font-weight: 400; }
+  body.classic.pix .mon .pct, body.classic.pix .it b { font-size: 17px; font-weight: 400; }
+  body.classic.pix .rg-loc > summary .n { font-size: 19px; font-weight: 400; }
+  body.classic.pix .rg-loc > summary .c, body.classic.pix .rg-sub { font-size: 14px; }
+  body.classic.pix .rg-here > .h h2 { font-size: 23px; font-weight: 400; }
+  body.classic.pix .card h4 { font-size: 19px; font-weight: 400; }
+  body.classic.pix .mv .top { font-weight: 400; font-size: 17px; }
+  body.classic.pix .mv .bot { font-size: 14px; }
+  body.classic.pix .tp { font-family: system-ui, sans-serif; }
+  body.classic.pix main .chip, body.classic.pix .overlay .chip { font-family: var(--pix); font-size: 15px; line-height: 1.05; }
+  body.classic.pix .toggle, body.classic.pix .settings label { font-size: 17px; }
+  body.classic.pix :is(.gtr .team div, .rg-todo .tx .team, .gwild .m, .gtr .team small) { font-size: 15px; }
+  body.classic.pix .ghead .gsub, body.classic.pix .gwild .lbl, body.classic.pix .gmart .h { font-size: 14px; }
 </style>
 </head>
 <body>
@@ -929,7 +1087,7 @@ function renderTeam() {
     const st = STATUS[p.status] ? `<span class="st" style="background:${STATUS[p.status][1]}">${STATUS[p.status][0]}</span>` : (p.hp === 0 ? '<span class="st" style="background:#555">FNT</span>' : '');
     const itm = p.item ? (ITEMS_BY_NAME[norm(p.item)] || {}) : null;
     const tc = TYPE_COLORS[(p.types || [])[0]] || '#6b6680';
-    return `<div class="pk${selMon === i ? ' sel' : ''}" data-i="${i}">
+    return `<div class="pk${selMon === i ? ' sel' : ''}${p.hp === 0 ? ' fnt' : ''}" data-i="${i}">
       <div class="ibg" style="--tc:${tc};width:68px;height:68px"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div>
       <div class="info"><div class="nm">${p.shiny ? '<b class="shiny">★</b>' : ''}${esc(p.name)} <span>Lv ${p.level}</span></div>
       <div class="types">${(p.types || []).map(typeBadge).join('')}${st}</div>
@@ -1913,6 +2071,9 @@ function renderSettings() {
   const games = window.Native ? Native.listJoiPlayGames().split('\n').filter(Boolean) : [];
   const pinned = window.Native && Native.isGameDirPinned ? Native.isGameDirPinned() : false;
   el.innerHTML = `
+    <label style="display:block"><b>Look</b><div style="margin-top:6px;display:flex;gap:6px">
+      <button class="btn${theme === 'classic' ? ' primary' : ''}" data-theme="classic">Classic</button>
+      <button class="btn${theme === 'dex' ? ' primary' : ''}" data-theme="dex">Pokédex (dark)</button></div></label>
     <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>
     <label style="display:block"><b>Game</b><div class="path">${esc(gameId() ? gameName() : 'not detected yet')}</div></label>
     <label style="display:block"><b>Game folder</b> <span style="color:var(--muted)">(${pinned ? 'fixed' : 'automatic: follows the game you start'})</span><div class="path">${esc(dir)}</div>
@@ -1923,6 +2084,7 @@ function renderSettings() {
       static.json: ${STATIC ? 'loaded (' + Object.keys(STATIC.encounters).length + ' places with encounters)' : 'not found yet'}<br>
       editor.json: ${EDITOR ? 'loaded (' + EDITOR.species.length + ' species, ' + EDITOR.moves.length + ' moves, ' + EDITOR.items.length + ' items)' : 'not found yet'}<br>
       state.json: ${STATE ? 'live' : 'not found yet'}</div></label>`;
+  el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
   const reset = () => { STATIC = STATE = EDITOR = PC = null; lastT = lastStaticGen = lastEditorGen = lastPcT = 0; lastFeatureKey = ''; render(); };
   el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { Native.setGameDir(b.dataset.dir); reset(); });
@@ -1988,6 +2150,14 @@ function wantFocus(on) {
 document.addEventListener('pointerdown', e => { if (isTextField(e.target)) wantFocus(true); }, true);
 document.addEventListener('focusout', () => setTimeout(() => { if (!isTextField(document.activeElement)) wantFocus(false); }, 150), true);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && isTextField(e.target)) e.target.blur(); }, true);
+// Look: "classic" (GBA/DS menus, default) or "dex" (the dark Pokédex look)
+let theme = localStorage.getItem('theme') || 'classic';
+function applyTheme() {
+  document.body.classList.toggle('classic', theme === 'classic');
+  // the pixel sizes only make sense when the game's pixel font is there
+  document.fonts.load('16px PkPixel').then(f => document.body.classList.toggle('pix', f.length > 0)).catch(() => { });
+}
+applyTheme();
 setView(view);
 // icon animation: one class flip every 300 ms, only while visible
 setInterval(() => { if (!document.hidden) document.body.classList.toggle('f2'); }, 300);
