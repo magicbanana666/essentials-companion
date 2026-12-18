@@ -684,6 +684,77 @@
   body.classic.pix .toggle, body.classic.pix .settings label { font-size: 17px; }
   body.classic.pix :is(.gtr .team div, .rg-todo .tx .team, .gwild .m, .gtr .team small) { font-size: 15px; }
   body.classic.pix .ghead .gsub, body.classic.pix .gwild .lbl, body.classic.pix .gmart .h { font-size: 14px; }
+
+  /* ---------------- Field actions (wild pin, services, item sheet, level cap) ---------------- */
+  /* wild pin on the Route tab */
+  .mon:has(.pinb) { position: relative; }
+  .mon .pinb { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--text);
+    font-size: 11px; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center; opacity: .8; }
+  .mon:has(.pinb) .pct { margin-top: 14px; }
+  .mon .pinb.on { opacity: 1; background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 700; }
+  .mon.pinned { outline: 3px solid var(--accent); outline-offset: -1px; }
+  .pinchip { display: inline-flex; align-items: center; gap: 6px; }
+  .pinchip .pinx { border: 0; background: rgba(0,0,0,.18); color: inherit; border-radius: 5px; padding: 0 6px; font: inherit; font-weight: 700; }
+  /* Team: PC / heal bar, CAP tag, services */
+  .fbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .capt { font-size: 10px; font-weight: 800; background: var(--warn); color: #2a2000; border-radius: 4px; padding: 1px 4px; letter-spacing: .04em; }
+  .pk .fhatch { margin-top: 6px; }
+  .fsv { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .fsv h4 { margin: 0 0 6px; font-size: 14px; color: var(--accent2); }
+  .fsv .rowc { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .fsv .lbl { font-size: 12px; color: var(--muted); min-width: 64px; }
+  .fsv input[type=text] { flex: 1; min-width: 110px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font: inherit; }
+  .fsv .fgt.armed, .ftm .btn.armed, .fmon.armed, .fhatch.armed, .evbtn.armed { background: var(--warn); border-color: var(--warn); color: #2a2000; }
+  details.ftms summary { cursor: pointer; font-size: 13px; padding: 4px 0; }
+  details.ftms summary b { color: var(--good); margin-left: 4px; }
+  .ftmlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px; margin-top: 4px; }
+  .ftm { display: flex; align-items: center; gap: 6px; background: var(--panel2); border-radius: 8px; padding: 2px 6px 2px 2px; font-size: 13px; }
+  .ftm img { width: 28px; height: 28px; image-rendering: pixelated; flex: none; }
+  .ftm .n { font-weight: 700; flex: none; }
+  .ftm .m { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ftm .why { font-size: 11px; color: var(--muted); flex: none; }
+  .ftm.unable, .ftm.known { opacity: .55; }
+  /* Bag: item sheet */
+  .it[data-bagit] { cursor: pointer; }
+  #fsheet { position: fixed; inset: 0; z-index: 40; display: none; }
+  #fsheet.open { display: block; }
+  #fsheet .fsbg { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  #fsheet .fsbox { position: absolute; left: 0; right: 0; bottom: 0; max-height: 82%; overflow-y: auto; background: var(--panel); color: var(--text);
+    border-top: 2px solid var(--line); border-radius: 14px 14px 0 0; padding: 10px 12px 14px; box-shadow: 0 -6px 20px rgba(0,0,0,.35); }
+  .fshead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .fshead img { width: 40px; height: 40px; image-rendering: pixelated; }
+  .fshead b { font-size: 17px; }
+  .fslbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 4px; }
+  .fsparty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .fmon { position: relative; display: flex; align-items: center; gap: 4px; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 3px 6px 3px 2px; font: inherit; font-size: 13px; text-align: left; min-width: 0; flex-wrap: wrap; }
+  .fmon .icon { flex: none; }
+  .fmon .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+  .fmon .n small { font-weight: 400; color: var(--muted); }
+  .fmon .fhp { display: block; width: 100%; height: 4px; background: rgba(0,0,0,.2); border-radius: 2px; overflow: hidden; }
+  .fmon .fhp i { display: block; height: 100%; background: var(--good); }
+  .fmon em { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 10px; font-weight: 800; color: var(--muted); }
+  .fmon.ok em, .fmon em.ok { color: var(--good); }
+  .fmon.no em { color: var(--bad); }
+  .fmon.dis, .fmon:disabled { opacity: .45; }
+  /* Classic look */
+  body.classic .mon .pinb { background: linear-gradient(180deg, #fff, #e6e8ee); border: 2px solid var(--ink); }
+  body.classic .mon .pinb.on { background: linear-gradient(180deg, #ff8a70, #d8403f); border-color: #6a1010; }
+  body.classic .mon.pinned { outline: 3px solid #f06428; box-shadow: inset 0 0 0 2px #fff, 0 0 0 5px #ffd23f; }
+  body.classic .fbar .chip { background: #fff; }
+  body.classic .capt { background: #ffd23f; color: #3a2a00; box-shadow: 0 0 0 1px #6a4a00; text-shadow: none; }
+  body.classic .fsv { border-top: 2px dashed #c9ced8; }
+  body.classic .fsv h4 { color: #c84818; text-shadow: 1px 1px 0 var(--shadowtxt); }
+  body.classic .fsv input[type=text] { background: #fff; color: #303038; border: 2px solid #9aa2b2; }
+  body.classic .ftm, body.classic .fmon { background: #eef0f4; border: 1px solid #c9ced8; }
+  body.classic #fsheet .fsbox { background: var(--winfill); border: 3px solid var(--ink); border-bottom: 0; box-shadow: inset 0 0 0 2px #fff, 0 -4px 0 rgba(0,0,0,.2); }
+  body.classic .fshead b { color: #303038; text-shadow: 2px 2px 0 #d0d0c6; }
+  body.classic .fslbl { color: #c84818; }
+  body.classic.pix .fshead b { font-size: 22px; font-weight: 400; }
+  body.classic.pix :is(.fmon, .ftm) { font-size: 16px; }
+  body.classic.pix .fmon .n, body.classic.pix .ftm .n { font-weight: 400; }
+  body.classic.pix :is(.fslbl, .fsv .lbl, details.ftms summary) { font-size: 15px; }
+  body.classic.pix .fsv h4 { font-size: 19px; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -762,7 +833,7 @@ const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
  * Every in-game plugin writes game_id + features into state.json / static.json.
  * The app shows only the tabs that game supports. The original Fire Ash plugin
  * predates this and writes neither, so no game_id means Fire Ash with everything. */
-const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen'];
+const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen', 'field'];
 const GAMES = {
   fireash: { name: 'Pokémon Fire Ash' },
   infinitefusion: { name: 'Pokémon Infinite Fusion' },
@@ -928,14 +999,15 @@ function monCard(row, opts = {}) {
   const name = hidden ? '???' : esc(sp.name) + (sp.fname ? ' <span style="color:var(--muted);font-weight:400">(' + esc(sp.fname) + ')</span>' : '');
   const lv = row.min === row.max ? 'Lv ' + row.min : 'Lv ' + row.min + '–' + row.max;
   const tc = hidden ? '#6b6680' : (TYPE_COLORS[(sp.types || [])[0]] || '#6b6680');
-  return `<div class="mon${opts.dim ? ' dim' : ''}">
+  const pinned = opts.pin && isPinned(row, opts.pin);
+  return `<div class="mon${opts.dim ? ' dim' : ''}${pinned ? ' pinned' : ''}">
     <div class="ibg" style="--tc:${tc}"><div class="icon${hidden ? ' sil' : ''}" style="background-image:url('${img(sp.icon)}')"></div></div>
     <div class="info"><div class="nm">${dexMark(st)}${name}</div><div class="meta">${lv}</div>
       <div class="cbar"><i style="width:${Math.max(4, Math.min(100, row.chance))}%"></i></div></div>
-    <div class="pct">${row.chance}%</div></div>`;
+    <div class="pct">${row.chance}%</div>${opts.pin ? pinBtn(row, opts.pin, pinned) : ''}</div>`;
 }
 const METHOD_ICON = { Land: '🌿', Cave: '🪨', Water: '🌊', OldRod: '🎣', GoodRod: '🎣', SuperRod: '🎣', RockSmash: '⛏️', HeadbuttLow: '🌳', HeadbuttHigh: '🌳', BugContest: '🐛' };
-function encounterBlocks(types, active) {
+function encounterBlocks(types, active, pin) {
   const keys = Object.keys(types).sort(typeSort);
   const activeSet = new Set(active || []);
   const activeBases = new Set([...activeSet].map(t => splitType(t)[0]));
@@ -943,7 +1015,7 @@ function encounterBlocks(types, active) {
     const isActive = activeSet.has(k);
     const dim = activeSet.size && activeBases.has(splitType(k)[0]) && !isActive;
     return `<h3><span class="mi">${METHOD_ICON[splitType(k)[0]] || '•'}</span>${esc(typeLabel(k))}${isActive ? '<span class="now">NOW</span>' : ''}</h3>
-      <div class="grid">${types[k].map(r => monCard(r, { dim })).join('')}</div>`;
+      <div class="grid">${types[k].map(r => monCard(r, { dim, pin: pin && k })).join('')}</div>`;
   }).join('');
 }
 function routeStats(types) {
@@ -1010,8 +1082,8 @@ function renderRoute() {
     setHTML(el, html); return;
   }
   const st = routeStats(enc.types);
-  setHTML(el, `<div class="summary"><span class="chip on">${st.owned}/${st.total} caught</span><span class="chip">${st.seen}/${st.total} seen</span>${STATE.surfing ? '<span class="chip">surfing</span>' : ''}</div>`
-    + encounterBlocks(enc.types, STATE.active));
+  setHTML(el, `<div class="summary"><span class="chip on">${st.owned}/${st.total} caught</span><span class="chip">${st.seen}/${st.total} seen</span>${STATE.surfing ? '<span class="chip">surfing</span>' : ''}${has('field') ? pinSummary() : ''}</div>`
+    + encounterBlocks(enc.types, STATE.active, has('field')));
 }
 
 /* ---------------- Map ---------------- */
@@ -1081,15 +1153,15 @@ let selMon = null;
 function renderTeam() {
   const el = document.getElementById('v-team');
   if (!STATE) { setHTML(el, waiting()); return; }
-  setHTML(el, '<div class="party">' + STATE.party.map((p, i) => {
-    if (p.egg) return `<div class="pk"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div><div class="info"><div class="nm">Egg</div></div></div>`;
+  setHTML(el, (has('field') ? fieldTeamBar() : '') + '<div class="party">' + STATE.party.map((p, i) => {
+    if (p.egg) return `<div class="pk"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div><div class="info"><div class="nm">Egg</div>${has('field') ? hatchBtn(p) : ''}</div></div>`;
     const f = p.totalhp ? p.hp / p.totalhp : 0, col = f > .5 ? 'var(--good)' : f > .2 ? 'var(--warn)' : 'var(--bad)';
     const st = STATUS[p.status] ? `<span class="st" style="background:${STATUS[p.status][1]}">${STATUS[p.status][0]}</span>` : (p.hp === 0 ? '<span class="st" style="background:#555">FNT</span>' : '');
     const itm = p.item ? (ITEMS_BY_NAME[norm(p.item)] || {}) : null;
     const tc = TYPE_COLORS[(p.types || [])[0]] || '#6b6680';
     return `<div class="pk${selMon === i ? ' sel' : ''}${p.hp === 0 ? ' fnt' : ''}" data-i="${i}">
       <div class="ibg" style="--tc:${tc};width:68px;height:68px"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div>
-      <div class="info"><div class="nm">${p.shiny ? '<b class="shiny">★</b>' : ''}${esc(p.name)} <span>Lv ${p.level}</span></div>
+      <div class="info"><div class="nm">${p.shiny ? '<b class="shiny">★</b>' : ''}${esc(p.name)} <span>Lv ${p.level}</span>${has('field') ? capTag(p) : ''}</div>
       <div class="types">${(p.types || []).map(typeBadge).join('')}${st}</div>
       <div class="hp"><i style="width:${Math.round(f * 100)}%;background-color:${col}"></i></div>
       <div class="row"><span>${p.hp}/${p.totalhp} HP</span></div>
@@ -1109,7 +1181,7 @@ function monDetail(p, i) {
     <span style="flex:1"></span>${p.sid && has('editor') ? `<button class="btn primary small" data-edit="${i}">✎ Edit</button>` : ''}</div>
     ${evoBlock(p)}
     <div class="moves" style="margin-top:10px">${(p.moves || []).map(m => moveCard(m)).join('')}</div>
-    <div class="stats">${stats}</div></div>`;
+    <div class="stats">${stats}</div>${has('field') ? fieldServices(p, i) : ''}</div>`;
 }
 
 /* ---------------- Evolution ---------------- */
@@ -1181,7 +1253,7 @@ function evoBlock(p) {
     const lvl = e.when === 'levelup' && typeof e.param === 'number' && !e.min && !e.ready && p.level < e.param;
     const bar = lvl ? `<div class="lvbar"><i style="width:${Math.max(4, Math.round(p.level / e.param * 100))}%"></i></div>` : '';
     const canUse = e.when === 'item' && e.have && e.ready && !p.everstone && p.pid != null && e.item_id;
-    const btn = canUse ? `<button class="btn primary small evbtn" data-evo-use="${p.pid}|${esc(e.item_id)}">${itemImg(e)}Use ${esc(e.param)}</button>` : '';
+    const btn = canUse ? `<button class="btn primary small evbtn" data-evo-use="${p.pid}|${esc(e.item_id)}">${itemImg(e)}Use ${esc(e.param)}</button>` : (has('field') ? tradeEvoBtn(e, p) : '');
     return `<div class="ev ${p.everstone ? '' : cls}"><div class="icon${e.owned || spoilers ? '' : ' sil'}" style="background-image:url('${img(e.icon)}')"></div>
       <div class="t"><b>→ ${esc(e.to)}</b><div class="req">${req}</div>${txt ? `<div class="st2">${txt}</div>` : ''}${bar}${btn}</div></div>`;
   }).join('') + '</div>';
@@ -1280,7 +1352,7 @@ function renderBag() {
   const pocket = bag[bagPocket];
   setHTML(el, `<div class="pills">${bag.map((p, i) => `<button data-p="${i}" class="${i === bagPocket ? 'on' : ''}">${esc(p.name)} <span style="opacity:.7">${p.items.length}</span></button>`).join('')}</div>`
     + (pocket && pocket.items.length ? `<div class="items">${pocket.items.map(it =>
-      `<div class="it"><img src="${img(it.icon)}" onerror="this.style.visibility='hidden'"><span>${esc(it.name)}</span><b>×${it.qty}</b></div>`).join('')}</div>`
+      `<div class="it"${has('field') ? ` data-bagit="${esc(it.id || it.name)}"` : ''}><img src="${img(it.icon)}" onerror="this.style.visibility='hidden'"><span>${esc(it.name)}</span><b>×${it.qty}</b></div>`).join('')}</div>`
       : '<div class="empty">This pocket is empty.</div>'));
   el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { bagPocket = Number(b.dataset.p); localStorage.setItem('pocket', bagPocket); renderBag(); });
 }
@@ -2083,13 +2155,285 @@ function renderSettings() {
       <div class="path">File access: ${access ? 'ok' : 'NOT granted'}<br>
       static.json: ${STATIC ? 'loaded (' + Object.keys(STATIC.encounters).length + ' places with encounters)' : 'not found yet'}<br>
       editor.json: ${EDITOR ? 'loaded (' + EDITOR.species.length + ' species, ' + EDITOR.moves.length + ' moves, ' + EDITOR.items.length + ' items)' : 'not found yet'}<br>
-      state.json: ${STATE ? 'live' : 'not found yet'}</div></label>`;
+      state.json: ${STATE ? 'live' : 'not found yet'}</div></label>${has('field') ? fieldSettingsHtml() : ''}`;
   el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
   const reset = () => { STATIC = STATE = EDITOR = PC = null; lastT = lastStaticGen = lastEditorGen = lastPcT = 0; lastFeatureKey = ''; render(); };
   el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { Native.setGameDir(b.dataset.dir); reset(); });
   const auto = el.querySelector('#dirauto'); if (auto) auto.onclick = () => { Native.setGameDirAuto(); reset(); };
+  if (has('field')) bindFieldSettings(el);
 }
+
+/* ---------------- Field actions (Fire Ash) ---------------- */
+// DualScreen/field.json (written by DualScreenCheats.rb): current wild pin,
+// level cap, alert toggle and the last wild alert (shown here as a toast).
+let FIELD = null, lastFieldT = 0, lastAlertT = null, sheetT = 0;
+async function pollField() {
+  if (STATE && has('field')) {
+    try {
+      const f = await getJSON('DualScreen/field.json');
+      if (f.t !== lastFieldT) {
+        lastFieldT = f.t;
+        const a = f.alert;
+        if (a && lastAlertT !== null && a.t !== lastAlertT) toast((a.kind === 'shiny' ? '' : '⚠ ') + a.msg);
+        lastAlertT = a ? a.t : 0;
+        FIELD = f; render();
+      }
+    } catch (e) { }
+    syncCap();
+    if (fsheetItem && lastT !== sheetT) { sheetT = lastT; refreshItemSheet(); }
+  }
+  setTimeout(pollField, document.hidden ? 4000 : 1500);
+}
+// tap once to arm, tap again within 4 s to send (for things that change the save)
+function armed(b, label) {
+  if (b.classList.contains('armed')) { clearTimeout(b._t); b.classList.remove('armed'); return true; }
+  b.classList.add('armed'); b._label = b.innerHTML; b.textContent = label || 'Tap again';
+  clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('armed'); b.innerHTML = b._label; }, 4000);
+  return false;
+}
+const partyByPid = pid => (STATE?.party || []).find(p => String(p.pid) === String(pid));
+const sentBtn = b => { b.disabled = true; b.textContent = 'Sent…'; };
+
+/* --- wild pin (Route) --- */
+const encBase = t => splitType(String(t || ''))[0];
+function isPinned(row, method) {
+  const p = FIELD?.pin;
+  return !!p && String(p.map) === String(STATE?.map?.id) && p.sp === row.sp && encBase(p.method) === encBase(method);
+}
+function pinBtn(row, method, on) {
+  return `<button class="pinb${on ? ' on' : ''}" title="${on ? 'Unpin' : 'Pin: next encounters are this Pokémon'}" data-pin="${on ? '' : esc([row.sp, method, row.min, row.max].join('|'))}">${on ? '✕' : '📌'}</button>`;
+}
+function pinSummary() {
+  const p = FIELD?.pin;
+  if (!p || String(p.map) !== String(STATE?.map?.id)) return '';
+  const sp = speciesInfo(p.sp);
+  const hidden = dexState(sp.base || p.sp) === 'unseen' && !spoilers;
+  return `<span class="chip on pinchip">📌 ${hidden ? '???' : esc(sp.name)} · ${esc(typeLabel(p.method))} · Lv ${p.min === p.max ? p.min : p.min + '–' + p.max}
+    <button class="pinx" data-pin="" title="Unpin">✕</button></span>`;
+}
+
+/* --- Team: PC anywhere, services, hatch, trade evolution, level cap --- */
+function fieldTeamBar() {
+  const cap = FIELD?.cap;
+  return `<div class="fbar"><button class="btn small" data-fop="pc_open">🖥 PC boxes</button><button class="btn small" data-fop="pc_items">📦 Item storage</button>
+    <button class="btn small" data-fop="heal">❤ Heal party</button><span style="flex:1"></span>${cap ? `<span class="chip">Level cap ${cap}</span>` : ''}</div>`;
+}
+const capTag = p => FIELD?.cap && !p.egg && p.level >= FIELD.cap ? '<b class="capt" title="At the level cap: no more EXP">CAP</b>' : '';
+const hatchBtn = p => p.pid != null ? `<button class="btn small primary fhatch" data-hatch="${p.pid}">🥚 Hatch now</button>` : '';
+function tradeEvoBtn(e, p) {
+  if (e.when !== 'trade' || p.pid == null || p.everstone) return '';
+  if (e.method === 'TradeItem' && p.item !== e.param) return `<div class="st2">Give it the ${esc(e.param)} first, then evolve here without a trade.</div>`;
+  return `<button class="btn primary small evbtn" data-trade-evo="${p.pid}">⇄ Evolve now (no trade needed)</button>`;
+}
+// TMs/HMs in the bag (pocket items whose editor entry has a move)
+function bagMachines() {
+  const out = [];
+  for (const pk of STATE?.bag || []) for (const it of pk.items) {
+    const d = ITEMS_BY_ID[it.id] || ITEMS_BY_NAME[norm(it.name)];
+    if (d?.move) out.push({ id: d.id, name: it.name, icon: it.icon, move: d.move });
+  }
+  return out;
+}
+function tmState(p, t) {
+  if ((p.move_ids || []).includes(t.move)) return 'known';
+  return (p.tm_ok || []).includes(t.id) ? 'able' : 'unable';
+}
+function fieldServices(p, i) {
+  if (p.egg || p.pid == null) return '';
+  const moves = p.moves || [];
+  const tms = bagMachines().map(t => ({ ...t, st: tmState(p, t), mv: MOVES_BY_ID[t.move] }));
+  const able = tms.filter(t => t.st === 'able').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const rest = tms.filter(t => t.st !== 'able').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const tmRow = t => `<div class="ftm ${t.st}"><img src="${img(t.icon)}" onerror="this.style.visibility='hidden'"><span class="n">${esc(t.name)}</span>
+    <span class="m">${esc(t.mv?.name || t.move)}</span>${t.mv ? typeBadge(t.mv.type) : ''}
+    ${t.st === 'able' ? `<button class="btn small primary" data-tm="${p.pid}|${esc(t.id)}">Teach</button>` : `<span class="why">${t.st === 'known' ? 'knows it' : "can't learn"}</span>`}</div>`;
+  return `<div class="fsv"><h4>✚ Pokémon Center</h4>
+    <div class="rowc"><button class="btn small" data-fop="heal">❤ Heal party</button>
+      <button class="btn small" data-relearn="${p.pid}" ${p.relearn === false ? 'disabled title="No moves to relearn"' : ''}>↺ Relearn moves</button>
+      ${p.item ? `<button class="btn small" data-take="${p.pid}">⧫ Take ${esc(p.item)}</button>` : ''}</div>
+    <div class="rowc"><span class="lbl">Nickname</span><input type="text" id="f-nick" maxlength="16" value="${esc(p.name)}" placeholder="${esc(p.species || '')}">
+      <button class="btn small primary" data-nick="${p.pid}">Set</button><button class="btn small" data-nick-ig="${p.pid}" title="Type it with the game's keyboard">⌨ In game</button></div>
+    ${moves.length > 1 ? `<div class="rowc"><span class="lbl">Forget</span>${moves.map((m, k) => `<button class="btn small fgt" data-forget="${p.pid}|${k}">✕ ${esc(m.name)}</button>`).join('')}</div>` : ''}
+    ${tms.length ? `<details class="ftms"${fieldTmOpen ? ' open' : ''}><summary>Teach a TM / HM from the bag <b>${able.length} can learn</b></summary>
+      <div class="ftmlist">${able.concat(rest).map(tmRow).join('')}</div></details>` : ''}</div>`;
+}
+let fieldTmOpen = false;
+document.addEventListener('toggle', e => { if (e.target.matches?.('details.ftms')) fieldTmOpen = e.target.open; }, true);
+
+/* --- Bag: use / give / take sheet --- */
+let fsheetItem = null;
+function bagItem(key) {
+  for (const pk of STATE?.bag || []) for (const it of pk.items) if ((it.id || it.name) === key) return it;
+  return null;
+}
+function itemSheetHtml(it) {
+  const d = ITEMS_BY_ID[it.id] || ITEMS_BY_NAME[norm(it.name)] || {};
+  const useOn = d.useon || d.move || d.fu === 1 || d.fu === 5;
+  const party = STATE.party || [];
+  const ann = p => {
+    if (p.egg) return ['dis', 'Egg'];
+    if (d.move) { const st = tmState(p, { id: d.id, move: d.move }); return st === 'able' ? ['ok', 'ABLE'] : ['dis', st === 'known' ? 'KNOWS IT' : 'NOT ABLE']; }
+    const evo = (p.evo || []).filter(e => e.when === 'item' && e.item_id === d.id);
+    if (evo.length) return evo.some(e => e.ready) && !p.everstone ? ['ok', 'ABLE'] : ['no', 'NOT ABLE'];
+    return ['', ''];
+  };
+  const mini = (p, act, extra = '') => {
+    const f = p.totalhp ? p.hp / p.totalhp : 0;
+    return `<button class="fmon ${extra}" ${act}><div class="icon s32" style="background-image:url('${img(p.icon)}')"></div>
+      <span class="n">${esc(p.egg ? 'Egg' : p.name)}${p.egg ? '' : ` <small>Lv ${p.level}</small>`}</span>
+      ${p.egg ? '' : `<i class="fhp"><i style="width:${Math.round(f * 100)}%"></i></i>`}</button>`;
+  };
+  let html = `<div class="fshead"><img src="${img(it.icon)}" onerror="this.style.visibility='hidden'"><b>${esc(it.name)}</b><span class="chip">×${it.qty}</span>
+    <span style="flex:1"></span><button class="btn small" data-fsclose>✕</button></div>`;
+  if (useOn) {
+    html += `<div class="fslbl">${d.move ? 'Teach ' + esc(MOVES_BY_ID[d.move]?.name || d.move) + ' to…' : 'Use on…'}</div><div class="fsparty">` + party.map(p => {
+      const [cls, txt] = ann(p);
+      return mini(p, cls === 'dis' ? 'disabled' : `data-fsuse="${p.pid}"`, cls) .replace('</button>', txt ? `<em>${txt}</em></button>` : '</button>');
+    }).join('') + '</div>';
+  } else if (d.out) {
+    html += `<div class="rowc"><button class="btn primary" data-fsuse="">Use ${esc(it.name)}</button><span class="sub2" style="margin:0">runs in the game</span></div>`;
+  }
+  if (d.hold) {
+    html += `<div class="fslbl">Give to…</div><div class="fsparty">` + party.map(p => {
+      if (p.egg) return mini(p, 'disabled', 'dis');
+      const holds = p.item ? `<em class="${p.item === it.name ? 'ok' : ''}">${p.item === it.name ? 'TAKE' : '⧫ ' + esc(p.item)}</em>` : '';
+      return mini(p, p.item === it.name ? `data-take="${p.pid}"` : `data-fsgive="${p.pid}"`).replace('</button>', holds + '</button>');
+    }).join('') + '</div>';
+  }
+  if (!useOn && !d.out && !d.hold) html += '<div class="sub2">This item can\'t be used or held from here.</div>';
+  return html + '<div class="sub2" style="margin:8px 0 0">Applied in the game when you are on the overworld, with the game\'s own messages.</div>';
+}
+function openItemSheet(key) {
+  const it = bagItem(key);
+  if (!it || !STATE) return;
+  fsheetItem = key;
+  let sh = document.getElementById('fsheet');
+  if (!sh) {
+    sh = document.createElement('div'); sh.id = 'fsheet';
+    sh.innerHTML = '<div class="fsbg" data-fsclose></div><div class="fsbox"></div>';
+    document.body.appendChild(sh);
+  }
+  sh.querySelector('.fsbox').innerHTML = itemSheetHtml(it);
+  sh.classList.add('open');
+}
+function closeItemSheet() { fsheetItem = null; document.getElementById('fsheet')?.classList.remove('open'); }
+
+/* --- Settings: wild alert banner + level cap --- */
+let capMode = localStorage.getItem('capMode'),   // null = never chosen here: leave the game's cap alone
+    capManual = Number(localStorage.getItem('capManual') || 50), capInfo = null, capSent = null;
+async function gymCap() {
+  if (!STATE || !STATIC) return null;
+  let leaders; try { leaders = await loadLeaders(); } catch (e) { return null; }
+  const r = STATE.map?.pos?.region ?? STATE.player.region;
+  const name = STATIC.regions?.[r]?.name;
+  const genKey = name && Object.keys(leaders).find(g => norm(g).includes(norm(name)));
+  if (!genKey) return null;
+  const list = STATE.player.badge_list || [];
+  const got = [...Array(8)].filter((_, i) => list[r * 8 + i]).length;
+  const gyms = leaders[genKey].filter(l => /gym leader/i.test(l.title)), top = leaders[genKey].filter(l => !/gym leader/i.test(l.title));
+  if (gyms[got]) return { cap: gyms[got].max, who: gyms[got].title };
+  if (top.length) return { cap: Math.max(...top.map(l => l.max)), who: 'Elite Four / Champion' };
+  return null;
+}
+async function wantedCap() {
+  if (!capMode) return null;
+  if (capMode === 'off') return { cap: 0 };
+  if (capMode === 'manual') return { cap: Math.max(1, Math.min(100, capManual || 1)), who: 'set by you' };
+  return gymCap();
+}
+let capBusy = false;
+async function syncCap() {
+  if (!FIELD || capBusy) return;
+  capBusy = true;
+  try {
+    const w = await wantedCap();
+    capInfo = w;
+    if (!w) return;
+    const key = w.cap + '|' + capMode;
+    if ((FIELD.cap || 0) !== w.cap && (capSent?.key !== key || Date.now() - capSent.at > 20000)) {
+      capSent = { key, at: Date.now() };
+      send({ op: 'level_cap', cap: w.cap }, w.cap ? `Level cap → Lv ${w.cap}` : 'Level cap off');
+    }
+  } finally { capBusy = false; }
+}
+function fieldSettingsHtml() {
+  const on = FIELD ? FIELD.alert_on !== false : true;
+  const cur = FIELD?.cap ? `Active now: Lv ${FIELD.cap}` : 'No level cap active';
+  return `<label style="display:block"><b>Wild alert</b><div style="margin-top:6px"><input type="checkbox" id="f-alert" ${on ? 'checked' : ''}>
+      Banner in the game (and a toast here) for a wild Pokémon you haven't caught, and for shinies</div></label>
+    <label style="display:block"><b>Level cap</b> <span style="color:var(--muted)">(EXP stops at the cap; Rare Candies still work)</span>
+      <div class="pills" style="margin:6px 0 0"><button data-capmode="off" class="${capMode === 'off' || (!capMode && !FIELD?.cap) ? 'on' : ''}">Off</button>
+        <button data-capmode="gym" class="${capMode === 'gym' ? 'on' : ''}">Next gym leader</button>
+        <button data-capmode="manual" class="${capMode === 'manual' ? 'on' : ''}">Manual</button>
+        ${capMode === 'manual' ? `<input type="number" id="f-capn" min="1" max="100" value="${capManual}" style="width:70px">` : ''}</div>
+      <div class="path">${esc(cur)}${capMode === 'gym' ? (capInfo ? ` · next: ${esc(capInfo.who)} (highest Lv ${capInfo.cap})` : ' · reading the gym leaders from the walkthrough…') : ''}</div></label>`;
+}
+function bindFieldSettings(el) {
+  const a = el.querySelector('#f-alert');
+  if (a) a.onchange = () => send({ op: 'field_alert', on: a.checked }, a.checked ? 'Wild alert on' : 'Wild alert off');
+  el.querySelectorAll('[data-capmode]').forEach(b => b.onclick = ev => {
+    ev.preventDefault();
+    capMode = b.dataset.capmode; localStorage.setItem('capMode', capMode); capSent = null;
+    renderSettings(); syncCap().then(() => view === 'set' && !document.activeElement?.matches?.('#f-capn') && renderSettings());
+  });
+  const n = el.querySelector('#f-capn');
+  if (n) n.onchange = () => { capManual = Number(n.value) || 1; localStorage.setItem('capManual', capManual); capSent = null; syncCap(); };
+}
+
+/* --- all field buttons (one listener, like the evolution / sort buttons) --- */
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-pin],[data-fop],[data-hatch],[data-trade-evo],[data-relearn],[data-take],[data-nick],[data-nick-ig],[data-forget],[data-tm],[data-bagit],[data-fsuse],[data-fsgive],[data-fsclose]');
+  if (!t || t.disabled) return;
+  ev.stopPropagation();
+  const d = t.dataset;
+  if ('pin' in d) {
+    if (!d.pin) { send({ op: 'wild_pin', species: null }, 'Sent – unpinning…'); if (FIELD) FIELD = { ...FIELD, pin: null }; }
+    else {
+      const [sp, method, min, max] = d.pin.split('|');
+      send({ op: 'wild_pin', species: sp, method, min: Number(min), max: Number(max) }, 'Sent – pinning (applies on the overworld)…');
+      FIELD = { ...(FIELD || {}), pin: { sp, method, min: Number(min), max: Number(max), map: STATE.map.id } };
+    }
+    renderRoute(); return;
+  }
+  if ('fop' in d) { send({ op: d.fop }, d.fop === 'heal' ? undefined : 'Sent – opens in the game on the overworld…'); return; }
+  if ('fsclose' in d) { closeItemSheet(); return; }
+  if ('bagit' in d) { openItemSheet(d.bagit); return; }
+  const item = fsheetItem && bagItem(fsheetItem);
+  if ('fsuse' in d && item) {
+    if (d.fsuse === '') send({ op: 'use_item', item: item.id }, 'Sent – using it in the game…');
+    else {
+      const dd = ITEMS_BY_ID[item.id] || {};
+      if (!armed(t, dd.move ? 'Tap again to teach' : 'Tap again to use')) return;
+      send(dd.move ? { op: 'teach_tm', pid: Number(d.fsuse), item: item.id } : { op: 'use_item', pid: Number(d.fsuse), item: item.id }, 'Sent – using it in the game…');
+    }
+    closeItemSheet(); return;
+  }
+  if ('fsgive' in d && item) {
+    if (!armed(t, 'Tap again to give')) return;
+    send({ op: 'give_item', pid: Number(d.fsgive), item: item.id }, 'Sent – giving it in the game…'); closeItemSheet(); return;
+  }
+  if ('take' in d) { send({ op: 'take_item', pid: Number(d.take) }, 'Sent – taking the item…'); closeItemSheet(); sentBtn(t); return; }
+  if ('hatch' in d) { if (!armed(t, 'Tap again to hatch')) return; send({ op: 'hatch', pid: Number(d.hatch) }, 'Sent – hatching on the overworld…'); sentBtn(t); return; }
+  if ('tradeEvo' in d) { if (!armed(t, 'Tap again to evolve')) return; send({ op: 'trade_evolve', pid: Number(d.tradeEvo) }, 'Sent – evolving…'); sentBtn(t); return; }
+  if ('relearn' in d) { send({ op: 'relearn', pid: Number(d.relearn) }, 'Sent – the Move Relearner opens in the game…'); return; }
+  if ('nick' in d) {
+    const v = (document.getElementById('f-nick')?.value || '').trim();
+    send({ op: 'nickname', pid: Number(d.nick), name: v }, v ? 'Sent – renaming…' : 'Sent – back to the species name…'); return;
+  }
+  if ('nickIg' in d) { send({ op: 'nickname', pid: Number(d.nickIg), ingame: true }, "Sent – the game's keyboard opens…"); return; }
+  if ('forget' in d) {
+    if (!armed(t, 'Tap again to forget')) return;
+    const [pid, k] = d.forget.split('|'); send({ op: 'forget_move', pid: Number(pid), index: Number(k) }, 'Sent – forgetting the move…'); sentBtn(t); return;
+  }
+  if ('tm' in d) {
+    if (!armed(t, 'Tap again')) return;
+    const [pid, it] = d.tm.split('|'); send({ op: 'teach_tm', pid: Number(pid), item: it }, 'Sent – teaching it in the game…'); sentBtn(t); return;
+  }
+}, true);
+// keep the item sheet in sync with the bag (quantities, held items)
+const refreshItemSheet = () => { if (fsheetItem) { const it = bagItem(fsheetItem); if (!it) closeItemSheet(); else document.querySelector('#fsheet .fsbox').innerHTML = itemSheetHtml(it); } };
+setTimeout(pollField, 800);
 
 /* ---------------- render loop ---------------- */
 let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;

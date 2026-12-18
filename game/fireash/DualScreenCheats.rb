@@ -114,7 +114,7 @@ module DualScreenCheats
     items = []
     GameData::Item.each do |it|
       items.push({ "id" => it.id.to_s, "name" => it.name, "pocket" => it.pocket,
-                   "icon" => (GameData::Item.icon_filename(it.id) rescue nil) })
+                   "icon" => (GameData::Item.icon_filename(it.id) rescue nil) }.merge(item_use_info(it)))
     end
     natures = []
     GameData::Nature.each do |n|
@@ -155,7 +155,7 @@ module DualScreenCheats
       "gender"    => (pkmn.gender rescue 2),
       "happiness" => (pkmn.happiness rescue 0),
       "learnset"  => learn.uniq
-    }
+    }.merge(field_fields(pkmn))
   end
 
   #-----------------------------------------------------------------------------
@@ -266,7 +266,9 @@ module DualScreenCheats
     when "sort_boxes"
       sort_boxes(cmd["by"].to_s, !!cmd["reverse"])
     else
-      raise "Unknown command #{op}"
+      ret = field_run(op, cmd)   # field / quality-of-life actions (below)
+      raise "Unknown command #{op}" if ret.nil?
+      ret
     end
   end
 
@@ -349,7 +351,7 @@ module DualScreenCheats
     cmds = (data.is_a?(Array) ? data : [data]).compact
     if pc_scene
       return false if cmds.empty? || cmds.any? { |c| !c.is_a?(Hash) || !PC_OPS.include?(c["op"]) }
-    elsif text.include?("use_evo_item") && busy?
+    elsif (text.include?("use_evo_item") || cmds.any? { |c| c.is_a?(Hash) && UI_OPS.include?(c["op"]) }) && busy?
       return false
     end
     File.delete(CMD_FILE) rescue nil
@@ -408,6 +410,7 @@ module DualScreenCheats
     return if @frame % 20 != 0
     return if !DualScreenExport.idle?
     export_editor if !@editor_done && $Trainer
+    field_tick if $Trainer
     process_commands if $Trainer
   rescue Exception => e
     raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
@@ -428,7 +431,7 @@ DualScreenHooks.register("PokemonEncounters", :choose_wild_pokemon) do |enc, ori
   ret = enc.send(orig, *args, &blk)
   sp = DualScreenCheats.force_species
   ret = [sp, ret[1]] if ret && sp
-  ret
+  DualScreenCheats.apply_pin(args[0], ret)
 end
 
 alias __dscheats_pbGenerateWildPokemon pbGenerateWildPokemon unless defined?(__dscheats_pbGenerateWildPokemon)
@@ -450,5 +453,421 @@ module DualScreenExport
       list[i].merge!(DualScreenCheats.editor_fields(pk)) rescue nil
     end
     list
+  end
+end
+
+#===============================================================================
+# Field / quality-of-life actions from the companion (Fire Ash)
+#   wild pin, PC anywhere, Pokémon Center services, use/give items, trade
+#   evolutions without a partner, quick hatch, new/shiny wild alert banner and
+#   an optional level cap.
+# DualScreen/field.json tells the app the current pin / cap / alert settings
+# and carries the last wild alert (mirrored as a toast in the app).
+#===============================================================================
+module DualScreenCheats
+  FIELD_FILE = DualScreenExport::DIR + "/field.json"
+  # commands that open game screens/messages: they wait until no event runs
+  UI_OPS = ["pc_open", "pc_items", "relearn", "teach_tm", "use_item", "give_item", "take_item",
+            "trade_evolve", "hatch", "nickname"]
+  TIME_SUFFIXES = ["Day", "Night", "Morning", "Afternoon", "Evening"]
+
+  @pin = nil          # { "sp", "method", "min", "max", "map" } (session only)
+  @level_cap = nil    # Integer or nil (kept in field.json)
+  @alert_on = true
+  @alert = nil        # last wild alert { "t", "msg", "kind" }
+  @exp_limit = nil    # set while pbGainExpOne runs with a level cap
+  @field_loaded = false
+  @field_written = false
+
+  class << self
+    attr_accessor :exp_limit
+    attr_reader :pin, :level_cap, :alert_on
+  end
+
+  module_function
+
+  # restore the settings saved in field.json (level cap, alert toggle)
+  def load_field
+    @field_loaded = true
+    return if !File.exist?(FIELD_FILE)
+    d = parse_json(File.open(FIELD_FILE, "rb") { |f| f.read }.force_encoding("UTF-8")) rescue nil
+    return if !d.is_a?(Hash)
+    @level_cap = d["cap"].to_i > 0 ? d["cap"].to_i : nil
+    @alert_on = d["alert_on"] != false
+  rescue
+  end
+
+  def write_field
+    @field_written = true
+    DualScreenExport.write_file(FIELD_FILE, DualScreenExport.json({
+      "t" => Time.now.to_f, "pin" => @pin, "cap" => @level_cap, "alert_on" => @alert_on, "alert" => @alert }))
+  rescue Exception => e
+    raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+    DualScreenExport.log_error(e)
+  end
+
+  # every 20 frames on the overworld: first write, auto-clear the pin after a map change
+  def field_tick
+    load_field if !@field_loaded
+    if @pin && $game_map && $game_map.map_id != @pin["map"]
+      @pin = nil
+      write_field
+    end
+    write_field if !@field_written
+  end
+
+  #-----------------------------------------------------------------------------
+  # Wild pin: the next encounters with that method on this map are that species
+  #-----------------------------------------------------------------------------
+  def enc_base(t)
+    t = t.to_s
+    TIME_SUFFIXES.each { |s| return t[0, t.length - s.length] if t.length > s.length && t.end_with?(s) }
+    t
+  end
+
+  def apply_pin(enc_type, ret)
+    pin = @pin
+    return ret if !pin || !ret
+    return ret if !$game_map || $game_map.map_id != pin["map"]   # field_tick clears it
+    return ret if enc_type && enc_base(enc_type) != enc_base(pin["method"])
+    lo = pin["min"].to_i; hi = [pin["max"].to_i, lo].max
+    lv = lo > 0 ? lo + rand(hi - lo + 1) : ret[1]
+    [pin["sp"].to_sym, lv]
+  rescue
+    ret
+  end
+
+  #-----------------------------------------------------------------------------
+  # Item / Pokémon info for the app
+  #-----------------------------------------------------------------------------
+  def item_use_info(it)
+    h = { "fu" => (it.field_use rescue 0), "hold" => (it.can_hold? rescue false) }
+    h["out"] = true if (ItemHandlers.hasOutHandler(it.id) rescue false)
+    h["useon"] = true if (ItemHandlers.hasUseOnPokemon(it.id) rescue false) || (it.is_machine? rescue false)
+    h["move"] = it.move.to_s if (it.is_machine? rescue false) && it.move
+    h
+  end
+
+  # bag TMs/HMs this Pokémon can learn (and doesn't know yet) + relearn flag
+  def field_fields(pkmn)
+    return {} if !pkmn || (pkmn.egg? rescue true)
+    ok = []
+    bag_machines.each do |item, move|
+      ok.push(item.to_s) if !pkmn.hasMove?(move) && (pkmn.compatible_with_move?(move) rescue false)
+    end
+    { "tm_ok" => ok, "relearn" => (pkmn.can_relearn_move? rescue false) }
+  rescue
+    {}
+  end
+
+  def bag_machines
+    ret = []
+    ($PokemonBag.pockets || []).each do |pocket|
+      (pocket || []).each do |slot|
+        d = GameData::Item.try_get(slot[0]) rescue nil
+        ret.push([d.id, d.move]) if d && (d.is_machine? rescue false) && d.move
+      end
+    end
+    ret
+  rescue
+    []
+  end
+
+  #-----------------------------------------------------------------------------
+  def party_mon(pid)
+    i = ($Trainer.party || []).index { |p| p && p.personalID == pid.to_i }
+    raise "Only for Pokémon in your party" if !i
+    [$Trainer.party[i], i]
+  end
+
+  def need_item(id)
+    item = sym(id)
+    raise "Unknown item" if !item || !GameData::Item.exists?(item)
+    raise "No #{GameData::Item.get(item).name} in your bag" if !$PokemonBag.pbHasItem?(item)
+    GameData::Item.get(item)
+  end
+
+  # Runs the game's own item code inside the real party screen, so the
+  # messages, number choosers and move pickers look like using it from the bag.
+  def with_party_screen(idx, help)
+    ret = nil
+    pbFadeOutIn {
+      scene = PokemonParty_Scene.new
+      screen = PokemonPartyScreen.new(scene, $Trainer.party)
+      screen.pbStartScene(help, false)
+      (scene.pbSelect(idx) rescue nil)
+      begin
+        ret = yield screen
+      ensure
+        screen.pbEndScene
+      end
+    }
+    ret
+  end
+
+  def evolve_scene(pk, newspecies)
+    pbFadeOutInWithMusic {
+      evo = PokemonEvolutionScene.new
+      evo.pbStartScreen(pk, newspecies)
+      evo.pbEvolution(false)
+      evo.pbEndScreen
+    }
+  end
+
+  #-----------------------------------------------------------------------------
+  # Commands (nil = not a field command)
+  #-----------------------------------------------------------------------------
+  def field_run(op, cmd)
+    case op
+    when "wild_pin"
+      sp = cmd["species"]
+      if sp.nil? || sp.to_s.empty?
+        @pin = nil
+        write_field
+        return "Wild pin removed"
+      end
+      raise "Unknown species" if !GameData::Species.exists?(sp.to_sym)
+      data = GameData::Species.get(sp.to_sym)
+      lo = [cmd["min"].to_i, 1].max
+      hi = [cmd["max"].to_i, lo].max
+      @pin = { "sp" => data.id.to_s, "method" => cmd["method"].to_s, "min" => lo, "max" => hi,
+               "map" => $game_map.map_id, "name" => data.name }
+      write_field
+      "Pinned: #{data.name} (Lv #{lo == hi ? lo : "#{lo}–#{hi}"}) on this map"
+    when "pc_open"
+      raise "No PC storage" if !$PokemonStorage
+      pbFadeOutIn {
+        scene = PokemonStorageScene.new
+        screen = PokemonStorageScreen.new(scene, $PokemonStorage)
+        screen.pbStartScreen(0)
+      }
+      "Closed the Pokémon storage"
+    when "pc_items"
+      pbPCItemStorage
+      "Closed the item storage"
+    when "relearn"
+      pk, = party_mon(cmd["pid"])
+      raise "Eggs can't learn moves" if pk.egg?
+      raise "#{pk.name} has no moves to relearn" if !pk.can_relearn_move?
+      pbRelearnMoveScreen(pk) ? "#{pk.name} learned a move" : "#{pk.name} didn't learn a move"
+    when "forget_move"
+      pk, = party_mon(cmd["pid"])
+      idx = cmd["index"].to_i
+      raise "#{pk.name} must keep at least one move" if pk.numMoves <= 1
+      m = pk.moves[idx]
+      raise "No move in that slot" if !m
+      name = m.name
+      pk.forget_move_at_index(idx)
+      "#{pk.name} forgot #{name}"
+    when "nickname"
+      pk, = party_mon(cmd["pid"])
+      raise "Eggs can't be nicknamed" if pk.egg?
+      if cmd["ingame"]
+        name = pbEnterPokemonName(_INTL("{1}'s nickname?", pk.speciesName), 0, Pokemon::MAX_NAME_SIZE, "", pk)
+      else
+        name = cmd["name"].to_s.strip[0, Pokemon::MAX_NAME_SIZE]
+      end
+      pk.name = (name.nil? || name.empty?) ? nil : name
+      "Nickname: #{pk.name}"
+    when "teach_tm"
+      pk, idx = party_mon(cmd["pid"])
+      itm = need_item(cmd["item"])
+      raise "#{itm.name} is not a TM/HM" if !itm.is_machine? || !itm.move
+      mname = GameData::Move.get(itm.move).name
+      raise "Eggs can't learn moves" if pk.egg?
+      raise "#{pk.name} already knows #{mname}" if pk.hasMove?(itm.move)
+      raise "#{pk.name} can't learn #{mname}" if !pk.compatible_with_move?(itm.move)
+      ok = with_party_screen(idx, _INTL("Teach {1}?", mname)) { |s| pbUseItemOnPokemon(itm.id, pk, s) }
+      ok ? "#{pk.name} learned #{mname}" : "#{pk.name} did not learn #{mname}"
+    when "use_item"
+      itm = need_item(cmd["item"])
+      if cmd["pid"].nil?
+        ret = pbUseItem($PokemonBag, itm.id)
+        pbUseKeyItemInField(itm.id) if ret == 2
+        return ret.to_i > 0 ? "Used #{itm.name}" : "#{itm.name} was not used"
+      end
+      pk, idx = party_mon(cmd["pid"])
+      raise "#{itm.name} can't be used on a Pokémon" if !pbCanUseOnPokemon?(itm.id)
+      raise "Items can't be used on an Egg" if !pbCheckUseOnPokemon(itm.id, pk, nil)
+      before = pk.species
+      ok = with_party_screen(idx, _INTL("Use on which Pokémon?")) { |s| pbUseItemOnPokemon(itm.id, pk, s) }
+      next_msg = pk.species != before ? " – it evolved into #{pk.speciesName}!" : ""
+      ok ? "Used #{itm.name} on #{pk.name}#{next_msg}" : "#{itm.name} had no effect on #{pk.name}"
+    when "give_item"
+      pk, idx = party_mon(cmd["pid"])
+      itm = need_item(cmd["item"])
+      raise "The #{itm.name} can't be held" if !itm.can_hold?
+      raise "Eggs can't hold items" if pk.egg?
+      ok = with_party_screen(idx, _INTL("Give to which Pokémon?")) { |s| pbGiveItemToPokemon(itm.id, pk, s, idx) }
+      ok ? "#{pk.name} is holding the #{itm.name}" : "Nothing changed"
+    when "take_item"
+      pk, idx = party_mon(cmd["pid"])
+      raise "#{pk.name} isn't holding anything" if !pk.hasItem?
+      name = GameData::Item.get(pk.item_id).name rescue pk.item.to_s
+      ok = with_party_screen(idx, _INTL("Take the held item?")) { |s| pbTakeItemFromPokemon(pk, s) }
+      ok ? "Took the #{name} from #{pk.name}" : "Nothing changed"
+    when "trade_evolve"
+      pk = find_pokemon(cmd["pid"].to_i)
+      raise "Pokémon not found" if !pk
+      raise "Eggs can't evolve" if pk.egg?
+      newsp = (pk.check_evolution_on_trade(pk) rescue nil)
+      # "trade for <species>": nobody to trade with, so the partner counts as given
+      if !newsp && !(pk.hasItem?(:EVERSTONE) rescue false)
+        ev = (pk.species_data.get_evolutions(true) rescue []).find { |e| e[1] == :TradeSpecies && !e[3] }
+        newsp = ev[0] if ev
+      end
+      raise "#{pk.name} can't evolve by trade right now" if !newsp
+      before = pk.species
+      evolve_scene(pk, newsp)
+      pk.species != before ? "#{GameData::Species.get(before).name} evolved into #{pk.speciesName}!" : "#{pk.name} did not evolve"
+    when "hatch"
+      pk, = party_mon(cmd["pid"])
+      raise "That is not an Egg" if !pk.egg?
+      pk.steps_to_hatch = 0
+      pbHatch(pk)
+      "#{pk.speciesName} hatched!"
+    when "level_cap"
+      n = cmd["cap"].to_i
+      @level_cap = n > 0 ? [n, (GameData::GrowthRate.max_level rescue 100)].min : nil
+      write_field
+      @level_cap ? "Level cap: Lv #{@level_cap}" : "Level cap off"
+    when "field_alert"
+      @alert_on = !!cmd["on"]
+      write_field
+      @alert_on ? "Wild alert banner on" : "Wild alert banner off"
+    else
+      nil
+    end
+  end
+
+  #-----------------------------------------------------------------------------
+  # Level cap: called around pbGainExpOne
+  #-----------------------------------------------------------------------------
+  def capped_exp(battle, orig, args, blk)
+    cap = @level_cap
+    pkmn = (battle.pbParty(0)[args[0]] rescue nil) if cap
+    return battle.send(orig, *args, &blk) if !cap || !pkmn
+    if pkmn.level >= cap
+      (pkmn.calc_stats rescue nil)   # EVs from this foe still count
+      return nil
+    end
+    @exp_limit = (pkmn.growth_rate.minimum_exp_for_level(cap) rescue nil)
+    begin
+      battle.send(orig, *args, &blk)
+    ensure
+      @exp_limit = nil
+    end
+  end
+
+  #-----------------------------------------------------------------------------
+  # Wild alert: a banner on the game screen at battle start (no message box)
+  #-----------------------------------------------------------------------------
+  def wild_alert(battle)
+    return if !@alert_on || !(battle.wildBattle? rescue false)
+    foes = (battle.pbParty(1) rescue []).compact
+    shiny = foes.find { |p| (p.shiny? rescue false) }
+    fresh = foes.find { |p| !(($Trainer.pokedex.owned?(p.species)) rescue true) }
+    return if !shiny && !fresh
+    pk = shiny || fresh
+    name = (GameData::Species.get(pk.species).name rescue pk.name)
+    if shiny
+      msg = "★ Shiny #{name}!" + (fresh && fresh.equal?(shiny) ? " (not caught yet)" : "")
+    else
+      msg = "New! #{name} – not caught yet"
+    end
+    @alert = { "t" => Time.now.to_f, "msg" => msg, "kind" => shiny ? "shiny" : "new",
+               "icon" => (GameData::Species.icon_filename_from_pokemon(pk) rescue nil) }
+    DualScreenBanner.show(msg, shiny ? :shiny : :new)
+    write_field
+  rescue Exception => e
+    raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+    DualScreenExport.log_error(e)
+  end
+end
+
+# Small non-blocking banner sprite at the top of the screen (~3 s)
+module DualScreenBanner
+  H = 34
+  DURATION = 3.0
+  @sprite = nil
+
+  module_function
+
+  def now; (System.uptime rescue Time.now.to_f); end
+
+  def show(text, kind = :new)
+    hide
+    w = Graphics.width
+    @vp = Viewport.new(0, 0, w, H)
+    @vp.z = 999_999
+    bmp = Bitmap.new(w, H)
+    bg = kind == :shiny ? Color.new(150, 100, 0, 220) : Color.new(20, 70, 120, 220)
+    bmp.fill_rect(0, 0, w, H, bg)
+    bmp.fill_rect(0, H - 3, w, 3, kind == :shiny ? Color.new(255, 214, 64) : Color.new(120, 200, 255))
+    (pbSetSystemFont(bmp) rescue nil)
+    bmp.font.color = Color.new(255, 255, 255)
+    bmp.draw_text(0, 2, w, H - 5, text, 1)
+    @sprite = Sprite.new(@vp)
+    @sprite.bitmap = bmp
+    @sprite.y = -H
+    @t0 = now
+  rescue Exception => e
+    raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+    hide
+    DualScreenExport.log_error(e)
+  end
+
+  def update
+    return if !@sprite
+    el = now - @t0
+    return hide if el >= DURATION || el < 0
+    @sprite.y = el < 0.25 ? (-H + H * el / 0.25).round : 0
+    @sprite.opacity = el > DURATION - 0.5 ? (255 * (DURATION - el) / 0.5).round : 255
+  rescue
+    hide
+  end
+
+  def hide
+    (@sprite.bitmap.dispose rescue nil) if @sprite
+    (@sprite.dispose rescue nil) if @sprite
+    (@vp.dispose rescue nil) if @vp
+    @sprite = nil; @vp = nil
+    nil
+  end
+
+  def visible?; !@sprite.nil?; end
+end
+
+module Graphics
+  class << self
+    if method_defined?(:update) && !method_defined?(:__dsbanner_update)
+      alias __dsbanner_update update
+      def update(*args)
+        __dsbanner_update(*args)
+        DualScreenBanner.update
+      end
+    end
+  end
+end
+
+DualScreenHooks.register("PokeBattle_Battle", :pbStartBattleSendOut) do |battle, orig, args, blk|
+  DualScreenCheats.wild_alert(battle)
+  battle.send(orig, *args, &blk)
+end
+
+DualScreenHooks.register("PokeBattle_Battle", :pbGainExpOne) do |battle, orig, args, blk|
+  DualScreenCheats.capped_exp(battle, orig, args, blk)
+end
+
+# the level cap clamps the EXP total while pbGainExpOne runs
+if defined?(GameData::GrowthRate)
+  class GameData::GrowthRate
+    alias __dscap_add_exp add_exp unless method_defined?(:__dscap_add_exp)
+    def add_exp(exp1, exp2)
+      ret = __dscap_add_exp(exp1, exp2)
+      lim = DualScreenCheats.exp_limit
+      ret = [ret, [lim, exp1].max].min if lim
+      ret
+    end
   end
 end

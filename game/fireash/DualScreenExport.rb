@@ -233,7 +233,7 @@ module DualScreenExport
       next if i == 0 || !pocket
       items = pocket.map do |slot|
         id, qty = slot
-        { "name" => item_name(id), "qty" => qty, "icon" => (GameData::Item.icon_filename(id) rescue nil) }
+        { "name" => item_name(id), "qty" => qty, "icon" => (GameData::Item.icon_filename(id) rescue nil), "id" => id.to_s }
       end
       out.push({ "name" => names[i] || "Pocket #{i}", "items" => items })
     end
