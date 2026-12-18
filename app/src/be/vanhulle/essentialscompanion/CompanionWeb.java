@@ -89,6 +89,51 @@ public final class CompanionWeb {
         return ctx.getSharedPreferences("cfg", Context.MODE_PRIVATE);
     }
 
+    /** The second (bottom) screen, or null on a one-screen device. */
+    static android.view.Display secondDisplay(Context ctx) {
+        android.hardware.display.DisplayManager dm =
+                (android.hardware.display.DisplayManager) ctx.getSystemService(Context.DISPLAY_SERVICE);
+        for (android.view.Display d : dm.getDisplays()) {
+            if (d.getDisplayId() != android.view.Display.DEFAULT_DISPLAY
+                    && (d.getFlags() & android.view.Display.FLAG_PRESENTATION) != 0) return d;
+        }
+        return null;
+    }
+
+    static final String MODE_DUAL = "dual", MODE_SINGLE = "single";
+
+    /** The chosen screen mode; without a choice "dual" when a second screen exists, else "single". */
+    static String screenMode(Context ctx) {
+        String m = prefs(ctx).getString("screenMode", null);
+        if (MODE_DUAL.equals(m) || MODE_SINGLE.equals(m)) return m;
+        return secondDisplay(ctx) != null ? MODE_DUAL : MODE_SINGLE;
+    }
+
+    /** What is actually used: "dual" falls back to single when the second screen is missing. */
+    static boolean singleScreen(Context ctx) {
+        return MODE_SINGLE.equals(screenMode(ctx)) || secondDisplay(ctx) == null;
+    }
+
+    /** Width of the slide-in panel in single-screen mode, in percent of the screen width. */
+    static int panelWidth(Context ctx) {
+        return clampPanelWidth(prefs(ctx).getInt("panelWidth", 45));
+    }
+
+    static int clampPanelWidth(int p) { return Math.max(25, Math.min(100, p)); }
+
+    /** Saves the screen mode ("dual"/"single") and re-places a shown companion right away. */
+    static void setScreenMode(Context ctx, String mode) {
+        if (!MODE_DUAL.equals(mode) && !MODE_SINGLE.equals(mode)) return;
+        if (mode.equals(prefs(ctx).getString("screenMode", null))) return;
+        prefs(ctx).edit().putString("screenMode", mode).apply();
+        GameWatcherService.settingsChanged(true);
+    }
+
+    static void setPanelWidth(Context ctx, int percent) {
+        prefs(ctx).edit().putInt("panelWidth", clampPanelWidth(percent)).apply();
+        GameWatcherService.settingsChanged(false);
+    }
+
     public static WebView create(Context ctx, Host host) {
         WebView web = new WebView(ctx);
         WebSettings s = web.getSettings();
@@ -202,6 +247,38 @@ public final class CompanionWeb {
 
         @JavascriptInterface
         public void setFocusable(boolean focusable) { if (host != null) host.setFocusable(focusable); }
+
+        /** "dual" (companion on the second screen) or "single" (floating button + slide-in panel on the game screen). */
+        @JavascriptInterface
+        public String getScreenMode() { return screenMode(ctx); }
+
+        /** Saves the mode and re-places the companion right away. */
+        @JavascriptInterface
+        public void setScreenMode(String mode) { CompanionWeb.setScreenMode(ctx, mode); }
+
+        @JavascriptInterface
+        public boolean hasSecondDisplay() { return secondDisplay(ctx) != null; }
+
+        /** Single-screen panel width in percent of the screen width (25-100). */
+        @JavascriptInterface
+        public int getPanelWidth() { return panelWidth(ctx); }
+
+        @JavascriptInterface
+        public void setPanelWidth(int percent) { CompanionWeb.setPanelWidth(ctx, percent); }
+
+        /** Single-screen mode: holding SELECT on the controller toggles the panel. */
+        @JavascriptInterface
+        public boolean getSelectToggle() { return prefs(ctx).getBoolean("selectToggle", true); }
+
+        @JavascriptInterface
+        public void setSelectToggle(boolean on) {
+            prefs(ctx).edit().putBoolean("selectToggle", on).apply();
+            GameWatcherService.settingsChanged(false);
+        }
+
+        /** Single-screen mode: slide the panel away (e.g. from a close button in the page). */
+        @JavascriptInterface
+        public void hidePanel() { GameWatcherService.closePanel(); }
 
         /** Queue commands for the game: merges with a pending cmd.json that was not picked up yet. */
         @JavascriptInterface

@@ -2070,11 +2070,26 @@ function renderSettings() {
   const access = window.Native ? Native.hasStorageAccess() : true;
   const games = window.Native ? Native.listJoiPlayGames().split('\n').filter(Boolean) : [];
   const pinned = window.Native && Native.isGameDirPinned ? Native.isGameDirPinned() : false;
+  // one screen (Poké Ball button + slide-in panel on the game screen) or two screens
+  const N = window.Native, hasMode = !!(N && N.getScreenMode);
+  const mode = hasMode ? N.getScreenMode() : 'dual';
+  const two = hasMode ? N.hasSecondDisplay() : true;
+  const pw = hasMode ? N.getPanelWidth() : 45;
+  const selHold = hasMode && N.getSelectToggle ? N.getSelectToggle() : true;
+  const single = mode === 'single' || !two;
+  const screenHtml = !hasMode ? '' : `
+    <label style="display:block"><b>Screen</b> <span style="color:var(--muted)">(${single ? 'one screen: Poké Ball button on the game screen' : 'companion on the second screen'})</span><div>
+      <button class="btn${!single ? ' primary' : ''}" style="margin:6px 6px 0 0" data-mode="dual" ${two ? '' : 'disabled'}>Two screens</button>
+      <button class="btn${single ? ' primary' : ''}" style="margin:6px 6px 0 0" data-mode="single">One screen</button></div>
+      ${two ? '' : '<div class="sub2">No second screen found: one-screen mode is used.</div>'}</label>
+    ${single ? `<label style="display:block"><b>Panel width</b><div>
+      ${[40, 45, 50, 60, 100].map(p => `<button class="btn${pw === p ? ' primary' : ''}" style="margin:6px 6px 0 0" data-pw="${p}">${p}%</button>`).join('')}</div></label>
+    <label><input type="checkbox" id="selhold" ${selHold ? 'checked' : ''}> Hold SELECT on the controller to open/close the panel</label>` : ''}`;
   el.innerHTML = `
     <label style="display:block"><b>Look</b><div style="margin-top:6px;display:flex;gap:6px">
       <button class="btn${theme === 'classic' ? ' primary' : ''}" data-theme="classic">Classic</button>
       <button class="btn${theme === 'dex' ? ' primary' : ''}" data-theme="dex">Pokédex (dark)</button></div></label>
-    <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>
+    <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>${screenHtml}
     <label style="display:block"><b>Game</b><div class="path">${esc(gameId() ? gameName() : 'not detected yet')}</div></label>
     <label style="display:block"><b>Game folder</b> <span style="color:var(--muted)">(${pinned ? 'fixed' : 'automatic: follows the game you start'})</span><div class="path">${esc(dir)}</div>
       ${pinned ? '<button class="btn primary" style="margin:6px 6px 0 0" id="dirauto">Automatic</button>' : ''}
@@ -2084,6 +2099,9 @@ function renderSettings() {
       static.json: ${STATIC ? 'loaded (' + Object.keys(STATIC.encounters).length + ' places with encounters)' : 'not found yet'}<br>
       editor.json: ${EDITOR ? 'loaded (' + EDITOR.species.length + ' species, ' + EDITOR.moves.length + ' moves, ' + EDITOR.items.length + ' items)' : 'not found yet'}<br>
       state.json: ${STATE ? 'live' : 'not found yet'}</div></label>`;
+  el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { Native.setScreenMode(b.dataset.mode); renderSettings(); });
+  el.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { Native.setPanelWidth(+b.dataset.pw); renderSettings(); });
+  const sh = el.querySelector('#selhold'); if (sh) sh.onchange = e => Native.setSelectToggle(e.target.checked);
   el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
   const reset = () => { STATIC = STATE = EDITOR = PC = null; lastT = lastStaticGen = lastEditorGen = lastPcT = 0; lastFeatureKey = ''; render(); };

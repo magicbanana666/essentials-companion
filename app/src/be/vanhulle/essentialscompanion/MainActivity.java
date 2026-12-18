@@ -44,11 +44,21 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Settings by intent, without showing anything (handy over adb):
+        //   am start -n be.vanhulle.essentialscompanion/.MainActivity --es screenMode single --ei panelWidth 50
+        Intent in = getIntent();
+        if (in.hasExtra("screenMode") || in.hasExtra("panelWidth")) {
+            if (in.hasExtra("panelWidth")) CompanionWeb.setPanelWidth(this, in.getIntExtra("panelWidth", 45));
+            if (in.hasExtra("screenMode")) CompanionWeb.setScreenMode(this, in.getStringExtra("screenMode"));
+            finish();
+            return;
+        }
+
         // While the game runs, the overlay already shows the companion.
         if (GameWatcherService.overlayShown()) { finish(); return; }
 
-        // Started on the main (top) screen? Move ourselves to the bottom screen.
-        if (!getIntent().getBooleanExtra(EXTRA_MOVED, false) && moveToSecondaryDisplay()) {
+        // Started on the main (top) screen? Move ourselves to the bottom screen (dual-screen mode only).
+        if (!CompanionWeb.singleScreen(this) && !getIntent().getBooleanExtra(EXTRA_MOVED, false) && moveToSecondaryDisplay()) {
             finish();
             return;
         }
