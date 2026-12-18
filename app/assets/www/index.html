@@ -684,6 +684,111 @@
   body.classic.pix .toggle, body.classic.pix .settings label { font-size: 17px; }
   body.classic.pix :is(.gtr .team div, .rg-todo .tx .team, .gwild .m, .gtr .team small) { font-size: 15px; }
   body.classic.pix .ghead .gsub, body.classic.pix .gwild .lbl, body.classic.pix .gmart .h { font-size: 14px; }
+  /* ===================== Home tab, MORE menu, glance UX =====================
+   * Home (party rows, trainer card, shortcuts), the "▦" MORE grid menu,
+   * repel countdown, shiny sparkle and the guide's "hints first" mode. */
+  .home { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+  @media (max-width: 520px) { .home { grid-template-columns: 1fr; } }
+  .hparty { display: flex; flex-direction: column; gap: 5px; }
+  .pk.hrow { padding: 2px 8px 2px 2px; gap: 5px; min-height: 0; }
+  .pk.hrow .ibg { width: 50px; height: 50px; }
+  .pk.hrow .nm { align-items: center; white-space: nowrap; overflow: hidden; }
+  .pk.hrow .nm .n { overflow: hidden; text-overflow: ellipsis; color: inherit; font-size: inherit; font-weight: inherit; }
+  .pk.hrow .nm .st { flex: none; }
+  .pk.hrow .hp { margin: 3px 0 1px; }
+  .pk.hrow .row { font-size: 11.5px; }
+  .pk.hrow .hitm { flex: none; width: 26px; height: 26px; display: grid; place-items: center; align-self: center; }
+  .pk.hrow .hitm img { width: 24px; height: 24px; image-rendering: pixelated; }
+  .pk.hrow.slot0 { opacity: .4; min-height: 40px; justify-content: center; font-size: 12px; cursor: default; }
+  .tcard .tn { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .tcard .tn b { font-size: 17px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tcard .tn small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .tstats { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; }
+  .tstats span { color: var(--muted); }
+  .tstats b { text-align: right; font-weight: 700; }
+  .pips { display: flex; gap: 3px; margin: 7px 0 2px; flex-wrap: wrap; }
+  .pips i { width: 12px; height: 12px; border-radius: 50%; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line); }
+  .pips i.on { background: radial-gradient(circle at 35% 35%, #fff6c0, #ffcb05 45%, #c08a00); box-shadow: 0 0 0 1px #6a4a00; }
+  .repelbox { margin-bottom: 8px; padding: 7px 10px; }
+  .repelbox .rt { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+  .repelbox .bar { margin-top: 4px; }
+  .repelbox .bar i { background: linear-gradient(90deg, #7ad0ff, #3fa9f5); }
+  .repelbox.low .bar i { background: var(--warn); }
+  .schead { display: flex; align-items: center; }
+  .schead h3 { flex: 1; }
+  .scgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .sc { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 64px;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 2px; font-size: 11.5px; font-weight: 600; text-align: center; line-height: 1.1; }
+  .sc .ico { font-size: 20px; line-height: 1; height: 22px; display: grid; place-items: center; }
+  .sc .ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .sc span:last-child { max-width: 100%; overflow: hidden; padding: 0 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .sc.dim { opacity: .45; }
+  .sc:active { transform: translateY(1px); }
+  .sc .x { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; font-weight: 800; }
+  .sc.add { border-style: dashed; opacity: .8; }
+  .sc.add .x { background: var(--good); }
+  .sc.full { opacity: .35; }
+  /* MORE menu */
+  nav button.inmore { display: none !important; }
+  nav button.more { flex: 0 0 56px; }
+  #moremenu { position: fixed; inset: 0; z-index: 15; display: none; }
+  #moremenu.open { display: block; }
+  #moremenu .mback { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  #moremenu .mpanel { position: absolute; left: 8px; right: 8px; bottom: 8px; background: var(--panel); border: 2px solid #4d6597; border-radius: 12px;
+    padding: 10px; box-shadow: 0 -4px 16px rgba(0,0,0,.4); animation: viewin .15s ease-out; }
+  #moremenu .mgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .mtile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--text); font-weight: 700; font-size: 13px; }
+  .mtile svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mtile.on { border-color: var(--accent); color: var(--accent); }
+  /* repel chip in the header */
+  #chiprepel { background-image: linear-gradient(90deg, rgba(63,169,245,.35) var(--p, 0%), transparent var(--p, 0%)); }
+  #chiprepel.low { background-image: linear-gradient(90deg, rgba(245,197,66,.55) var(--p, 0%), transparent var(--p, 0%)); }
+  /* shiny sparkle on party / box icons */
+  .spk { position: relative; }
+  .spk::before, .spk::after { content: "✦"; position: absolute; z-index: 2; pointer-events: none; font: 13px/1 system-ui, sans-serif; color: #fff2a0;
+    text-shadow: 0 0 3px #fff, 0 0 6px #ffc400; animation: spk 1.8s ease-in-out infinite; }
+  .spk::before { top: 1px; right: 1px; }
+  .spk::after { bottom: 3px; left: 1px; font-size: 9px; animation-delay: .9s; }
+  .boxgrid .sl.spk::before { top: auto; bottom: 1px; right: 2px; }
+  @keyframes spk { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 45%, 55% { opacity: 1; transform: scale(1.15) rotate(40deg); } }
+  /* guide: hints first */
+  .hint:not(.open) > .hint-a, .hint.open > .hint-q { display: none; }
+  .hint > .hint-a { cursor: pointer; }
+  .hint-q .btn, .hq .btn { margin-left: auto; flex: none; }
+  .rg-todo.hint-q .tx .l { font-style: italic; }
+  .gtr .hq { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+
+  body.classic .sc { background: linear-gradient(180deg, #fff, #eceee6); border: 2px solid var(--ink); border-radius: 8px; color: var(--text);
+    box-shadow: inset 0 0 0 2px #fff, 0 2px 0 rgba(0,0,0,.22); }
+  body.classic .sc.tab { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+    color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); border-color: #182228; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 2px 0 #182228; }
+  body.classic .sc.add { border-style: dashed; }
+  body.classic.pix .sc { font-size: 15px; font-weight: 400; }
+  body.classic .tcard .tn b { color: #c84818; text-shadow: 1px 1px 0 #f3c9a8; }
+  body.classic.pix .tcard .tn b { font-size: 21px; font-weight: 400; }
+  body.classic.pix .tstats { font-size: 16px; }
+  body.classic.pix .tstats b { font-weight: 400; }
+  body.classic .pips i { background: #d3d7df; box-shadow: inset 0 0 0 1px #9aa2b2; }
+  body.classic .pips i.on { background: radial-gradient(circle at 35% 35%, #fff6c0, #ffcb05 45%, #c08a00); box-shadow: 0 0 0 1px #6a4a00; }
+  body.classic .schead .btn { padding: 2px 10px; }
+  body.classic.pix .pk.hrow .nm { font-size: 18px; }
+  body.classic.pix .pk.hrow .row { font-size: 14px; }
+  body.classic nav button[data-v="home"] { --c: #e85a8a; }
+  body.classic nav button.more { --c: #4a5a70; }
+  body.classic nav button.more span { font-size: 0; }
+  body.classic nav button.more span::after { content: "▦"; font-size: 22px; }
+  body.classic #moremenu .mpanel { background: var(--winfill); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #c9ced8, 0 3px 0 rgba(0,0,0,.25); }
+  body.classic .mtile { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+    color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); border: 0; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 0 0 2px #182228, 0 3px 0 #182228;
+    font-family: var(--pix); font-size: 17px; text-transform: uppercase; letter-spacing: .03em; }
+  body.classic .mtile svg { stroke: #fff; }
+  body.classic .mtile.on { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #fff, 0 0 0 4px #182228; color: #fff; }
+  body.classic #chiprepel { background-image: linear-gradient(90deg, #b8e4ff var(--p, 0%), #fff var(--p, 0%)); }
+  body.classic #chiprepel.low { background-image: linear-gradient(90deg, #ffd23f var(--p, 0%), #fff var(--p, 0%)); }
+  body.classic .repelbox .bar i { background: #3fa9f5; }
+  body.classic .gtr .hq { color: var(--muted); }
+  body.classic #v-home .home > div > .sub2 { color: #fff; text-shadow: 1px 1px 0 #1f5a55; }
 </style>
 </head>
 <body>
@@ -696,13 +801,15 @@
       <div class="sub" id="locsub">Waiting for the game…</div>
     </div>
     <div class="chip" id="chipfps"></div>
+    <div class="chip" id="chiprepel"></div>
     <div class="chip" id="chiptime"></div>
     <div class="chip" id="chipdex"></div>
   </header>
   <main>
     <section class="view" id="v-battle"></section>
     <section class="view" id="v-pc"></section>
-    <section class="view active" id="v-route"></section>
+    <section class="view active" id="v-home"></section>
+    <section class="view" id="v-route"></section>
     <section class="view" id="v-map"></section>
     <section class="view" id="v-team"></section>
     <section class="view" id="v-bag"></section>
@@ -714,7 +821,8 @@
   <nav>
     <button data-v="battle" class="battle" style="display:none"><svg viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 14.5 3 21M5 14l5 5"/></svg><span>Battle</span></button>
     <button data-v="pc" class="pcb" style="display:none"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4M7 8h4M7 11h7"/></svg><span>PC</span></button>
-    <button data-v="route" class="active"><svg viewBox="0 0 24 24"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg><span>Route</span></button>
+    <button data-v="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>Home</span></button>
+    <button data-v="route"><svg viewBox="0 0 24 24"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg><span>Route</span></button>
     <button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button>
     <button data-v="team"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM3 12h6M15 12h6M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5z"/></svg><span>Team</span></button>
     <button data-v="bag"><svg viewBox="0 0 24 24"><path d="M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v10H5zM9 6V4h6v2M5 14h14M10 14v2h4v-2"/></svg><span>Bag</span></button>
@@ -741,7 +849,8 @@
 <script>
 const G = '/game/';
 let STATIC = null, STATE = null, EDITOR = null, lastT = 0, lastStaticGen = 0, lastEditorGen = 0, lastOk = 0;
-let view = localStorage.getItem('view') || 'route';
+let view = localStorage.getItem('homeSeen') ? (localStorage.getItem('view') || 'home') : 'home';   // Home is the start view (once for existing installs)
+localStorage.setItem('homeSeen', '1');
 if (view === 'battle' || view === 'pc') view = 'route';
 let spoilers = localStorage.getItem('spoilers') === '1';
 let mapRegion = null, selSquare = null, followPlayer = true;
@@ -762,7 +871,7 @@ const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
  * Every in-game plugin writes game_id + features into state.json / static.json.
  * The app shows only the tabs that game supports. The original Fire Ash plugin
  * predates this and writes neither, so no game_id means Fire Ash with everything. */
-const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen'];
+const ALL_FEATURES = ['home', 'route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen'];
 const GAMES = {
   fireash: { name: 'Pokémon Fire Ash' },
   infinitefusion: { name: 'Pokémon Infinite Fusion' },
@@ -772,11 +881,11 @@ const gameId = () => STATE?.game_id || STATIC?.game_id || (STATE || STATIC ? 'fi
 const gameName = () => (gameId() !== 'fireash' && (STATE?.game || STATIC?.game)) || GAMES[gameId()]?.name || 'your game';
 function features() {
   const f = STATE?.features || STATIC?.features;
-  if (f) return new Set(f);
-  return new Set(gameId() === 'fireash' ? ALL_FEATURES : ['route', 'map', 'team', 'bag', 'battle', 'pc']);
+  if (f) return new Set([...f, 'home']);   // Home only needs state.json: on for every game
+  return new Set(gameId() === 'fireash' ? ALL_FEATURES : ['home', 'route', 'map', 'team', 'bag', 'battle', 'pc']);
 }
 const has = f => features().has(f);
-const NAV_FEATURE = { route: 'route', map: 'map', team: 'team', bag: 'bag', badges: 'badges', guide: 'guide', cheats: 'cheats' };
+const NAV_FEATURE = { home: 'home', route: 'route', map: 'map', team: 'team', bag: 'bag', badges: 'badges', guide: 'guide', cheats: 'cheats' };
 let lastFeatureKey = '';
 function applyProfile() {
   const key = gameId() + '|' + [...features()].sort().join(',');
@@ -787,7 +896,7 @@ function applyProfile() {
     const b = document.querySelector(`nav button[data-v="${v}"]`);
     if (b) b.style.display = (!gameId() || has(f) || (f === 'guide' && has('progress'))) ? '' : 'none';
   }
-  if (gameId() && NAV_FEATURE[view] && !has(NAV_FEATURE[view]) && !(view === 'guide' && has('progress'))) { setView('route'); return true; }
+  if (gameId() && NAV_FEATURE[view] && !has(NAV_FEATURE[view]) && !(view === 'guide' && has('progress'))) { setView('home'); return true; }
   return false;
 }
 const STAT_IDS = ['HP', 'ATTACK', 'DEFENSE', 'SPECIAL_ATTACK', 'SPECIAL_DEFENSE', 'SPEED'];
@@ -1088,7 +1197,7 @@ function renderTeam() {
     const itm = p.item ? (ITEMS_BY_NAME[norm(p.item)] || {}) : null;
     const tc = TYPE_COLORS[(p.types || [])[0]] || '#6b6680';
     return `<div class="pk${selMon === i ? ' sel' : ''}${p.hp === 0 ? ' fnt' : ''}" data-i="${i}">
-      <div class="ibg" style="--tc:${tc};width:68px;height:68px"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div>
+      <div class="ibg${p.shiny ? ' spk' : ''}" style="--tc:${tc};width:68px;height:68px"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div>
       <div class="info"><div class="nm">${p.shiny ? '<b class="shiny">★</b>' : ''}${esc(p.name)} <span>Lv ${p.level}</span></div>
       <div class="types">${(p.types || []).map(typeBadge).join('')}${st}</div>
       <div class="hp"><i style="width:${Math.round(f * 100)}%;background-color:${col}"></i></div>
@@ -1234,7 +1343,7 @@ function renderPC() {
   const el = document.getElementById('v-pc');
   if (!PC?.open) { setHTML(el, '<div class="empty">Open a PC box in the game.</div>'); return; }
   const cur = !PC.in_party && !PC.held ? PC.sel : -1;
-  const grid = (PC.mons || []).map((m, i) => `<div class="sl${i === cur ? ' cur' : ''}">${m ? `<div class="icon" style="background-image:url('${img(m.icon)}')"></div>${m.shiny ? '<span class="sh">★</span>' : ''}${m.evo_ready ? '<span class="up" title="Ready to evolve">▲</span>' : ''}` : ''}</div>`).join('');
+  const grid = (PC.mons || []).map((m, i) => `<div class="sl${i === cur ? ' cur' : ''}${m?.shiny ? ' spk' : ''}">${m ? `<div class="icon" style="background-image:url('${img(m.icon)}')"></div>${m.shiny ? '<span class="sh">★</span>' : ''}${m.evo_ready ? '<span class="up" title="Ready to evolve">▲</span>' : ''}` : ''}</div>`).join('');
   const where = PC.held ? 'Holding a Pokémon' : PC.in_party ? 'In your party' : `Box ${PC.box + 1}/${PC.boxes}`;
   setHTML(el, `<div class="pcwrap"><div>${pcMonCard(PC.mon)}</div>
     <div class="boxcard"><div class="bh"><b>${esc(PC.box_name)}</b><span class="chip">${where}</span></div>
@@ -1398,13 +1507,14 @@ function richSection(text, q) {
     if (im) { iconic = im[1] ? 'MINOR ICONIC' : 'ICONIC'; j = i + 1; }
     const title = (lines[j] || '').trim();
     if (title && !LV_RE.test(title) && LV_RE.test((lines[j + 1] || '').trim())) {
-      let k = j + 1; const team = [];
+      let k = j + 1; const team = [], lvs = [];
       while (k < lines.length && LV_RE.test(lines[k].trim())) {
-        const m = lines[k].trim().match(LV_RE);
+        const m = lines[k].trim().match(LV_RE); lvs.push(Number(m[2]));
         team.push(miniMon(m[1], `<small>Lv ${m[2]}${m[3] ? ' ×' + m[3] : ''}${m[4] ? ' ' + esc(m[4]) : ''}</small>`));
         k++;
       }
-      trainers.push(`<div class="gtr${iconic === 'ICONIC' ? ' iconic' : ''}"><div class="t">${iconic ? `<em${iconic === 'ICONIC' ? '' : ' style="background:var(--accent2)"'}>${iconic}</em>` : ''}${hl(title, q)}</div><div class="team">${team.join('')}</div></div>`);
+      const hk = hintsFirst && 'w:' + title + '|' + (lines[j + 1] || '').trim();   // "Hints first": team behind "show"
+      trainers.push(`<div class="gtr${iconic === 'ICONIC' ? ' iconic' : ''}${hk ? ' hint' + (hintOpen === hk ? ' open' : '') : ''}"${hk ? ` data-hint="${esc(hk)}"` : ''}><div class="t">${iconic ? `<em${iconic === 'ICONIC' ? '' : ' style="background:var(--accent2)"'}>${iconic}</em>` : ''}${hl(title, q)}</div>${hk ? hintTeamQ(lvs) : ''}<div class="team${hk ? ' hint-a' : ''}">${team.join('')}</div></div>`);
       i = k; continue;
     }
     flushTrainers();
@@ -1689,7 +1799,8 @@ function arrowTo(e) {
   const a = Math.atan2(dy, dx) * 180 / Math.PI, arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
   return arrows[((Math.round(a / 45) % 8) + 8) % 8] + ' ' + (Math.abs(dx) + Math.abs(dy));
 }
-function todoRow(mapId, e, newKeys, times = 1) {
+function todoRow(mapId, e, newKeys, times = 1, full = false) {
+  if (hintsFirst && !full && HINT_TEXT[e.k]) return hintTodo(mapId, e, newKeys, times);
   let ic = '';
   if (e.sp) { const sp = speciesInfo(e.sp); if (sp.icon) ic = `<div class="icon s32" style="background-image:url('${img(sp.icon)}')"></div>`; }
   else if (e.it && ITEMS_BY_ID?.[e.it]?.icon) ic = `<img src="${img(ITEMS_BY_ID[e.it].icon)}" onerror="this.remove()">`;
@@ -2089,13 +2200,235 @@ function renderSettings() {
   const reset = () => { STATIC = STATE = EDITOR = PC = null; lastT = lastStaticGen = lastEditorGen = lastPcT = 0; lastFeatureKey = ''; render(); };
   el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { Native.setGameDir(b.dataset.dir); reset(); });
   const auto = el.querySelector('#dirauto'); if (auto) auto.onclick = () => { Native.setGameDirAuto(); reset(); };
+  settingsExtra(el);
 }
+
+/* ---------------- Home tab, navigation (MORE menu), glance UX ----------------
+ * Navigation: NAV_MAIN are the buttons in the bar; every other nav button or
+ * <section class="view"> (except the auto tabs Battle/PC and Settings) goes to the
+ * "▦" MORE grid automatically, so new tabs need no change here. */
+const NAV_MAIN = ['home', 'team', 'map', 'bag', 'guide'];
+const NAV_FIXED = ['battle', 'pc', 'set'];
+const navBtn = v => document.querySelector(`nav button[data-v="${v}"]`);
+const viewLabel = v => navBtn(v)?.querySelector('span')?.textContent || (v.charAt(0).toUpperCase() + v.slice(1));
+const viewIcon = v => navBtn(v)?.querySelector('svg')?.outerHTML || '';
+const viewOn = v => { const b = navBtn(v); return !b || b.style.display !== 'none'; };   // hidden by applyProfile()?
+const navColor = v => { const b = navBtn(v); return (b && getComputedStyle(b).getPropertyValue('--c').trim()) || '#5a6a80'; };
+function moreViews() {
+  const out = [], add = v => { if (v && !NAV_MAIN.includes(v) && !NAV_FIXED.includes(v) && !out.includes(v)) out.push(v); };
+  document.querySelectorAll('nav button[data-v]').forEach(b => add(b.dataset.v));
+  document.querySelectorAll('main section.view').forEach(s => add(s.id.replace(/^v-/, '')));
+  return out;
+}
+function navSetup() {
+  const nav = document.querySelector('nav'), gear = navBtn('set');
+  const more = document.createElement('button');
+  more.id = 'navmore'; more.className = 'more';
+  more.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>More</span>';
+  for (const v of NAV_MAIN) { const b = navBtn(v); if (b) nav.insertBefore(b, gear); }
+  nav.insertBefore(more, gear);
+  more.onclick = () => toggleMore();
+  const m = document.createElement('div');
+  m.id = 'moremenu'; m.innerHTML = '<div class="mback"></div><div class="mpanel"><div class="mgrid"></div></div>';
+  document.body.append(m);
+  m.onclick = ev => {
+    const t = ev.target.closest('[data-mv]');
+    if (t) setView(t.dataset.mv); else if (!ev.target.closest('.mpanel')) toggleMore(false);
+  };
+}
+function toggleMore(force) {
+  const m = document.getElementById('moremenu'); if (!m) return;
+  const open = force ?? !m.classList.contains('open');
+  if (open) {
+    const vs = moreViews().filter(viewOn);
+    m.querySelector('.mgrid').innerHTML = vs.map(v => `<button class="mtile${v === view ? ' on' : ''}" data-mv="${esc(v)}" style="--c:${navColor(v)}">${viewIcon(v) || '<b style="font-size:22px">▦</b>'}<span>${esc(viewLabel(v))}</span></button>`).join('')
+      || '<div class="sub2">No other tabs for this game.</div>';
+    m.querySelector('.mpanel').style.bottom = (document.querySelector('nav').offsetHeight + 6) + 'px';
+  }
+  m.classList.toggle('open', open);
+}
+function navSync() {
+  const mv = moreViews(), more = document.getElementById('navmore'); if (!more) return;
+  document.querySelectorAll('nav button[data-v]').forEach(b => b.classList.toggle('inmore', mv.includes(b.dataset.v)));
+  more.classList.toggle('active', mv.includes(view));
+  const dot = mv.some(v => viewOn(v) && navBtn(v)?.querySelector('.dot'));
+  let d = more.querySelector('.dot');
+  if (dot && !d) { d = document.createElement('i'); d.className = 'dot'; more.prepend(d); }
+  if (!dot && d) d.remove();
+}
+
+/* glance: repel countdown, "item added" toast */
+let bagSnap = null, bagFor = null, repelMax = 0, lastRepel = 0;
+function glanceUpdate() {
+  navSync();
+  const chip = document.getElementById('chiprepel');
+  const r = STATE?.player?.repel || 0;
+  if (r > lastRepel) repelMax = [100, 200, 250].find(n => n >= r) || r;   // a new Repel: guess its size
+  if (!r) repelMax = 0;
+  lastRepel = r;
+  chip.textContent = r ? 'Repel ' + (r >= 9999 ? '∞' : r) : '';
+  chip.style.setProperty('--p', r ? Math.round(Math.min(1, r / (repelMax || r)) * 100) + '%' : '0%');
+  chip.classList.toggle('low', r > 0 && r <= 20);
+  // item toast: diff the bag between two state.json updates (not on the first load)
+  if (!STATE) { bagSnap = null; bagFor = null; return; }
+  if (bagFor === STATE) return;
+  bagFor = STATE;
+  const now = {};
+  for (const p of STATE.bag || []) for (const it of p.items || []) now[it.name] = (now[it.name] || 0) + (it.qty || 1);
+  if (bagSnap) {
+    const got = Object.entries(now).filter(([n, q]) => q > (bagSnap[n] || 0)).map(([n, q]) => '+' + (q - (bagSnap[n] || 0)) + ' ' + n);
+    if (got.length && got.length <= 4) toast('🎒 ' + got.join(', '));
+  }
+  bagSnap = now;
+}
+
+/* Home */
+let homeEdit = false;
+// Shortcut catalogue. feat = feature flag (hidden without it), ok() = extra availability check,
+// ow = runs as a command on the overworld (dimmed during battles / with the PC open).
+// "Open a tab" shortcuts are added from the navigation (scCatalog).
+const SC_ACTIONS = [
+  { id: 'heal', ico: '❤', label: 'Heal party', feat: 'cheats', ow: true, run: () => send({ op: 'heal' }, 'Healing – applies on the overworld…') },
+  { id: 'repel', ico: '🚫', label: () => STATE?.player?.repel > 0 ? 'Repel off' : 'Repel', feat: 'cheats', ow: true,
+    run: () => send({ op: 'repel', steps: STATE?.player?.repel > 0 ? 0 : 9999 }) },
+  { id: 'speed', ico: '⏩', label: () => 'Speed ' + (PERF?.speed || 1) + '×', feat: 'cheats', ok: () => gameId() !== 'uranium', ow: true,
+    run: () => { const max = gameId() === 'infinitefusion' ? 3 : 5, v = (PERF?.speed || 1) % max + 1; send({ op: 'speed', value: v }, 'Game speed ' + v + '×…'); } },
+  { id: 'pc_open', ico: '🖥', label: 'PC', feat: 'pc_open', ow: true, run: () => send({ op: 'pc_open' }, 'Opening the PC…') },
+  { id: 'pc_items', ico: '📦', label: 'Item storage', feat: 'pc_items', ow: true, run: () => send({ op: 'pc_items' }, 'Opening item storage…') },
+  { id: 'wildpin', ico: '📌', label: 'Wild pin', feat: 'route', run: () => setView('route') }
+];
+const SC_DEFAULT = ['heal', 'repel', 'speed', 'pc_open', 'v:route', 'wildpin', 'v:badges', 'v:cheats'];
+function scCatalog() {
+  const tabs = NAV_MAIN.filter(v => v !== 'home').concat(moreViews())
+    .map(v => ({ id: 'v:' + v, tab: v, ico: viewIcon(v) || '▦', label: viewLabel(v), ok: () => viewOn(v), run: () => setView(v) }));
+  return SC_ACTIONS.concat(tabs);
+}
+const scAvail = s => (!s.feat || has(s.feat)) && (!s.ok || s.ok());
+const scLabel = s => typeof s.label === 'function' ? s.label() : s.label;
+function scBlocked(s) {
+  if (!s.ow) return '';
+  if (!STATE) return 'Start the game first';
+  if (STATE.battle) return "Can't do that during a battle";
+  if (PC?.open) return 'Close the PC first – this runs on the overworld';
+  return '';
+}
+function scChosen() {
+  let ids; try { ids = JSON.parse(localStorage.getItem('homeShortcuts')); } catch (e) { }
+  return Array.isArray(ids) ? ids : SC_DEFAULT;
+}
+function scTile(s, mode) {
+  const why = mode ? '' : scBlocked(s);
+  return `<button class="sc${s.tab ? ' tab' : ''}${why ? ' dim' : ''}${mode === 'add' ? ' add' : ''}${mode === 'full' ? ' add full' : ''}" data-sc="${esc(s.id)}"${s.tab ? ` style="--c:${navColor(s.tab)}"` : ''}>
+    <span class="ico">${s.ico}</span><span>${esc(scLabel(s))}</span>${mode === 'del' ? '<b class="x">✕</b>' : mode === 'add' ? '<b class="x">+</b>' : ''}</button>`;
+}
+const fmtPlay = sec => sec == null ? '–' : Math.floor(sec / 3600) + ':' + String(Math.floor(sec % 3600 / 60)).padStart(2, '0');
+function playSecs() {
+  const p = STATE?.player?.playtime; if (p == null) return null;
+  const age = Date.now() / 1000 - STATE.t;   // state.json is only rewritten when something changes
+  return p + (Date.now() - lastOk < 3000 && age > 0 && age < 7200 ? age : 0);
+}
+function renderHome() {
+  const el = document.getElementById('v-home');
+  if (!STATE) { setHTML(el, waiting()); return; }
+  const P = STATE.player || {};
+  const rows = (STATE.party || []).map((p, i) => {
+    if (p.egg) return `<div class="pk hrow" data-hp="${i}"><div class="ibg"><div class="icon" style="background-image:url('${img(p.icon)}')"></div></div><div class="info"><div class="nm"><span class="n">Egg</span></div></div></div>`;
+    const f = p.totalhp ? p.hp / p.totalhp : 0, col = f > .5 ? 'var(--good)' : f > .2 ? 'var(--warn)' : 'var(--bad)';
+    const st = STATUS[p.status] ? `<span class="st" style="background:${STATUS[p.status][1]}">${STATUS[p.status][0]}</span>` : (p.hp === 0 ? '<span class="st" style="background:#555">FNT</span>' : '');
+    const itm = p.item ? (ITEMS_BY_NAME[norm(p.item)] || {}) : null;
+    const tc = TYPE_COLORS[(p.types || [])[0]] || '#6b6680';
+    return `<div class="pk hrow${p.hp === 0 ? ' fnt' : ''}" data-hp="${i}">
+      <div class="ibg${p.shiny ? ' spk' : ''}" style="--tc:${tc}"><div class="icon" style="background-image:url('${img(p.icon)}')"></div></div>
+      <div class="info"><div class="nm">${p.shiny ? '<b class="shiny">★</b>' : ''}<span class="n">${esc(p.name)}</span> <span>Lv ${p.level}</span>${st}</div>
+        <div class="hp"><i style="width:${Math.round(f * 100)}%;background-color:${col}"></i></div>
+        <div class="row"><span>${p.hp}/${p.totalhp} HP</span></div></div>
+      ${p.item ? `<div class="hitm" title="${esc(p.item)}">${itm.icon ? `<img src="${img(itm.icon)}" onerror="this.replaceWith('⧫')">` : '⧫'}</div>` : ''}</div>`;
+  });
+  for (let i = rows.length; i < 6; i++) rows.push('<div class="pk hrow slot0"></div>');
+  const nb = (P.badge_list || []).length, pips = nb ? `<div class="pips">${P.badge_list.slice(0, 24).map(b => `<i class="${b ? 'on' : ''}"></i>`).join('')}</div>` : '';
+  const r = P.repel || 0;
+  const repel = r ? `<div class="card repelbox${r <= 20 ? ' low' : ''}"><div class="rt"><span>🚫 Repel</span><span>${r >= 9999 ? '∞' : r + ' steps'}</span></div>
+    <div class="bar"><i style="width:${Math.round(Math.min(1, r / (repelMax || r)) * 100)}%"></i></div></div>` : '';
+  const reg = STATE.map?.pos && STATIC?.regions?.[STATE.map.pos.region];
+  const card = `<div class="card tcard"><div class="tn"><b>${esc(P.name || 'Trainer')}</b><small>Trainer card</small></div>
+    <div class="tstats"><span>Badges</span><b>${P.badges ?? 0}</b><span>Money</span><b>₽${(P.money || 0).toLocaleString('en-US')}</b>
+      <span>Pokédex</span><b>${(STATE.owned || []).length} caught · ${(STATE.seen || []).length} seen</b>
+      ${P.playtime != null ? `<span>Play time</span><b id="hplay">${fmtPlay(playSecs())}</b>` : ''}
+      ${reg?.name ? `<span>Region</span><b>${esc(reg.name)}</b>` : ''}</div>${pips}</div>`;
+  const cat = scCatalog().filter(scAvail), chosen = scChosen().map(id => cat.find(s => s.id === id)).filter(Boolean).slice(0, 8);
+  let sc;
+  if (homeEdit) {
+    const rest = cat.filter(s => !chosen.includes(s));
+    sc = `<div class="scgrid">${chosen.map(s => scTile(s, 'del')).join('')}</div>
+      <div class="sub2" style="margin:8px 2px 4px">${chosen.length >= 8 ? 'Full (8) – remove one to add another.' : 'Tap to add:'}</div>
+      <div class="scgrid">${rest.map(s => scTile(s, chosen.length >= 8 ? 'full' : 'add')).join('')}</div>`;
+  } else sc = chosen.length ? `<div class="scgrid">${chosen.map(s => scTile(s)).join('')}</div>` : '<div class="sub2">No shortcuts – tap Edit to add some.</div>';
+  setHTML(el, `<div class="home"><div class="hparty">${rows.join('')}</div>
+    <div>${repel}${card}<div class="schead"><h3>Shortcuts</h3><button class="btn small" data-scedit>${homeEdit ? 'Done' : 'Edit'}</button></div>${sc}</div></div>`);
+}
+document.addEventListener('click', ev => {
+  const home = ev.target.closest('#v-home'); if (!home) return;
+  const row = ev.target.closest('[data-hp]');
+  if (row) { selMon = Number(row.dataset.hp); setView('team'); document.querySelector('#v-team .detail')?.scrollIntoView({ block: 'nearest' }); return; }
+  if (ev.target.closest('[data-scedit]')) { homeEdit = !homeEdit; renderHome(); return; }
+  const t = ev.target.closest('[data-sc]'); if (!t) return;
+  const id = t.dataset.sc, s = scCatalog().find(x => x.id === id); if (!s) return;
+  if (homeEdit) {
+    let ids = scChosen().filter(x => scCatalog().some(c => c.id === x && scAvail(c)));
+    if (ids.includes(id)) ids = ids.filter(x => x !== id); else if (ids.length < 8) ids.push(id); else return;
+    localStorage.setItem('homeShortcuts', JSON.stringify(ids)); renderHome(); return;
+  }
+  const why = scBlocked(s);
+  if (why) { toast(why, false); return; }
+  s.run();
+});
+// play time / speed label refresh while Home is open
+setInterval(() => {
+  if (document.hidden || view !== 'home' || !STATE) return;
+  const pt = document.getElementById('hplay'); if (pt) pt.textContent = fmtPlay(playSecs());
+  if (!homeEdit) renderHome();
+}, 2000);
+
+/* Guide: "hints first" (Settings). Region guide rows and walkthrough trainer teams
+ * stay behind "show" with a short hint; only one is open at a time. */
+let hintsFirst = localStorage.getItem('hintsFirst') === '1', hintOpen = null;
+const HINT_TEXT = { trainer: 'A trainer', item: 'An item ball', hidden: 'A hidden item', giftitem: 'Someone has an item for you', gift: 'A gift Pokémon', static: 'A Pokémon to battle or catch' };
+function hintTodo(mapId, e, newKeys, times) {
+  const key = 'r:' + mapId + ':' + e.e, here = STATE && STATE.map.id === mapId;
+  const lv = e.k === 'trainer' && e.team && e.team.length ? `${e.team.length} Pokémon · up to Lv ${Math.max(...e.team.map(t => t[1]))}` : KIND_SUB[e.k] || '';
+  return `<div class="hint${hintOpen === key ? ' open' : ''}" data-hint="${esc(key)}">
+    <div class="rg-todo hint-q"><div class="ic"><span class="k">${KIND_TAG[e.k] || '?'}</span></div><div class="tx"><span class="l">${HINT_TEXT[e.k]}${times > 1 ? ' ×' + times : ''}</span>${newKeys.has(mapId + ':' + e.e) ? '<span class="tag new">NEW</span>' : ''}
+      <div class="s">${esc(lv)} · ${e.x},${e.y}</div></div>${here ? `<span class="dir">${arrowTo(e)}</span>` : ''}<button class="btn small" data-hshow>show</button></div>
+    <div class="hint-a">${todoRow(mapId, e, newKeys, times, true)}</div></div>`;
+}
+const hintTeamQ = lvs => `<div class="hint-q hq"><span>${lvs.length} Pokémon${lvs.length ? ' · up to Lv ' + Math.max(...lvs) : ''}</span><button class="btn small" data-hshow>show</button></div>`;
+document.addEventListener('click', ev => {
+  const h = ev.target.closest('[data-hint]');
+  if (!h || !ev.target.closest('[data-hshow], .hint-a')) return;
+  const open = !h.classList.contains('open');
+  document.querySelectorAll('.hint.open').forEach(x => x.classList.remove('open'));
+  h.classList.toggle('open', open);
+  hintOpen = open ? h.dataset.hint : null;
+});
+function settingsExtra(el) {
+  if (gameId() && !has('guide') && !has('progress')) return;
+  const l = document.createElement('label');
+  l.innerHTML = `<input type="checkbox" id="hintsfirst" ${hintsFirst ? 'checked' : ''}> Guide: hints first – items, trainers and their teams stay hidden until you tap "show"`;
+  const after = el.querySelector('#spoil')?.closest('label');
+  after ? after.after(l) : el.append(l);
+  l.querySelector('input').onchange = e => {
+    hintsFirst = e.target.checked; hintOpen = null; localStorage.setItem('hintsFirst', hintsFirst ? '1' : '0');
+    const g = document.getElementById('v-guide'); g.innerHTML = ''; g._html = null;
+  };
+}
+navSetup();
 
 /* ---------------- render loop ---------------- */
 let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;
 function render() {
   if (applyProfile()) return;
   if (STATE) { STATE._seen = new Set(STATE.seen); STATE._owned = new Set(STATE.owned); }
+  glanceUpdate();
   const nowBattle = !!STATE?.battle;
   document.querySelector('nav button[data-v="battle"]').style.display = nowBattle ? '' : 'none';
   if (nowBattle && !inBattle) { inBattle = true; viewBeforeBattle = view; setView('battle'); return; }
@@ -2105,6 +2438,7 @@ function render() {
   if (nowPC && !inPC) { inPC = true; viewBeforePC = view; setView('pc'); return; }
   if (!nowPC && inPC) { inPC = false; if (view === 'pc') { setView(viewBeforePC || 'route'); return; } }
   renderHeader();
+  if (view === 'home') renderHome();
   if (view === 'route') renderRoute();
   if (view === 'team') renderTeam();
   if (view === 'bag') renderBag();
@@ -2131,13 +2465,14 @@ function setView(v) {
   view = v; localStorage.setItem('view', v);
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v));
+  navSync(); toggleMore(false);
   if (v === 'map') { followPlayer = true; lastMapKey = ''; }
   if (v === 'guide') { lastGuidePlace = String(STATE?.map?.id); renderGuide(); }
   if (v === 'cheats') renderCheats();
   if (v === 'badges') lastBadgeKey = '';
   render();
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => setView(b.dataset.v));
+document.querySelectorAll('nav button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
 
 // The app never takes input focus (so controller input stays with the game on the
 // top screen). Only while you type in a text field do we ask for focus/keyboard.

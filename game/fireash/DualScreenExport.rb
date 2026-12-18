@@ -403,7 +403,8 @@ module DualScreenExport
     dex = $Trainer.pokedex
     [ $game_map.map_id, p.x, p.y, ($PokemonGlobal.surfing rescue false), party,
       (dex.seen_count rescue 0), (dex.owned_count rescue 0), active_types,
-      ($Trainer.badges.hash rescue 0), ($Trainer.money rescue 0), bag ].hash
+      ($Trainer.badges.hash rescue 0), ($Trainer.money rescue 0), bag,
+      ($PokemonGlobal.repel rescue 0) ].hash
   end
 
   def export_state(battle = nil)
@@ -426,14 +427,22 @@ module DualScreenExport
       "party"    => party_info,
       "seen"     => seen,
       "owned"    => owned,
-      "player"   => {
-        "name"   => $Trainer.name,
-        "badges" => ($Trainer.badge_count rescue 0),
-        "badge_list" => (($Trainer.badges || []).map { |b| b ? true : false } rescue []),
-        "money"  => ($Trainer.money rescue 0),
-        "region" => (pbGetCurrentRegion rescue 0)
-      }
+      "player"   => player_info
     }))
+  end
+
+  # Trainer card data for the Home tab. playtime = seconds (same formula as the
+  # game's trainer card); repel = steps left on the active Repel (0 = none).
+  def player_info
+    {
+      "name"   => $Trainer.name,
+      "badges" => ($Trainer.badge_count rescue 0),
+      "badge_list" => (($Trainer.badges || []).map { |b| b ? true : false } rescue []),
+      "money"  => ($Trainer.money rescue 0),
+      "region" => (pbGetCurrentRegion rescue 0),
+      "playtime" => ((Graphics.frame_count / Graphics.frame_rate).to_i rescue nil),
+      "repel"  => (($PokemonGlobal.repel || 0).to_i rescue 0)
+    }
   end
 
   #-----------------------------------------------------------------------------
