@@ -684,6 +684,126 @@
   body.classic.pix .toggle, body.classic.pix .settings label { font-size: 17px; }
   body.classic.pix :is(.gtr .team div, .rg-todo .tx .team, .gwild .m, .gtr .team small) { font-size: 15px; }
   body.classic.pix .ghead .gsub, body.classic.pix .gwild .lbl, body.classic.pix .gmart .h { font-size: 14px; }
+
+  /* ===================== Tracking: Pokédex · Nuzlocke · Shiny hunt ===================== */
+  body.classic nav button[data-v="dex"] { --c: #d8661e; }
+  [data-dex] { cursor: pointer; }
+  .dexlink, .detail .head b[data-dex], .pchead .nm[data-dex] { text-decoration: underline dotted rgba(127,127,127,.7); text-underline-offset: 3px; }
+  .dexbar, .trackbar { align-items: center; }
+  .dexbar input { flex: 1; }
+  .dexbar .btn, .trackbar .btn { white-space: nowrap; padding: 6px 10px; }
+  .dextitle { flex: 1; min-width: 0; font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--pix); }
+  #v-dex:not(.entry) .dexe, #v-dex.entry .dexl { display: none; }
+  .dexgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .dexrow { content-visibility: auto; contain-intrinsic-size: auto 58px; min-height: 52px; }
+  .dexrow .meta { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+  .dexrow .meta .tp { font-size: 8.5px; padding: 1px 4px; }
+  .dexrow.un .nm { color: var(--muted); }
+  .no { color: var(--muted); font-weight: 600; margin-right: 3px; font-size: 12px; }
+  .dexhead .pchead { align-items: flex-start; }
+  .dexhead .nm .no { font-size: 15px; }
+  .dexhead .sub { margin-top: 5px; }
+  .dexsize { color: var(--muted); font-size: 12px; }
+  .dextext { margin-top: 8px; font-size: 13.5px; line-height: 1.45; user-select: text; }
+  .dexforms { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .dexnote { margin: 8px 2px; }
+  .dextot { text-align: right; margin: 6px 0 0; }
+  .dexab { display: flex; flex-direction: column; gap: 1px; padding: 4px 0; border-top: 1px solid rgba(127,127,127,.18); }
+  .dexab:first-child { border-top: 0; padding-top: 0; }
+  .dexab small { font-size: 10px; font-weight: 800; color: #fff; background: #8a5ad8; border-radius: 4px; padding: 1px 5px; vertical-align: 1px; }
+  .dexab span { font-size: 12.5px; color: var(--muted); }
+  .dexevo-n { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 2px; border-radius: 8px; border: 2px solid transparent; }
+  .dexevo-n.cur { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .dexevo-k { margin-left: 15px; padding-left: 12px; border-left: 2px solid var(--line); }
+  .dexevo-e { padding-top: 4px; }
+  .dexevo-e .how { font-size: 12px; color: var(--muted); padding: 2px 0 1px; }
+  .dexevo-e .how::before { content: '↳ '; }
+  .dexevo-e .how img { width: 22px; height: 22px; vertical-align: -6px; image-rendering: pixelated; }
+  .dexmoves { display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; }
+  .dexmv { display: grid; grid-template-columns: 46px minmax(0, 1fr) 62px 56px 30px 38px; gap: 6px; align-items: center; font-size: 12.5px;
+    border-left: 4px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 3px 6px; }
+  .dexmv .lv { color: var(--muted); font-weight: 700; font-size: 11.5px; white-space: nowrap; overflow: hidden; }
+  .dexmv .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dexmv .tp { text-align: center; }
+  .dexmv .c { color: var(--muted); font-size: 11.5px; text-align: right; }
+  details.dexdet { margin-top: 8px; padding-bottom: 4px; }
+  details.dexdet .dexmoves { padding: 0 0 4px; }
+  .dexwhere { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+  .dexloc { padding: 7px 10px; }
+  .dexloc .t { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .dexloc .t b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dexloc .t small { color: var(--muted); font-size: 11px; }
+  .dexhit { display: flex; gap: 6px; align-items: center; font-size: 12.5px; padding: 1px 0; }
+  .dexhit span:nth-child(2) { flex: 1; }
+  .dexhit .lvl { color: var(--muted); }
+  .dexhit b { color: var(--accent2); min-width: 34px; text-align: right; }
+
+  /* Nuzlocke */
+  .nuzhere { margin-bottom: 8px; }
+  .nuzhere .h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .nuzhere .h b { flex: 1; font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nuzhere .tag { font-size: 10px; font-weight: 900; letter-spacing: .06em; color: #fff; background: var(--ink, #34446c); border-radius: 4px; padding: 2px 6px; }
+  .nuzhere.free { border-color: var(--good) !important; }
+  .nuzhere.used { border-color: var(--bad) !important; }
+  .nuzhere .btn { margin-top: 6px; }
+  .nuzmon { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .nuzmon .n { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nuzmon .n small { color: var(--muted); font-weight: 400; }
+  .nuzrules { margin: 0 0 4px; }
+  .nuzteam .hp { max-width: 140px; }
+  .mon.nuzdead .icon { filter: grayscale(1) brightness(.85); opacity: .7; }
+  .mon.nuzdead .nm { color: var(--muted); }
+  b.dead { color: var(--bad); font-weight: 800; }
+  .nuzareas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+  .nuzarea { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 6px; padding: 6px 8px 6px 10px; }
+  .nuzarea > b { grid-column: 1 / -1; font-size: 13px; }
+  .nuzarea .btn { grid-column: 2; grid-row: 2; }
+  .nuzfoot { display: flex; gap: 6px; justify-content: flex-end; margin-top: 12px; }
+  .nuzfoot .btn.armed, .nuzarea .btn.armed, .nuzhere .btn.armed, .hbtns .btn.armed { background: var(--warn); border-color: var(--warn); color: #2a2000; }
+  .nuzintro { max-width: 560px; margin: 10px auto; }
+
+  /* Shiny hunt */
+  .hunt .hhead { display: flex; align-items: center; gap: 10px; }
+  .hunt .hhead .ibg { width: 72px; height: 72px; }
+  .hunt .hname { font-size: 20px; font-weight: 800; font-family: var(--pix); }
+  .hunt .sub { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+  .hcount { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0 6px; }
+  .hcount > div { text-align: center; min-width: 140px; }
+  .hcount b { display: block; font-size: 44px; line-height: 1; font-family: var(--pix); color: var(--accent2); }
+  .hcount small { color: var(--muted); font-size: 12px; }
+  .hcount .btn { font-size: 20px; width: 48px; height: 44px; padding: 0; }
+  .hbar { position: relative; height: 12px; border-radius: 6px; background: rgba(127,127,127,.25); margin: 8px 4px 4px; }
+  .hbar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffd23f, #ff8a3d); }
+  .hbar span { position: absolute; top: -3px; width: 3px; height: 18px; margin-left: -1px; background: var(--muted); border-radius: 2px; }
+  .hbar span.on { background: var(--good); }
+  .hcum { text-align: center; font-size: 12.5px; color: var(--muted); }
+  .hmarks { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin: 6px 0; }
+  .htime { display: flex; gap: 14px; justify-content: center; font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+  .htime b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .hbtns { justify-content: center; }
+  .hphases { margin-top: 8px; font-size: 12.5px; display: grid; gap: 2px; }
+  .hfound { text-align: center; font-weight: 800; font-size: 17px; color: var(--good); margin-top: 8px; }
+  .card.hunt.found { box-shadow: 0 0 0 3px #ffd23f, 0 0 18px rgba(255,210,63,.6); }
+
+  body.classic .dexevo-k { border-left-color: #c9ced8; }
+  body.classic .dexmv { background: #eef0f4; border-top: 1px solid #dcdfe6; border-right: 1px solid #dcdfe6; border-bottom: 1px solid #dcdfe6; }
+  body.classic .dexab { border-top-color: #dcdccf; }
+  body.classic .dexhit b, body.classic .hcount b { color: #d8581c; }
+  body.classic .nuzhere .tag { background: #2c3440; }
+  body.classic .dextitle { color: #303038; text-shadow: 1px 1px 0 #d0d0c6; }
+  body.classic .hbar { background: #d3d7df; box-shadow: inset 0 0 0 1px #aeb4c0; }
+  body.classic .dexevo-n.cur { border-color: #f06428; background: #ffe7d6; }
+  body.classic.pix .dextitle { font-size: 21px; font-weight: 400; }
+  body.classic.pix :is(.dexmv, .dexhit, .dexab span, .dexevo-e .how, .hphases, .htime, .hcum) { font-size: 15px; }
+  body.classic.pix .dexmv .n, body.classic.pix .nuzmon .n { font-weight: 400; font-size: 16px; }
+  body.classic.pix .dexmv .lv, body.classic.pix .dexmv .c, body.classic.pix .no { font-size: 14px; font-weight: 400; }
+  body.classic.pix .dexrow .meta .tp, body.classic.pix .dexmv .tp { font-family: system-ui, sans-serif; }
+  body.classic.pix .dextext { font-size: 16px; }
+  body.classic.pix .hcount b { font-size: 52px; font-weight: 400; }
+  body.classic.pix .nuzhere .h b, body.classic.pix .dexloc .t b, body.classic.pix .dexab b, body.classic.pix .nuzarea > b { font-weight: 400; font-size: 18px; }
+  .dexevo-n b { display: flex; align-items: center; gap: 4px; }
+  body.classic :is(#dexbody > .sub2, #v-nuz > .sub2, #v-hunt > .sub2) { color: #fff; text-shadow: 1px 1px 0 #1f5a55, 2px 2px 0 rgba(0,0,0,.15); }
+  body.classic.pix .hunt .hname { font-size: 26px; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -709,6 +829,9 @@
     <section class="view" id="v-badges"></section>
     <section class="view" id="v-guide"></section>
     <section class="view" id="v-cheats"></section>
+    <section class="view" id="v-dex"></section>
+    <section class="view" id="v-nuz"></section>
+    <section class="view" id="v-hunt"></section>
     <section class="view settings" id="v-set"></section>
   </main>
   <nav>
@@ -717,6 +840,7 @@
     <button data-v="route" class="active"><svg viewBox="0 0 24 24"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg><span>Route</span></button>
     <button data-v="map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Map</span></button>
     <button data-v="team"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM3 12h6M15 12h6M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5z"/></svg><span>Team</span></button>
+    <button data-v="dex"><svg viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5z"/></svg><span>Dex</span></button>
     <button data-v="bag"><svg viewBox="0 0 24 24"><path d="M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v10H5zM9 6V4h6v2M5 14h14M10 14v2h4v-2"/></svg><span>Bag</span></button>
     <button data-v="badges"><svg viewBox="0 0 24 24"><path d="M7 3l3 6M17 3l-3 6M12 9a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM12 12.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><span>Badges</span></button>
     <button data-v="guide"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M19 19v2H6M8 7h7M8 11h5"/></svg><span>Guide</span></button>
@@ -762,7 +886,7 @@ const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
  * Every in-game plugin writes game_id + features into state.json / static.json.
  * The app shows only the tabs that game supports. The original Fire Ash plugin
  * predates this and writes neither, so no game_id means Fire Ash with everything. */
-const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen'];
+const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen', 'dex', 'nuzlocke', 'hunt'];
 const GAMES = {
   fireash: { name: 'Pokémon Fire Ash' },
   infinitefusion: { name: 'Pokémon Infinite Fusion' },
@@ -776,7 +900,7 @@ function features() {
   return new Set(gameId() === 'fireash' ? ALL_FEATURES : ['route', 'map', 'team', 'bag', 'battle', 'pc']);
 }
 const has = f => features().has(f);
-const NAV_FEATURE = { route: 'route', map: 'map', team: 'team', bag: 'bag', badges: 'badges', guide: 'guide', cheats: 'cheats' };
+const NAV_FEATURE = { route: 'route', map: 'map', team: 'team', bag: 'bag', badges: 'badges', guide: 'guide', cheats: 'cheats', dex: 'dex' };
 let lastFeatureKey = '';
 function applyProfile() {
   const key = gameId() + '|' + [...features()].sort().join(',');
@@ -928,7 +1052,7 @@ function monCard(row, opts = {}) {
   const name = hidden ? '???' : esc(sp.name) + (sp.fname ? ' <span style="color:var(--muted);font-weight:400">(' + esc(sp.fname) + ')</span>' : '');
   const lv = row.min === row.max ? 'Lv ' + row.min : 'Lv ' + row.min + '–' + row.max;
   const tc = hidden ? '#6b6680' : (TYPE_COLORS[(sp.types || [])[0]] || '#6b6680');
-  return `<div class="mon${opts.dim ? ' dim' : ''}">
+  return `<div class="mon${opts.dim ? ' dim' : ''}" data-dex="${esc(sp.id || row.sp)}">
     <div class="ibg" style="--tc:${tc}"><div class="icon${hidden ? ' sil' : ''}" style="background-image:url('${img(sp.icon)}')"></div></div>
     <div class="info"><div class="nm">${dexMark(st)}${name}</div><div class="meta">${lv}</div>
       <div class="cbar"><i style="width:${Math.max(4, Math.min(100, row.chance))}%"></i></div></div>
@@ -1103,7 +1227,7 @@ function renderTeam() {
 }
 function monDetail(p, i) {
   const stats = (p.stats || []).map((v, k) => `<span>${STAT_NAMES[k]}</span><div class="bar"><i style="width:${Math.min(100, v / 2.5)}%"></i></div><b>${v}</b>`).join('');
-  return `<div class="detail"><div class="head"><b>${esc(p.name)}</b>${(p.types || []).map(typeBadge).join('')}
+  return `<div class="detail"><div class="head"><b${p.sid ? ` data-dex="${esc(p.sid + (p.form ? '_' + p.form : ''))}"` : ''}>${esc(p.name)}</b>${(p.types || []).map(typeBadge).join('')}
     ${p.ability ? '<span class="chip">' + esc(p.ability) + '</span>' : ''}${p.nature ? '<span class="chip">' + esc(p.nature) + '</span>' : ''}
     ${p.exp != null ? '<span class="chip">EXP ' + p.exp + '% → Lv ' + (p.level + 1) + '</span>' : ''}
     <span style="flex:1"></span>${p.sid && has('editor') ? `<button class="btn primary small" data-edit="${i}">✎ Edit</button>` : ''}</div>
@@ -1182,7 +1306,7 @@ function evoBlock(p) {
     const bar = lvl ? `<div class="lvbar"><i style="width:${Math.max(4, Math.round(p.level / e.param * 100))}%"></i></div>` : '';
     const canUse = e.when === 'item' && e.have && e.ready && !p.everstone && p.pid != null && e.item_id;
     const btn = canUse ? `<button class="btn primary small evbtn" data-evo-use="${p.pid}|${esc(e.item_id)}">${itemImg(e)}Use ${esc(e.param)}</button>` : '';
-    return `<div class="ev ${p.everstone ? '' : cls}"><div class="icon${e.owned || spoilers ? '' : ' sil'}" style="background-image:url('${img(e.icon)}')"></div>
+    return `<div class="ev ${p.everstone ? '' : cls}"><div data-dex="${esc(e.to)}" class="icon${e.owned || spoilers ? '' : ' sil'}" style="background-image:url('${img(e.icon)}')"></div>
       <div class="t"><b>→ ${esc(e.to)}</b><div class="req">${req}</div>${txt ? `<div class="st2">${txt}</div>` : ''}${bar}${btn}</div></div>`;
   }).join('') + '</div>';
 }
@@ -1222,7 +1346,7 @@ function pcMonCard(p) {
     <span class="ie">${iv.length ? `IV ${iv[k] === 31 ? '<b class="max">31</b>' : iv[k]}` : ''}${ev.length ? ` · EV ${ev[k]}` : ''}</span>`).join('');
   const ivTot = iv.reduce((a, b) => a + b, 0), evTot = ev.reduce((a, b) => a + b, 0);
   return `<div class="detail">
-    <div class="pchead"><div class="big" style="--tc:${tc}"><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div>
+    <div class="pchead"><div class="big" style="--tc:${tc}"${p.sid ? ` data-dex="${esc(p.sid + (p.form ? '_' + p.form : ''))}"` : ''}><div class="icon s64" style="background-image:url('${img(p.icon)}')"></div></div>
       <div style="min-width:0"><div class="nm">${p.shiny ? '<b class="shiny">★</b>' : ''}${esc(p.name)}<span>Lv ${p.level}</span>${p.name !== p.species ? `<span>(${esc(p.species)})</span>` : ''}</div>
       <div class="sub">${(p.types || []).map(typeBadge).join('')}${p.nature ? '<span class="chip">' + esc(p.nature) + '</span>' : ''}${p.ability ? '<span class="chip">' + esc(p.ability) + '</span>' : ''}</div>
       <div class="sub">${p.item ? '<span class="chip">⧫ ' + esc(p.item) + '</span>' : ''}${p.exp != null ? '<span class="chip">EXP ' + p.exp + '% → Lv ' + (p.level + 1) + '</span>' : ''}${p.happiness != null ? '<span class="chip">♥ ' + p.happiness + '</span>' : ''}</div></div></div>
@@ -1295,7 +1419,7 @@ function renderBattle() {
     const fr = f.totalhp ? f.hp / f.totalhp : 0, col = fr > .5 ? 'var(--good)' : fr > .2 ? 'var(--warn)' : 'var(--bad)';
     const c = f.chart || { weak: {}, resist: {}, immune: [] };
     const weak = Object.entries(c.weak).sort((a, b) => b[1] - a[1]).map(([t, m]) => typeBadge(t) + (m >= 4 ? '<b style="color:var(--good)">4×</b>' : '')).join(' ');
-    html += `<div class="foe"><div class="row1"><div class="icon s64" style="background-image:url('${img(f.icon)}')"></div>
+    html += `<div class="foe"><div class="row1" data-dex="${esc(f.sp || f.name)}"><div class="icon s64" style="background-image:url('${img(f.icon)}')"></div>
       <div style="flex:1"><div style="font-weight:700">${f.owned ? '<i class="ball"></i> ' : ''}${esc(f.name)} <span style="color:var(--muted);font-weight:500">Lv ${f.level}</span> ${f.types.map(typeBadge).join(' ')}</div>
       <div class="hp"><i style="width:${Math.round(fr * 100)}%;background:${col}"></i></div>
       <div class="row">${Math.round(fr * 100)}% HP ${STATUS[f.status] ? `<span class="st" style="background:${STATUS[f.status][1]}">${STATUS[f.status][0]}</span>` : ''}</div></div></div>
@@ -1364,7 +1488,7 @@ function speciesByName(name) {
 function miniMon(name, extra = '') {
   const sp = speciesByName(name);
   const st = sp ? dexState(sp.base) : 'unseen';
-  return `<div class="m">${sp ? `<div class="icon s32" style="background-image:url('${img(sp.icon)}')"></div>` : ''}${dexMark(st)}<span>${esc(name)}</span>${extra}</div>`;
+  return `<div class="m"${sp ? ` data-dex="${esc(sp.id)}"` : ''}>${sp ? `<div class="icon s32" style="background-image:url('${img(sp.icon)}')"></div>` : ''}${dexMark(st)}<span>${esc(name)}</span>${extra}</div>`;
 }
 const LV_RE = /^(.+?)\s+LV\.?\s*(\d+)(?:\s*[x×]\s*(\d+))?\s*(.*)$/i;
 const PRICE_RE = /^(.+?)\s+-\s+₽?\$?([\d,.]+)\s*$/;
@@ -1450,7 +1574,7 @@ function enrich(raw) {
     last = m.index + m[0].length;
     if (m[1]) { out += `<b class="tm">${esc(m[1] + (m[2] || ''))}</b>`; continue; }
     const name = m[3], sp = SPECIES_BY_NAME[norm(name)];
-    if (sp && sp.name === name) { out += `<span class="gm">${dexMark(dexState(sp.base))}${esc(name)}</span>`; continue; }
+    if (sp && sp.name === name) { out += `<span class="gm" data-dex="${esc(sp.id)}">${dexMark(dexState(sp.base))}${esc(name)}</span>`; continue; }
     const it = ITEMS_BY_NAME[norm(name)];
     if (it) { out += `<span class="gi">${it.icon ? `<img src="${img(it.icon)}" onerror="this.remove()">` : ''}${esc(name)}</span>`; continue; }
     out += esc(m[0]);
@@ -1697,7 +1821,7 @@ function todoRow(mapId, e, newKeys, times = 1) {
   const sub = e.k === 'trainer' ? (e.team && e.team.length ? 'Trainer · up to Lv ' + Math.max(...e.team.map(t => t[1])) : 'Trainer') : KIND_SUB[e.k] || '';
   const team = e.team ? `<div class="team">${e.team.map(([n, lv]) => miniMon(n, `<small>${lv}</small>`)).join('')}</div>` : '';
   const here = STATE && STATE.map.id === mapId;
-  return `<div class="rg-todo"><div class="ic">${ic}</div><div class="tx"><span class="l">${esc(e.l)}${times > 1 ? ' ×' + times : ''}</span>${newKeys.has(mapId + ':' + e.e) ? '<span class="tag new">NEW</span>' : ''}
+  return `<div class="rg-todo"><div class="ic"${e.sp ? ` data-dex="${esc(e.sp)}"` : ''}>${ic}</div><div class="tx"><span class="l">${esc(e.l)}${times > 1 ? ' ×' + times : ''}</span>${newKeys.has(mapId + ':' + e.e) ? '<span class="tag new">NEW</span>' : ''}
     <div class="s">${esc(sub)} · ${e.x},${e.y}</div>${team}</div>${here ? `<span class="dir">${arrowTo(e)}</span>` : ''}</div>`;
 }
 const KIND_ORDER_JS = { trainer: 0, static: 1, gift: 2, giftitem: 3, item: 4, hidden: 5, tutor: 6 };
@@ -2074,6 +2198,7 @@ function renderSettings() {
     <label style="display:block"><b>Look</b><div style="margin-top:6px;display:flex;gap:6px">
       <button class="btn${theme === 'classic' ? ' primary' : ''}" data-theme="classic">Classic</button>
       <button class="btn${theme === 'dex' ? ' primary' : ''}" data-theme="dex">Pokédex (dark)</button></div></label>
+    ${trackSettingsHtml()}
     <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>
     <label style="display:block"><b>Game</b><div class="path">${esc(gameId() ? gameName() : 'not detected yet')}</div></label>
     <label style="display:block"><b>Game folder</b> <span style="color:var(--muted)">(${pinned ? 'fixed' : 'automatic: follows the game you start'})</span><div class="path">${esc(dir)}</div>
@@ -2086,10 +2211,478 @@ function renderSettings() {
       state.json: ${STATE ? 'live' : 'not found yet'}</div></label>`;
   el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
+  bindTrackSettings(el);
   const reset = () => { STATIC = STATE = EDITOR = PC = null; lastT = lastStaticGen = lastEditorGen = lastPcT = 0; lastFeatureKey = ''; render(); };
   el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { Native.setGameDir(b.dataset.dir); reset(); });
   const auto = el.querySelector('#dirauto'); if (auto) auto.onclick = () => { Native.setGameDirAuto(); reset(); };
 }
+
+/* ===================== Tracking: Pokédex · Nuzlocke · Shiny hunt =====================
+ * DualScreen/dex.json (DualScreenTrack.rb, once per game version): base stats,
+ * abilities, evolutions, learnsets (move indexes into dex.moves), TM names.
+ * Names, types and icons come from editor.json, "where to catch" from static.json.
+ * DualScreen/hunt.json: wild encounters per species, loads (soft resets), shiny log, odds.
+ * DualScreen/nuzlocke.json: the loaded save's run (areas, obtained Pokémon, deaths).
+ * Hunts and the Nuzlocke rule options are kept in localStorage. */
+let DEX = null, HUNT = null, NUZ = null, dexTry = 0, dexFor = '', lastHuntT = 0, lastNuzT = 0;
+let dexSel = null, dexStack = [], dexQuery = '', trackPrev = 'dex';
+let dexFilter = localStorage.getItem('dexFilter') || 'all', dexType = localStorage.getItem('dexType') || '';
+const trackOn = f => !gameId() || has(f);
+const pad3 = n => String(n).padStart(3, '0');
+
+async function pollTrack() {
+  if (trackOn('dex') && (!DEX || dexFor !== String(lastStaticGen)) && Date.now() - dexTry > 5000) {
+    dexTry = Date.now();
+    try { DEX = await getJSON('DualScreen/dex.json'); dexFor = String(lastStaticGen); if (view === 'dex') renderDex(); } catch (e) { }
+  }
+  if (trackOn('hunt')) try {
+    const h = await getJSON('DualScreen/hunt.json');
+    if (h.t !== lastHuntT) { lastHuntT = h.t; HUNT = h; huntShinies(); if (view === 'hunt') renderHunt(); }
+  } catch (e) { }
+  if (trackOn('nuzlocke')) try {
+    const n = await getJSON('DualScreen/nuzlocke.json');
+    if (n.t !== lastNuzT) { lastNuzT = n.t; NUZ = n; if (view === 'nuz') renderNuz(); if (view === 'set') renderSettings(); }
+  } catch (e) { }
+  setTimeout(pollTrack, document.hidden ? 5000 : 1500);
+}
+setTimeout(pollTrack, 300);
+
+function renderTrack() {
+  if (view === 'dex') renderDex();
+  if (view === 'nuz') renderNuz();
+  if (view === 'hunt') renderHunt();
+}
+
+/* ---------------- Pokédex ---------------- */
+function dexResolve(x) {
+  if (!x) return null;
+  if (SPECIES_BY_ID[x] || DEX?.species?.[x]) return x;
+  return speciesByName(String(x))?.id || null;
+}
+// Open a Pokédex entry from anywhere (BACK returns to where you came from)
+function openDex(x) {
+  const id = dexResolve(x);
+  if (!id) { toast('Pokédex data not loaded yet', false); return; }
+  const el = document.getElementById('v-dex');
+  if (view === 'dex' && dexSel === id) return;
+  dexStack.push({ view, sel: view === 'dex' ? dexSel : null, scroll: view === 'dex' ? el.scrollTop : 0 });
+  if (dexStack.length > 40) dexStack.shift();
+  dexSel = id;
+  if (view !== 'dex') setView('dex'); else renderDex();
+  el.scrollTop = 0;
+}
+function dexBack() {
+  const b = dexStack.pop(), el = document.getElementById('v-dex');
+  if (b && b.view !== 'dex') { dexSel = null; dexStack = []; setView(b.view); return; }
+  dexSel = b ? b.sel : null; renderDex(); el.scrollTop = b ? b.scroll : 0;
+}
+// Pokémon icons/names anywhere in the app carry data-dex="<species id or name>"
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-dex]');
+  if (!t || !t.dataset.dex || !trackOn('dex') || t.closest('#picker, #editor')) return;
+  ev.stopPropagation();
+  openDex(t.dataset.dex);
+});
+// tapping the Dex tab while in the Dex goes back to the list
+document.querySelector('nav button[data-v="dex"]')?.addEventListener('click', () => { if (view === 'dex') { dexSel = null; dexStack = []; } });
+
+let _dexList = null, _dexListFor = null;
+function dexList() {
+  if (_dexListFor !== EDITOR) { _dexListFor = EDITOR; _dexList = (EDITOR?.species || []).filter(s => s.form === 0 && s.num > 0).sort((a, b) => a.num - b.num); }
+  return _dexList;
+}
+const dexHidden = st => st === 'unseen' && !spoilers;
+function dexRow(s) {
+  const st = dexState(s.base), hidden = dexHidden(st);
+  const tc = hidden ? '#8a8fa0' : (TYPE_COLORS[s.types[0]] || '#6b6680');
+  return `<div class="mon dexrow${st === 'unseen' ? ' un' : ''}" data-dex="${esc(s.id)}"><div class="ibg" style="--tc:${tc}"><div class="icon${hidden ? ' sil' : ''}" style="background-image:url('${img(s.icon)}')"></div></div>
+    <div class="info"><div class="nm">${dexMark(st)}${hidden ? '???' : esc(s.name)}</div><div class="meta"><span class="no">No.${pad3(s.num)}</span>${hidden ? '' : s.types.map(typeBadge).join('')}</div></div></div>`;
+}
+function dexListHtml() {
+  if (!EDITOR) return STATE ? '<div class="empty">Loading the Pokédex… (walk around on the overworld for a moment)</div>' : waiting();
+  const all = dexList();
+  const n = { all: all.length, owned: 0, seen: 0, unseen: 0 };
+  for (const s of all) { const st = dexState(s.base); if (st === 'owned') n.owned++; else if (st === 'seen') n.seen++; else n.unseen++; }
+  const q = norm(dexQuery), qnum = /^#?\d+$/.test(dexQuery.trim()) ? Number(dexQuery.trim().replace('#', '')) : null;
+  const rows = all.filter(s => {
+    const st = dexState(s.base), known = !dexHidden(st);
+    if (dexFilter !== 'all' && st !== dexFilter) return false;
+    if (dexType && (!known || !s.types.includes(dexType))) return false;
+    if (qnum !== null) return s.num === qnum || String(s.num).startsWith(String(qnum));
+    if (q && (!known || !norm(s.name).includes(q))) return false;
+    return true;
+  });
+  const pill = (k, l) => `<button data-dexf="${k}" class="${dexFilter === k ? 'on' : ''}">${l} <span style="opacity:.7">${n[k]}</span></button>`;
+  return `<div class="pills">${pill('all', 'All')}${pill('owned', 'Caught')}${pill('seen', 'Seen only')}${pill('unseen', 'Not seen')}</div>
+    <div class="summary"><span class="chip on">● ${n.owned} caught</span><span class="chip">${n.owned + n.seen} seen</span><span class="chip">${n.all} in the Pokédex</span>
+      ${dexType ? `<span class="chip">${esc(dexType)} type</span>` : ''}${rows.length !== n.all ? `<span class="chip">${rows.length} shown</span>` : ''}</div>
+    ${rows.length ? `<div class="grid dexgrid">${rows.map(dexRow).join('')}</div>` : `<div class="empty">No Pokémon match this filter.${(dexType || q) && !spoilers ? '<br>Names and types of Pokémon you haven\'t seen stay hidden (see Settings).' : ''}</div>`}`;
+}
+
+function dexEvoParam(to, method, param, kind) {
+  const e = { to, method, param };
+  if (kind === 'Item') { const it = ITEMS_BY_ID[param]; e.param = it?.name || param; e.item_icon = it?.icon; }
+  else if (kind === 'Move') e.param = MOVES_BY_ID[param]?.name || param;
+  else if (kind === 'Species') e.param = SPECIES_BY_ID[param]?.name || param;
+  else if (kind === 'Map') e.param = STATIC?.maps?.[param]?.name || STATIC?.encounters?.[param]?.name || 'map ' + param;
+  else if (kind === 'Type') e.param = String(param).charAt(0) + String(param).slice(1).toLowerCase();
+  return e;
+}
+// [[to, html requirement]] with the same target+method merged ("Level up at A / B")
+function dexEvos(id) {
+  const out = new Map();
+  for (const [to, m, p, k] of DEX?.species?.[id]?.e || []) {
+    const key = to + '|' + m, e = dexEvoParam(to, m, p, k);
+    if (out.has(key)) { const x = out.get(key); if (!x.params.includes(e.param)) x.params.push(e.param); }
+    else out.set(key, { ...e, params: [e.param] });
+  }
+  return [...out.values()].map(e => [e.to, evoReq({ ...e, param: e.params.join(' / ') })[0]]);
+}
+function dexFamily(id) {
+  let root = id, guard = 0;
+  while (DEX?.species?.[root]?.p && guard++ < 6) root = DEX.species[root].p;
+  const node = (sid, depth) => {
+    const s = SPECIES_BY_ID[sid] || speciesInfo(sid), st = dexState(s.base || sid), hidden = dexHidden(st);
+    const kids = depth < 5 ? dexEvos(sid) : [];
+    return `<div class="dexevo-n${sid === id ? ' cur' : ''}" data-dex="${esc(sid)}"><div class="icon s32${hidden ? ' sil' : ''}" style="background-image:url('${img(s.icon)}')"></div>
+        <b>${dexMark(st)}${hidden ? '???' : esc(s.name)}</b></div>`
+      + (kids.length ? `<div class="dexevo-k">${kids.map(([to, req]) => `<div class="dexevo-e"><div class="how">${req}</div>${node(to, depth + 1)}</div>`).join('')}</div>` : '');
+  };
+  if (!dexEvos(root).length) return '<div class="sub2 dexnote">Does not evolve.</div>';
+  return `<div class="dexevo">${node(root, 0)}</div>`;
+}
+function dexWhere(id) {
+  const out = [], cur = STATE?.map?.pos?.region;
+  for (const [mid, e] of Object.entries(STATIC?.encounters || {})) {
+    const hits = [];
+    for (const [t, rows] of Object.entries(e.types || {})) for (const r of rows) if (r.sp === id) hits.push({ t, ...r });
+    if (hits.length) out.push({ mid, name: e.name, region: STATIC.maps?.[mid]?.pos?.[0], hits: hits.sort((a, b) => typeSort(a.t, b.t)) });
+  }
+  out.sort((a, b) => ((a.region !== cur) - (b.region !== cur)) || ((a.region ?? 99) - (b.region ?? 99)) || a.name.localeCompare(b.name));
+  return out;
+}
+function dexMoveRow(lv, m) {
+  if (!m) return '';
+  return `<div class="dexmv" style="border-left-color:${TYPE_COLORS[m.type] || '#666'}"><span class="lv">${esc(lv)}</span><span class="n">${esc(m.name)}</span>${typeBadge(m.type)}
+    <span class="c">${esc(m.cat)}</span><span class="c">${m.power > 1 ? m.power : '–'}</span><span class="c">${m.acc ? m.acc + '%' : '–'}</span></div>`;
+}
+function dexEntryHtml(id) {
+  const s = SPECIES_BY_ID[id] || speciesInfo(id), d = DEX?.species?.[id];
+  const st = dexState(s.base || id), hidden = dexHidden(st);
+  const tc = hidden ? '#8a8fa0' : (TYPE_COLORS[(s.types || [])[0]] || '#6b6680');
+  const stLabel = st === 'owned' ? '<span class="chip good">● Caught</span>' : st === 'seen' ? '<span class="chip">Seen</span>' : '<span class="chip">Not seen yet</span>';
+  let html = `<div class="detail dexhead"><div class="pchead"><div class="big" style="--tc:${tc}"><div class="icon s64${hidden ? ' sil' : ''}" style="background-image:url('${img(s.icon)}')"></div></div>
+    <div style="min-width:0;flex:1"><div class="nm"><span class="no">No.${pad3(s.num || 0)}</span> ${hidden ? '???' : esc(s.name)}${!hidden && s.fname ? `<span>${esc(s.fname)}</span>` : ''}</div>
+      <div class="sub">${hidden ? '' : (s.types || []).map(typeBadge).join('')}${stLabel}${!hidden && d?.c ? `<span class="chip">${esc(d.c)} Pokémon</span>` : ''}</div>
+      ${!hidden && d ? `<div class="sub dexsize">${d.ht ? (d.ht / 10).toFixed(1) + ' m' : ''}${d.wt ? ' · ' + (d.wt / 10).toFixed(1) + ' kg' : ''}${d.cr ? ' · catch rate ' + d.cr : ''}</div>` : ''}</div></div>
+    ${!hidden && d?.d ? `<div class="dextext">${esc(d.d)}</div>` : ''}`;
+  const forms = (EDITOR?.species || []).filter(x => x.base === (s.base || id) && x.id !== id && (x.form > 0 || id !== x.base));
+  if (forms.length && !hidden) html += `<div class="dexforms">${forms.map(f => `<button class="btn small" data-dex="${esc(f.id)}">${esc(f.fname || f.name)}</button>`).join('')}</div>`;
+  html += '</div>';
+  if (hidden) html += `<div class="sub2 dexnote">You haven't seen this Pokémon yet. Its details unlock once you see it (or turn on “Also show Pokémon you haven't seen yet” in Settings).</div>`;
+  else if (!d) html += `<div class="sub2 dexnote">${DEX ? 'No details for this Pokémon.' : 'Stats, abilities and moves appear once the game has written dex.json (walk around on the overworld for a moment).'}</div>`;
+  else {
+    const total = d.s.reduce((a, b) => a + b, 0);
+    html += `<h3>Base stats</h3><div class="detail"><div class="stats">${d.s.map((v, k) => `<span>${STAT_NAMES[k]}</span><div class="bar"><i style="width:${Math.min(100, v / 1.8)}%"></i></div><b>${v}</b>`).join('')}</div>
+      <div class="sub2 dextot">Total ${total}</div></div>`;
+    const ab = (a, hid) => { const x = DEX.abilities?.[a] || [a, '']; return `<div class="dexab"><b>${esc(x[0])}${hid ? ' <small>hidden</small>' : ''}</b><span>${esc(x[1])}</span></div>`; };
+    html += `<h3>Abilities</h3><div class="detail">${d.a.map(a => ab(a, false)).join('')}${d.h.filter(a => !d.a.includes(a)).map(a => ab(a, true)).join('')}</div>`;
+    html += `<h3>Evolution</h3><div class="detail">${dexFamily(id)}</div>`;
+    const mv = i => MOVES_BY_ID[DEX.moves[i]];
+    html += `<h3>Level-up moves</h3><div class="detail dexmoves">${d.l.map(([lv, i]) => dexMoveRow(lv ? 'Lv ' + lv : 'Evo', mv(i))).join('') || '<div class="sub2">None</div>'}</div>`;
+    const tms = d.t.map(i => [DEX.tms?.[i] || '', mv(i)]).filter(x => x[1]).sort((a, b) => (!a[0]) - (!b[0]) || a[0].localeCompare(b[0], undefined, { numeric: true }) || a[1].name.localeCompare(b[1].name));
+    if (tms.length) html += `<details class="ggen dexdet"><summary>TM & tutor moves<span class="cnt">${tms.length}</span></summary><div class="dexmoves">${tms.map(([tm, m]) => dexMoveRow(tm || 'Tutor', m)).join('')}</div></details>`;
+    const egg = d.g.map(mv).filter(Boolean);
+    if (egg.length) html += `<details class="ggen dexdet"><summary>Egg moves<span class="cnt">${egg.length}</span></summary><div class="dexmoves">${egg.map(m => dexMoveRow('Egg', m)).join('')}</div></details>`;
+  }
+  const where = dexWhere(id);
+  html += `<h3>Where to catch</h3>` + (where.length ? `<div class="dexwhere">${where.map(w => `<div class="card dexloc"><div class="t"><b>${esc(w.name)}</b>${w.region != null && STATIC.regions?.[w.region] ? `<small>${esc(STATIC.regions[w.region].name)}</small>` : ''}
+      ${STATIC.maps?.[w.mid]?.pos ? `<button class="btn small" data-maploc="${esc(w.mid)}">Map ›</button>` : ''}</div>
+      ${w.hits.map(h => `<div class="dexhit"><span class="mi">${METHOD_ICON[splitType(h.t)[0]] || '•'}</span><span>${esc(typeLabel(h.t))}</span><span class="lvl">Lv ${h.min === h.max ? h.min : h.min + '–' + h.max}</span><b>${h.chance}%</b></div>`).join('')}</div>`).join('')}</div>`
+    : `<div class="sub2 dexnote">${STATIC ? 'Not found in the wild — a gift, trade, evolution or special event.' : 'Waiting for the game…'}</div>`);
+  return html;
+}
+function renderDex() {
+  const el = document.getElementById('v-dex');
+  if (!el.querySelector('.dexbar')) {
+    el.innerHTML = `<div class="guidebar dexbar"><button class="btn dexe" data-dexback>‹ BACK</button>
+      <input id="dexq" class="dexl" type="search" placeholder="Search name or No.…"><button class="btn dexl" id="dextype">Type ▾</button>
+      <span class="dexe dextitle" id="dextitle"></span><button class="btn dexe" data-dexstep="-1">‹</button><button class="btn dexe" data-dexstep="1">›</button>
+      <button class="btn dexgo" data-go="nuz">Nuzlocke</button><button class="btn dexgo" data-go="hunt">✨ Hunt</button></div><div id="dexbody"></div>`;
+    let tmr; el.querySelector('#dexq').oninput = e => { clearTimeout(tmr); tmr = setTimeout(() => { dexQuery = e.target.value; renderDex(); }, 200); };
+    el.querySelector('#dextype').onclick = () => {
+      const types = [...new Set(dexList().flatMap(s => s.types))].sort();
+      openPicker({ title: 'types', current: dexType, items: [{ id: '', label: 'All types' }, ...types.map(t => ({ id: t, label: t.charAt(0) + t.slice(1).toLowerCase(), right: typeBadge(t) }))],
+        onPick: o => { dexType = o.id; localStorage.setItem('dexType', dexType); renderDex(); } });
+    };
+    el.addEventListener('click', ev => {
+      const t = ev.target.closest('[data-dexf],[data-dexback],[data-dexstep],[data-maploc]');
+      if (!t) return;
+      if (t.dataset.dexf) { dexFilter = t.dataset.dexf; localStorage.setItem('dexFilter', dexFilter); renderDex(); el.scrollTop = 0; }
+      else if (t.hasAttribute('data-dexback')) dexBack();
+      else if (t.dataset.dexstep) {
+        const l = dexList(), cur = SPECIES_BY_ID[dexSel], i = l.findIndex(s => s.num === cur?.num);
+        const nx = l[(i + Number(t.dataset.dexstep) + l.length) % l.length]; if (nx) { dexSel = nx.id; renderDex(); el.scrollTop = 0; }
+      } else if (t.dataset.maploc) {
+        const p = STATIC?.maps?.[t.dataset.maploc]?.pos; if (!p) return;
+        dexSel = null; dexStack = []; setView('map');
+        mapRegion = p[0]; selSquare = [p[1], p[2]]; followPlayer = false; renderMap();
+      }
+    });
+  }
+  el.classList.toggle('entry', !!dexSel);
+  el.querySelectorAll('[data-go="nuz"]').forEach(b => b.style.display = trackOn('nuzlocke') ? '' : 'none');
+  el.querySelectorAll('[data-go="hunt"]').forEach(b => b.style.display = trackOn('hunt') ? '' : 'none');
+  el.querySelector('#dextype').textContent = dexType ? dexType.charAt(0) + dexType.slice(1).toLowerCase() + ' ▾' : 'Type ▾';
+  el.querySelector('#dextype').classList.toggle('primary', !!dexType);
+  if (dexSel) { const s = SPECIES_BY_ID[dexSel]; el.querySelector('#dextitle').textContent = s ? 'No.' + pad3(s.num) : ''; }
+  setHTML(el.querySelector('#dexbody'), dexSel ? dexEntryHtml(dexSel) : dexListHtml());
+}
+// Nuzlocke / hunt buttons (Dex header), and BACK in those views
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-go]');
+  if (!t) return;
+  if (t.dataset.go === 'back') setView(trackPrev && trackPrev !== view ? trackPrev : 'dex');
+  else { if (view !== 'nuz' && view !== 'hunt') trackPrev = view; setView(t.dataset.go); }
+});
+
+/* ---------------- Nuzlocke ---------------- */
+const nuzKey = () => 'nuzOpt:' + (NUZ?.save || '');
+function nuzOpts() { let o = null; try { o = JSON.parse(localStorage.getItem(nuzKey())); } catch (e) { } return { dupes: true, shiny: true, back: {}, ...(o || {}) }; }
+function nuzSaveOpts(o) { localStorage.setItem(nuzKey(), JSON.stringify(o)); }
+let nuzPending = null;   // {on, t}: the toggle was sent, the game hasn't confirmed yet
+function nuzIsOn() { return nuzPending && Date.now() - nuzPending.t < 60000 && !!NUZ?.on !== nuzPending.on ? nuzPending.on : !!NUZ?.on; }
+function nuzSet(on, reset) {
+  nuzPending = { on, t: Date.now() };
+  send(reset ? { op: 'nuzlocke', reset: true } : { op: 'nuzlocke', on }, on ? 'Sent – Nuzlocke starts on the overworld…' : 'Sent…');
+}
+function nuzHereKey() {
+  if (!STATE) return null;
+  const p = STATIC?.maps?.[STATE.map.id]?.pos;
+  return p ? p.slice(0, 3).join(',') : 'm' + STATE.map.id;
+}
+function nuzAreaName(k) {
+  if (NUZ?.areas?.[k]?.name) return NUZ.areas[k].name;
+  if (k === nuzHereKey()) { const p = STATIC?.maps?.[STATE.map.id]?.pos; return (p && pointName(p)) || STATE.map.name; }
+  return k;
+}
+// Applies the rules to the recorded encounters: per area the first one that counts
+function nuzAreas() {
+  const o = nuzOpts(), ev = [];
+  for (const [k, a] of Object.entries(NUZ?.areas || {})) for (const e of a.enc || []) ev.push({ ...e, area: k });
+  ev.sort((a, b) => a.t - b.t);
+  const fams = new Set(), res = {};
+  for (const e of ev) {
+    const r = res[e.area] || (res[e.area] = { key: e.area, name: NUZ.areas[e.area].name, region: NUZ.areas[e.area].region, skipped: [], first: null, extra: [] });
+    if (o.back[e.area] && e.t <= o.back[e.area]) continue;
+    if (r.first) { r.extra.push(e); continue; }
+    if (o.shiny && e.shiny && e.kind === 'wild') { r.skipped.push({ ...e, why: 'shiny' }); if (e.res === 'caught') fams.add(e.fam); continue; }
+    if (o.dupes && e.kind === 'wild' && fams.has(e.fam)) { r.skipped.push({ ...e, why: 'dupe' }); continue; }
+    r.first = e;
+    if (e.res === 'caught' || e.res === 'gift') fams.add(e.fam);
+  }
+  return res;
+}
+const NUZ_RES = { caught: ['Caught', 'good'], gift: ['Gift', 'good'], ran: ['Got away', 'bad'], ko: ['Knocked out', 'bad'], lost: ['Lost the battle', 'bad'], draw: ['Draw', 'bad'] };
+function nuzMon(e, extra = '') {
+  const s = speciesInfo(e.sp), r = NUZ_RES[e.res] || [e.res ? esc(e.res) : 'In battle…', ''];
+  return `<div class="nuzmon" data-dex="${esc(e.sp)}"><div class="icon s32" style="background-image:url('${img(e.icon || s.icon)}')"></div>
+    <span class="n">${e.shiny ? '<b class="shiny">★</b>' : ''}${esc(s.name)} <small>Lv ${e.lv}</small></span><span class="chip ${r[1]}">${r[0]}</span>${extra}</div>`;
+}
+function renderNuz() {
+  const el = document.getElementById('v-nuz');
+  const bar = `<div class="guidebar trackbar"><button class="btn" data-go="back">‹ BACK</button><span class="dextitle">Nuzlocke</span>${trackOn('hunt') ? '<button class="btn" data-go="hunt">✨ Hunt</button>' : ''}</div>`;
+  if (!trackOn('nuzlocke')) { setHTML(el, bar + `<div class="empty">The Nuzlocke tracker needs the Fire Ash plugin.</div>`); return; }
+  if (!STATE) { setHTML(el, bar + waiting()); return; }
+  if (!nuzIsOn()) {
+    setHTML(el, bar + `<div class="card nuzintro"><h4>Nuzlocke mode is off</h4>
+      <div class="sub2" style="margin:0 0 8px">When it is on, the game plugin keeps track for <b>this save</b>: the first wild Pokémon you meet in every area (gifts count as the area's catch), and every Pokémon that faints — fainted means dead, for good. Your save file is never changed.</div>
+      <button class="btn primary" data-nuz="on">Start Nuzlocke</button>${NUZ?.areas ? ' <span class="sub2">(continues the run you paused)</span>' : ''}</div>`);
+    return;
+  }
+  if (!NUZ?.on) { setHTML(el, bar + '<div class="empty">Starting… walk on the overworld for a moment.</div>'); return; }
+  const o = nuzOpts(), areas = nuzAreas(), hk = nuzHereKey(), here = areas[hk];
+  const dead = NUZ.dead || [], deadPid = new Set(dead.map(d => d.pid));
+  const mons = NUZ.mons || {};
+  let html = bar;
+  // HERE
+  const hname = nuzAreaName(hk);
+  if (here?.first) {
+    html += `<div class="card nuzhere used"><div class="h"><span class="tag">HERE</span><b>${esc(hname)}</b><span class="chip bad">USED</span></div>
+      ${nuzMon(here.first)}${here.skipped.length ? `<div class="sub2">Not counted: ${here.skipped.map(e => esc(speciesInfo(e.sp).name) + ' (' + (e.why === 'dupe' ? 'dupe' : 'shiny') + ')').join(', ')}</div>` : ''}
+      <button class="btn small" data-nuzback="${esc(hk)}">Give the area back</button></div>`;
+  } else {
+    html += `<div class="card nuzhere free"><div class="h"><span class="tag">HERE</span><b>${esc(hname)}</b><span class="chip good">FREE</span></div>
+      <div class="sub2" style="margin:0">${STATIC?.encounters?.[STATE.map.id] ? 'Your first encounter here counts.' : 'No wild Pokémon on this map — a gift here would count.'}
+      ${here?.skipped?.length ? ' Not counted so far: ' + here.skipped.map(e => esc(speciesInfo(e.sp).name) + ' (' + (e.why === 'dupe' ? 'dupe' : 'shiny') + ')').join(', ') + '.' : ''}</div></div>`;
+  }
+  // rules
+  html += `<div class="pills nuzrules"><button data-nuzopt="dupes" class="${o.dupes ? 'on' : ''}">Dupes clause</button><button data-nuzopt="shiny" class="${o.shiny ? 'on' : ''}">Shiny clause</button></div>`;
+  // TEAM
+  const party = (STATE.party || []).filter(p => !p.egg);
+  html += `<h3>Team <span class="chip">${party.filter(p => !deadPid.has(p.pid)).length} alive</span></h3><div class="grid nuzteam">${party.map(p => {
+    const isDead = deadPid.has(p.pid) || p.hp === 0, from = mons[String(p.pid)];
+    return `<div class="mon${isDead ? ' nuzdead' : ''}" data-dex="${esc(p.sid || p.species)}"><div class="ibg" style="--tc:${TYPE_COLORS[(p.types || [])[0]] || '#6b6680'}"><div class="icon" style="background-image:url('${img(p.icon)}')"></div></div>
+      <div class="info"><div class="nm">${esc(p.name)}</div><div class="meta">Lv ${p.level}${from ? ' · ' + esc(nuzAreaName(from.area)) : ''}</div>
+      ${isDead ? '<div class="meta"><b class="dead">DEAD — box it</b></div>' : `<div class="hp"><i style="width:${Math.round(p.hp / (p.totalhp || 1) * 100)}%;background-color:${p.hp / (p.totalhp || 1) > .5 ? 'var(--good)' : p.hp / (p.totalhp || 1) > .2 ? 'var(--warn)' : 'var(--bad)'}"></i></div>`}</div></div>`;
+  }).join('')}</div>`;
+  // GRAVEYARD
+  html += `<h3>Graveyard <span class="chip">${dead.length}</span></h3>` + (dead.length ? `<div class="grid nuzgrave">${dead.slice().reverse().map(d => `<div class="mon nuzdead" data-dex="${esc(d.sp)}"><div class="ibg"><div class="icon" style="background-image:url('${img(d.icon)}')"></div></div>
+      <div class="info"><div class="nm">✝ ${esc(d.name)}</div><div class="meta">${esc(speciesInfo(d.sp).name)} · Lv ${d.lv}${d.where ? ' · died at ' + esc(d.where) : ''}</div>
+      ${d.area ? `<div class="meta">from ${esc(nuzAreaName(d.area))}</div>` : ''}</div></div>`).join('')}</div>` : '<div class="sub2">Nobody has fainted yet.</div>');
+  // AREAS
+  const used = Object.values(areas).filter(a => a.first).sort((a, b) => a.first.t - b.first.t);
+  const ok = used.filter(a => a.first.res === 'caught' || a.first.res === 'gift').length;
+  html += `<h3>Areas <span class="chip">${used.length} used · ${ok} caught</span></h3>` + (used.length ? `<div class="nuzareas">${used.map(a => `<div class="card nuzarea"><b>${esc(a.name)}</b>${nuzMon(a.first)}
+      <button class="btn small" data-nuzback="${esc(a.key)}" title="Give the area back">↺</button></div>`).join('')}</div>` : '<div class="sub2">No encounters yet.</div>');
+  html += `<div class="nuzfoot"><button class="btn" data-nuz="off">Pause tracking</button><button class="btn" data-nuz="reset">Restart run</button></div>`;
+  setHTML(el, html);
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-nuz],[data-nuzopt],[data-nuzback]');
+  if (!t) return;
+  ev.stopPropagation();
+  const armed = label => {   // destructive buttons: second tap within 4 s
+    if (t.classList.contains('armed')) { clearTimeout(t._t); return true; }
+    t.classList.add('armed'); t._l = t.textContent; t.textContent = label;
+    t._t = setTimeout(() => { t.classList.remove('armed'); t.textContent = t._l; }, 4000);
+    return false;
+  };
+  if (t.dataset.nuz === 'on') nuzSet(true);
+  else if (t.dataset.nuz === 'off') { if (armed('Tap again to pause')) nuzSet(false); }
+  else if (t.dataset.nuz === 'reset') { if (armed('Tap again: forget this run')) { nuzSet(true, true); nuzSaveOpts({ ...nuzOpts(), back: {} }); } }
+  else if (t.dataset.nuzopt) { const o = nuzOpts(); o[t.dataset.nuzopt] = !o[t.dataset.nuzopt]; nuzSaveOpts(o); }
+  else if (t.dataset.nuzback) {
+    if (!armed('Tap again to give it back')) return;
+    const o = nuzOpts(); o.back[t.dataset.nuzback] = Date.now() / 1000; nuzSaveOpts(o); toast('Area is free again');
+  }
+  document.getElementById('v-nuz')._html = null; renderNuz();
+}, true);
+function trackSettingsHtml() {
+  return trackOn('nuzlocke') && STATE ? `<label><input type="checkbox" id="nuzmode" ${nuzIsOn() ? 'checked' : ''}> Nuzlocke mode <span class="sub2" style="margin:0">— tracks first encounters and deaths for this save (Dex › Nuzlocke)</span></label>` : '';
+}
+function bindTrackSettings(el) { const c = el.querySelector('#nuzmode'); if (c) c.onchange = e => nuzSet(e.target.checked); }
+
+/* ---------------- Shiny hunt ---------------- */
+let HUNTS = (() => { try { return JSON.parse(localStorage.getItem('hunts')) || { list: [] }; } catch (e) { return { list: [] }; } })();
+const saveHunts = () => localStorage.setItem('hunts', JSON.stringify(HUNTS));
+const activeHunt = () => HUNTS.list.find(h => h.id === HUNTS.active && !h.done) || null;
+const huntBase = sp => SPECIES_BY_ID[sp]?.base || sp;
+function huntCount(h) {
+  if (!HUNT) return h.last || 0;
+  const n = (h.method === 'sr' ? HUNT.loads - h.b.loads : (HUNT.enc?.[huntBase(h.sp)] || 0) - h.b.enc) + (h.adj || 0);
+  return Math.max(0, n);
+}
+// chance of a shiny per encounter, like pbGenerateWildPokemon (Shiny Charm and Fire Ash's "number battled" boost)
+function shinyP(sp) {
+  const o = HUNT?.odds || {}, p0 = (o.chance || 16) / 65536;
+  let miss = Math.pow(1 - p0, o.charm ? 3 : 1);
+  const nb = o.nb?.[huntBase(sp)];
+  if (nb && nb[1] > 0) miss *= (1 - nb[1] / 1000) + nb[1] / 1000 * Math.pow(1 - p0, nb[0]);
+  return 1 - miss;
+}
+const huntNeed = (p, x) => Math.ceil(Math.log(1 - x) / Math.log(1 - p));
+const fmtTime = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+// timer: runs while the hunt isn't paused and the game is live
+let huntTick = Date.now(), huntSaved = 0;
+setInterval(() => {
+  const h = activeHunt(), now = Date.now();
+  if (h && !h.paused && !h.found && now - lastOk < 5000) {
+    h.ms = (h.ms || 0) + Math.min(5000, now - huntTick);
+    if (now - huntSaved > 10000) { huntSaved = now; saveHunts(); }
+    const t = document.getElementById('hunttime'); if (t) t.textContent = fmtTime(h.ms);
+  }
+  huntTick = now;
+}, 1000);
+// new entries in the plugin's shiny log: notify, end a phase or finish the hunt
+function huntShinies() {
+  const list = HUNT?.shinies || [], seen = Number(localStorage.getItem('huntShinyT') || 0);
+  const maxT = list.reduce((m, s) => Math.max(m, s.t), 0);
+  if (!seen) { localStorage.setItem('huntShinyT', String(maxT || 1)); return; }
+  const fresh = list.filter(s => s.t > seen);
+  if (!fresh.length) return;
+  localStorage.setItem('huntShinyT', String(maxT));
+  const h = activeHunt();
+  for (const s of fresh) {
+    if (h && huntBase(h.sp) === s.sp) { h.found = { t: s.t, n: huntCount(h), lv: s.lv }; }
+    else if (h) { const n = huntCount(h); (h.phases = h.phases || []).push({ at: n, sp: s.sp, t: s.t }); }
+  }
+  saveHunts();
+  const s = fresh[fresh.length - 1];
+  toast(`✨ A shiny ${s.name}${HUNT.last?.slowed ? ' — game speed back to 1×' : ''}!`);
+  try { navigator.vibrate?.([200, 100, 200]); } catch (e) { }
+}
+function huntStart(sp, method) {
+  if (!HUNT) { toast('Waiting for the game…', false); return; }
+  const h = { id: Date.now().toString(36), sp, method, b: { enc: HUNT.enc?.[huntBase(sp)] || 0, loads: HUNT.loads || 0, total: HUNT.total || 0 }, adj: 0, ms: 0, start: Date.now(), phases: [] };
+  HUNTS.list.unshift(h); HUNTS.active = h.id; HUNTS.list = HUNTS.list.slice(0, 30); saveHunts(); renderHunt();
+}
+let huntNew = { sp: null, method: 'enc' };
+function renderHunt() {
+  const el = document.getElementById('v-hunt');
+  let html = `<div class="guidebar trackbar"><button class="btn" data-go="back">‹ BACK</button><span class="dextitle">Shiny hunt</span>${trackOn('nuzlocke') ? '<button class="btn" data-go="nuz">Nuzlocke</button>' : ''}</div>`;
+  if (!trackOn('hunt')) { setHTML(el, html + '<div class="empty">The shiny hunt counter needs the Fire Ash plugin.</div>'); return; }
+  const h = activeHunt();
+  if (h) {
+    const s = speciesInfo(h.sp), n = huntCount(h), p = shinyP(h.sp), odds = Math.round(1 / p);
+    const cum = 1 - Math.pow(1 - p, n), ph = h.phases || [], phStart = ph.length ? ph[ph.length - 1].at : 0;
+    const marks = [.5, .75, .9, .99].map(x => [x, huntNeed(p, x)]), full = marks[3][1];
+    const rate = h.ms > 60000 ? Math.round(n / (h.ms / 3600000)) : null;
+    html += `<div class="card hunt${h.found ? ' found' : ''}"><div class="hhead"><div class="ibg" style="--tc:${TYPE_COLORS[(s.types || [])[0]] || '#6b6680'}" data-dex="${esc(h.sp)}"><div class="icon s64" style="background-image:url('${img(s.icon)}')"></div></div>
+        <div style="flex:1;min-width:0"><div class="hname">${esc(s.name)}</div><div class="sub">
+          <span class="chip">${h.method === 'sr' ? 'Soft resets' : 'Encounters'}</span><span class="chip">1/${odds.toLocaleString('en-US')}${HUNT?.odds?.charm ? ' · Shiny Charm' : ''}${HUNT?.odds?.nb?.[huntBase(h.sp)] ? ' · battle boost' : ''}</span></div></div></div>
+      ${h.found ? `<div class="hfound">✨ Found after ${h.found.n.toLocaleString('en-US')} ${h.method === 'sr' ? 'resets' : 'encounters'}!</div>` : ''}
+      <div class="hcount"><button class="btn" data-hunt="minus">−</button><div><b>${n.toLocaleString('en-US')}</b><small>${h.method === 'sr' ? 'soft resets' : 'encounters'}${ph.length ? ' · phase ' + (ph.length + 1) + ': ' + (n - phStart) : ''}</small></div><button class="btn" data-hunt="plus">+</button></div>
+      <div class="hbar"><i style="width:${Math.min(100, n / full * 100)}%"></i>${marks.map(([x, k]) => `<span style="left:${k / full * 100}%" class="${n >= k ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="hcum">${(cum * 100).toFixed(1)}% chance to have found it by now</div>
+      <div class="hmarks">${marks.map(([x, k]) => `<span class="chip${n >= k ? ' good' : ''}">${Math.round(x * 100)}% at ${k.toLocaleString('en-US')}${n < k ? ' · ' + (k - n).toLocaleString('en-US') + ' to go' : ' ✓'}</span>`).join('')}</div>
+      <div class="htime"><span>⏱ <b id="hunttime">${fmtTime(h.ms || 0)}</b>${h.paused ? ' (paused)' : ''}</span>${rate ? `<span>${rate}/hour</span>` : ''}
+        ${HUNT && h.b.total != null ? `<span>${(HUNT.total - h.b.total).toLocaleString('en-US')} wild battles</span>` : ''}</div>
+      <div class="rowc hbtns"><button class="btn" data-hunt="pause">${h.paused ? '▶ Resume' : '⏸ Pause'}</button><button class="btn" data-hunt="phase">New phase</button>
+        ${h.found ? '<button class="btn primary" data-hunt="done">Done</button>' : '<button class="btn primary" data-hunt="found">Found it!</button>'}<button class="btn" data-hunt="stop">Stop</button></div>
+      ${ph.length ? `<div class="hphases">${ph.map((x, i) => `<div><b>Phase ${i + 1}</b> · ${(x.at - (i ? ph[i - 1].at : 0)).toLocaleString('en-US')}${x.sp ? ` · <span data-dex="${esc(x.sp)}" class="dexlink">✨ ${esc(speciesInfo(x.sp).name)}</span>` : ''}</div>`).join('')}</div>` : ''}</div>`;
+    if (HUNT?.last?.slowed && HUNT.last.shiny) html += `<div class="sub2">The game was set back to 1× speed when the shiny appeared.</div>`;
+  } else {
+    const s = huntNew.sp && SPECIES_BY_ID[huntNew.sp];
+    html += `<div class="card"><h4>New hunt</h4>
+      <button class="pickbtn" data-hunt="pick">${s ? `<div class="icon s32" style="background-image:url('${img(s.icon)}')"></div><span>${esc(s.name)}</span>` : '<span class="ph">Choose the Pokémon you hunt…</span>'}</button>
+      <div class="pills" style="margin:8px 0"><button data-hmethod="enc" class="${huntNew.method === 'enc' ? 'on' : ''}">Wild encounters</button><button data-hmethod="sr" class="${huntNew.method === 'sr' ? 'on' : ''}">Soft resets</button></div>
+      <div class="sub2" style="margin:0 0 8px">${huntNew.method === 'sr' ? 'Counts every time a save is loaded (soft reset for a static or gift Pokémon).' : 'Counts every wild battle with this species (the plugin counts them in the game).'}
+      ${HUNT ? ` Odds now: 1/${Math.round(1 / shinyP(huntNew.sp || '')).toLocaleString('en-US')}${HUNT.odds?.charm ? ' with the Shiny Charm' : ''}.` : ''}</div>
+      <button class="btn primary" data-hunt="start" ${s && HUNT ? '' : 'disabled'}>Start hunting</button></div>`;
+  }
+  const log = (HUNT?.shinies || []).slice().reverse().slice(0, 12);
+  if (log.length) html += `<h3>Shinies seen</h3><div class="grid">${log.map(x => `<div class="mon" data-dex="${esc(x.sp)}"><div class="ibg"><div class="icon" style="background-image:url('${img(x.icon)}')"></div></div>
+    <div class="info"><div class="nm"><b class="shiny">★</b>${esc(x.name)} <small>Lv ${x.lv}</small></div><div class="meta">${esc(x.map)} · ${new Date(x.t * 1000).toLocaleDateString()} · after ${x.enc}</div></div></div>`).join('')}</div>`;
+  const past = HUNTS.list.filter(x => x.done);
+  if (past.length) html += `<h3>Past hunts</h3><div class="grid">${past.map(x => { const ps = speciesInfo(x.sp); return `<div class="mon"><div class="ibg"><div class="icon" style="background-image:url('${img(ps.icon)}')"></div></div>
+    <div class="info"><div class="nm">${x.found ? '<b class="shiny">★</b>' : ''}${esc(ps.name)}</div><div class="meta">${(x.last || 0).toLocaleString('en-US')} ${x.method === 'sr' ? 'resets' : 'enc.'} · ${fmtTime(x.ms || 0)}${x.found ? ' · found' : ''}</div></div>
+    <button class="btn small" data-hunt="del" data-id="${x.id}">✕</button></div>`; }).join('')}</div>`;
+  setHTML(el, html);
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-hunt],[data-hmethod]');
+  if (!t || t.disabled) return;
+  ev.stopPropagation();
+  const h = activeHunt(), a = t.dataset.hunt;
+  if (t.dataset.hmethod) huntNew.method = t.dataset.hmethod;
+  else if (a === 'pick') { openPicker({ title: 'species', items: speciesOptions(), current: huntNew.sp, onPick: o => { huntNew.sp = o.id; renderHunt(); } }); return; }
+  else if (a === 'start') huntStart(huntNew.sp, huntNew.method);
+  else if (a === 'del') { HUNTS.list = HUNTS.list.filter(x => x.id !== t.dataset.id); saveHunts(); }
+  else if (h) {
+    if (a === 'plus') h.adj = (h.adj || 0) + 1;
+    else if (a === 'minus') { if (huntCount(h) > 0) h.adj = (h.adj || 0) - 1; }
+    else if (a === 'pause') h.paused = !h.paused;
+    else if (a === 'phase') (h.phases = h.phases || []).push({ at: huntCount(h), t: Date.now() / 1000 });
+    else if (a === 'found') h.found = { t: Date.now() / 1000, n: huntCount(h) };
+    else if (a === 'done' || a === 'stop') {
+      if (a === 'stop' && !t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Tap again to stop'; setTimeout(() => { t.classList.remove('armed'); t.textContent = 'Stop'; }, 4000); return; }
+      h.last = huntCount(h); h.done = true; HUNTS.active = null;
+    }
+  }
+  if (h && !h.done) h.last = huntCount(h);
+  saveHunts(); renderHunt();
+}, true);
 
 /* ---------------- render loop ---------------- */
 let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;
@@ -2112,6 +2705,7 @@ function render() {
   if (view === 'battle') renderBattle();
   if (view === 'pc') renderPC();
   if (view === 'set') renderSettings();
+  renderTrack();
   if (view === 'cheats' && !document.activeElement?.matches?.('#v-cheats input')) renderCheats();
   if (view === 'guide') {
     const place = String(STATE?.map?.id);

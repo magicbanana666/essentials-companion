@@ -264,6 +264,7 @@ module DualScreenExport
       sp = (b.displaySpecies rescue b.species)
       entry = {
         "index"  => b.index,
+        "sp"     => (sp.to_s rescue nil),
         "name"   => (b.name rescue sp.to_s),
         "level"  => b.level,
         "hp"     => b.hp,
