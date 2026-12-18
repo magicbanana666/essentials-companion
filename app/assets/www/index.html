@@ -788,7 +788,6 @@
   body.classic .repelbox .bar i { background: #3fa9f5; }
   body.classic .gtr .hq { color: var(--muted); }
   body.classic #v-home .home > div > .sub2 { color: #fff; text-shadow: 1px 1px 0 #1f5a55; }
-=======
 
   /* ---------------- Field actions (wild pin, services, item sheet, level cap) ---------------- */
   /* wild pin on the Route tab */
@@ -860,6 +859,85 @@
   body.classic.pix .fmon .n, body.classic.pix .ftm .n { font-weight: 400; }
   body.classic.pix :is(.fslbl, .fsv .lbl, details.ftms summary) { font-size: 15px; }
   body.classic.pix .fsv h4 { font-size: 19px; font-weight: 400; }
+  /* ===================== Battle insight (feature "battleinfo") ===================== */
+  .bfoes { display: grid; gap: 6px; margin-bottom: 8px; }
+  .bfoes.n2 { grid-template-columns: 1fr 1fr; }
+  .bfoe { margin: 0; padding: 6px 8px; }
+  .bfoe .bnm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bfoe .bnm span { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .bfoe .btypes { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+  .bfoe .row { flex-wrap: wrap; justify-content: flex-start; align-items: center; }
+  .stg { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; color: #fff; white-space: nowrap; }
+  .stg.up { background: #2f9e58; } .stg.dn { background: #d8403f; }
+  .btabs { margin: 0 0 8px; }
+  .btabs button { flex: 1; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+  .coach { background: var(--panel); border: 2px solid var(--accent); border-radius: 10px; padding: 7px 10px; margin-bottom: 4px; }
+  .coach p { margin: 0; line-height: 1.35; }
+  .coach p + p { margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--line); }
+  .coach .ball { vertical-align: -1px; }
+  img.bi { width: 24px; height: 24px; vertical-align: middle; image-rendering: pixelated; margin: -6px 1px -6px 0; }
+  .bspd { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: -2px 2px 6px; }
+  .bspd .bvs { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
+  .bmv .pri { color: #3a78d8; font-weight: 700; }
+  .bmv.best { box-shadow: 0 0 0 2px var(--accent); }
+  .btag { font-size: 9px; font-weight: 800; letter-spacing: .05em; background: var(--accent); color: #fff; border-radius: 4px; padding: 1px 4px; vertical-align: 2px; }
+  .dmg { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; min-width: 0; }
+  .dmg .dlbl { flex: none; width: 62px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dmg .dna { color: var(--muted); font-style: italic; }
+  .dbar { flex: 1; min-width: 40px; height: 8px; border-radius: 4px; background: #0d0b14; overflow: hidden; display: flex; }
+  .dbar i { display: block; height: 100%; }
+  .dbar.k1 .lo { background: var(--good); } .dbar.k2 .lo { background: var(--warn); } .dbar.k3 .lo { background: #8a90a0; }
+  .dbar .hi { background: repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 3px, transparent 3px 6px), currentColor; opacity: .55; }
+  .dbar.k1 { color: var(--good); } .dbar.k2 { color: var(--warn); } .dbar.k3 { color: #8a90a0; }
+  .dmg .dpct { flex: none; min-width: 62px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .dmg .dpct small { font-weight: 500; color: var(--muted); }
+  .ko { flex: none; min-width: 34px; text-align: center; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; color: #fff; background: #8a90a0; }
+  .ko.k1 { background: var(--good); color: #0e2d18; } .ko.k2 { background: var(--warn); color: #2a2000; } .ko.k0 { background: var(--bad); }
+  .bthreat, .binfo, .tteam { padding: 6px 10px; margin-bottom: 8px; }
+  .thr { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+  .thr + .thr { border-top: 1px solid var(--line); }
+  .thr .tn { flex: none; width: 38%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thr .tn small { color: var(--muted); }
+  .thr .dmg { flex: 1; margin: 0; }
+  .thr .dms { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .thr > .tp { flex: none; min-width: 64px; text-align: center; box-sizing: border-box; }
+  body.classic main .chip.bad { background: #e85a50; color: #fff; border-color: #7a1a14; }
+  body.classic main .chip.warn { background: #ffd23f; color: #3a2a00; border-color: #8a6a00; }
+  .bcatch { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .bcatch .it span small { color: var(--muted); }
+  .bcatch .it .cbar { width: 46px; height: 6px; border-radius: 3px; background: #0d0b14; overflow: hidden; flex: none; }
+  .bcatch .it .cbar i { display: block; height: 100%; background: var(--good); }
+  .bcatch .it b { width: 38px; text-align: right; }
+  .binfo .kv { display: flex; gap: 8px; padding: 3px 0; font-size: 12px; align-items: baseline; }
+  .binfo .kv + .kv { border-top: 1px solid var(--line); }
+  .binfo .kv .k { flex: none; width: 64px; color: var(--muted); }
+  .binfo .kv .v { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .binfo .kv .v small { color: var(--muted); }
+  .binfo .kv.mvs { margin-top: 4px; border-top: 1px solid var(--line); }
+  .binfo .kv.mvs .k { width: auto; }
+  .bthreat { margin-top: 2px; }
+  #v-battle .sub2 { margin-top: 8px; }
+  .binfo .x4 { color: var(--good); }
+  .binfo .ivs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .binfo .ivs b.max { color: var(--good); }
+  .binfo .btn.small { padding: 2px 8px; font-size: 11px; }
+  .tteam { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tteam .tm { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); border-radius: 8px; padding: 2px 4px; }
+  .tteam .tm.act { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .tteam .tm.fnt { opacity: .4; filter: grayscale(1); }
+  body.classic .coach { background: #fff; border: 3px solid #3a78d8; border-radius: 9px; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #b9d4f6, 0 3px 0 rgba(0,0,0,.25); color: #34343c; }
+  body.classic .coach p + p { border-top-color: #c9ced8; }
+  body.classic .dbar, body.classic .bcatch .it .cbar { background: #d3d7df; box-shadow: inset 0 0 0 1px #aeb4c0; }
+  body.classic .bmv.best { box-shadow: 0 0 0 2px #f06428; }
+  body.classic .btag { background: #f06428; }
+  body.classic .bspd .bvs { color: #fff; text-shadow: 1px 1px 0 #1f5a55; }
+  body.classic .binfo .kv + .kv, body.classic .thr + .thr, body.classic .binfo .kv.mvs { border-top-color: #dcdccf; }
+  body.classic .tteam .tm.act { background: #ffe0c8; }
+  body.classic.pix .coach p { font-size: 17px; line-height: 1.2; }
+  body.classic.pix :is(.dmg, .binfo .kv, .thr .tn, .bspd .bvs, .tteam .tm) { font-size: 15px; }
+  body.classic.pix .bfoe .bnm { font-weight: 400; font-size: 18px; }
+  body.classic.pix .bfoe .bnm span { font-size: 15px; }
+  body.classic.pix :is(.ko, .stg, .btag) { font-family: system-ui, sans-serif; }
 </style>
 </head>
 <body>
@@ -942,7 +1020,7 @@ const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
  * Every in-game plugin writes game_id + features into state.json / static.json.
  * The app shows only the tabs that game supports. The original Fire Ash plugin
  * predates this and writes neither, so no game_id means Fire Ash with everything. */
-const ALL_FEATURES = ['home', 'route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen', 'field'];
+const ALL_FEATURES = ['home', 'route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen', 'field', 'battleinfo'];
 const GAMES = {
   fireash: { name: 'Pokémon Fire Ash' },
   infinitefusion: { name: 'Pokémon Infinite Fusion' },
@@ -1471,6 +1549,7 @@ function renderBattle() {
   const el = document.getElementById('v-battle');
   const b = STATE?.battle;
   if (!b) { setHTML(el, '<div class="empty">No battle in progress.</div>'); return; }
+  if (b.v >= 2 && has('battleinfo')) return renderBattle2(el, b);
   let html = '<h3>Opponent' + (b.foes.length > 1 ? 's' : '') + (b.wild ? ' (wild)' : '') + '</h3>';
   for (const f of b.foes) {
     const fr = f.totalhp ? f.hp / f.totalhp : 0, col = fr > .5 ? 'var(--good)' : fr > .2 ? 'var(--warn)' : 'var(--bad)';
@@ -2784,6 +2863,213 @@ document.addEventListener('click', ev => {
 // keep the item sheet in sync with the bag (quantities, held items)
 const refreshItemSheet = () => { if (fsheetItem) { const it = bagItem(fsheetItem); if (!it) closeItemSheet(); else document.querySelector('#fsheet .fsbox').innerHTML = itemSheetHtml(it); } };
 setTimeout(pollField, 800);
+/* ===================== Battle insight (feature "battleinfo") =====================
+ * Two tabs inside the Battle view: SUGGESTIONS (coach line, damage per move with
+ * KO labels, who moves first, threats, catch chance per ball) and INFO (foe ability,
+ * item, nature, stat stages, EV yield, IVs behind a toggle, field, trainer team).
+ * Data: STATE.battle with v >= 2, written once per command phase by DualScreenBattle. */
+let btab = localStorage.getItem('btab') || 'sug', showIVs = localStorage.getItem('showIVs') === '1';
+const STAGE_SHORT = { ATTACK: 'Atk', DEFENSE: 'Def', SPECIAL_ATTACK: 'SpA', SPECIAL_DEFENSE: 'SpD', SPEED: 'Spe', ACCURACY: 'Acc', EVASION: 'Eva' };
+const SIDE_NAMES = { Reflect: 'Reflect', LightScreen: 'Light Screen', AuroraVeil: 'Aurora Veil', Tailwind: 'Tailwind', Spikes: 'Spikes',
+  ToxicSpikes: 'Toxic Spikes', StealthRock: 'Stealth Rock', StickyWeb: 'Sticky Web' };
+const catchPct = v => v >= 100 ? '100%' : v < 10 ? v.toFixed(1) + '%' : Math.round(v) + '%';
+const pctTxt = v => v >= 1000 ? '999+' : String(Math.round(v));
+// KO label from a damage range vs the target's current HP (rank: lower = better)
+function koInfo(d, hp) {
+  if (!d || d.immune || !d.max) return { lbl: 'no effect', cls: 'k0', rank: 9 };
+  if (d.min >= hp) return { lbl: 'OHKO', cls: 'k1', rank: 1 };
+  if (d.max >= hp) return { lbl: 'OHKO?', cls: 'k1', rank: 2, tip: 'OHKO on a high roll' };
+  if (d.min * 2 >= hp) return { lbl: '2HKO', cls: 'k2', rank: 3 };
+  if (d.max * 2 >= hp) return { lbl: '2HKO?', cls: 'k2', rank: 4, tip: '2HKO on high rolls' };
+  return { lbl: '3HKO+', cls: 'k3', rank: 5 };
+}
+// 1 = a moves first, -1 = b moves first, 0 = speed tie, null = unknown
+function whoFirst(a, apri, f, fpri, tr) {
+  if ((apri || 0) !== (fpri || 0)) return (apri || 0) > (fpri || 0) ? 1 : -1;
+  if (a.speed == null || f.speed == null) return null;
+  if (a.speed === f.speed) return 0;
+  return (a.speed > f.speed) !== tr ? 1 : -1;
+}
+const firstChip = (w, short) => w == null ? '' : w > 0 ? `<span class="chip good">${short ? 'you first' : 'You move first'}</span>`
+  : w < 0 ? `<span class="chip bad">${short ? 'foe first' : 'Foe moves first'}</span>` : `<span class="chip warn">Speed tie</span>`;
+// The strongest option of one of our Pokémon (over all foes)
+function bestOption(me, foes) {
+  let best = null;
+  for (const mv of me.moves || []) for (const f of foes) {
+    const d = mv.dmg?.[f.index]; if (!d || d.immune || !d.max || !f.hp) continue;
+    const k = koInfo(d, f.hp), lo = d.min / f.hp * 100, acc = mv.acc > 0 ? mv.acc : 101;   // 0 = never misses
+    // best KO class first, then the surest move (for a KO), then the hardest hit
+    const better = !best || k.rank < best.k.rank || (k.rank === best.k.rank &&
+      (k.rank <= 2 ? acc > best.acc || (acc === best.acc && lo > best.lo) : lo * acc > best.lo * best.acc));
+    if (better) best = { mv, f, d, k, lo, acc, hi: d.max / f.hp * 100 };
+  }
+  return best;
+}
+// The foe move that hurts this Pokémon most
+function topThreat(me, foes) {
+  let t = null;
+  for (const f of foes) for (const fm of f.moves || []) {
+    const d = fm.dmg?.[me.index]; if (!d || d.immune || !d.max || !me.hp) continue;
+    const hi = d.max / me.hp * 100;
+    if (!t || hi > t.hi) t = { f, fm, d, hi, lo: d.min / me.hp * 100 };
+  }
+  return t;
+}
+// Simple app-side estimate: which benched party member takes the least from the foes' moves
+function switchPick(b, foes, threatPct) {
+  const active = new Set(b.mine.map(m => m.party_idx));
+  let pick = null;
+  (STATE?.party || []).forEach((p, i) => {
+    if (active.has(i) || p.egg || !p.hp || !p.stats?.length) return;
+    let worst = 0;
+    for (const f of foes) for (const fm of f.moves || []) {
+      if (fm.cat === 'Status' || !(fm.power > 1) || !fm.party_eff) continue;
+      const A = fm.cat === 'Physical' ? f.atk : f.spa, D = p.stats[fm.cat === 'Physical' ? 2 : 4];
+      if (!A || !D) continue;
+      const dmg = (Math.floor(Math.floor(Math.floor(2 * f.level / 5 + 2) * fm.power * A / D) / 50) + 2) * (fm.stab ? 1.5 : 1) * (fm.party_eff[i] ?? 1);
+      worst = Math.max(worst, dmg / p.hp * 100);
+    }
+    if (!pick || worst < pick.pct) pick = { name: p.name, pct: worst };
+  });
+  return pick && pick.pct < Math.min(45, threatPct * 0.6) ? pick : null;
+}
+function coachLines(b) {
+  const tr = (b.field?.trick_room || 0) > 0, foes = b.foes.filter(f => f.hp > 0), out = [];
+  for (const me of b.mine) {
+    const pre = b.mine.length > 1 ? `<b>${esc(me.name)}:</b> ` : '';
+    const best = bestOption(me, foes), th = topThreat(me, foes);
+    const thFirst = th ? whoFirst(th.f, th.fm.pri, me, best && best.f === th.f ? best.mv.pri : 0, tr) : null;
+    const sw = th && th.hi >= 50 ? switchPick(b, foes, th.hi) : null;
+    const thHow = th ? (th.hi >= 100 ? (th.lo >= 100 ? 'KOs you' : 'can KO you') : `does ~${pctTxt(th.hi)}% to you`) : '';
+    if (!best) {
+      out.push(pre + `None of your moves hurts ${foes.map(f => esc(f.name)).join(' or ')}` + (sw ? ` — consider switching to <b>${esc(sw.name)}</b>.` : ' — consider switching.'));
+      continue;
+    }
+    const first = whoFirst(me, best.mv.pri, best.f, th && th.f === best.f ? th.fm.pri : 0, tr);
+    const range = `${pctTxt(best.lo)}–${pctTxt(best.hi)}%`;
+    // danger: the foe hits first hard, or a foe we can't OHKO first can KO us
+    const danger = th && !(best.k.rank <= 1 && first > 0 && best.f === th.f) && (thFirst > 0
+      ? th.hi >= 100 || (th.hi >= 50 && best.k.rank > 2)
+      : th.hi >= 100 && !!sw);
+    let s;
+    if (danger) {
+      s = (thFirst > 0 ? `${esc(th.f.name)} ${(th.fm.pri || 0) > 0 ? 'moves first' : 'outspeeds you'} and its` : `${esc(th.f.name)}'s`)
+        + ` <b>${esc(th.fm.name)}</b> ${thHow}`
+        + (sw ? ` — consider switching to <b>${esc(sw.name)}</b>.` : ` — best shot: <b>${esc(best.mv.name)}</b> (${range}).`);
+    } else if (best.k.rank <= 2) {
+      s = `<b>${esc(best.mv.name)}</b> ${best.k.rank === 1 ? 'OHKOs' : 'may OHKO'} ${esc(best.f.name)}`
+        + (first > 0 ? ' and you move first.' : first < 0 ? `, but ${esc(best.f.name)} moves first.` : first === 0 ? ' (speed tie).' : '.');
+      if (b.wild && !best.f.owned && best.f.catch?.length) s += ' Careful if you want to catch it!';
+    } else {
+      s = `<b>${esc(best.mv.name)}</b> is ${best.k.rank <= 4 ? 'a ' + best.k.lbl.replace('?', '') : 'your best hit'} on ${esc(best.f.name)} (${range})`
+        + (first > 0 ? ' and you move first.' : first < 0 ? `, but ${esc(best.f.name)} moves first.` : first === 0 ? ' (speed tie).' : '.');
+    }
+    if (!danger && th && th.hi >= 50) s += ` Watch out: ${esc(th.f.name)}'s <b>${esc(th.fm.name)}</b> ${thHow}.`;
+    out.push(pre + s);
+  }
+  if (b.wild) for (const f of foes) {
+    const c = (f.catch || []).find(c => c.id !== 'MASTERBALL') || (f.catch || [])[0];
+    if (!f.owned && c) out.push(`<i class="ball"></i> ${esc(f.name)} isn't caught yet — best ball: <img class="bi" src="${img(c.icon)}" onerror="this.remove()"><b>${esc(c.ball)}</b> ${c.pct >= 100 ? '(sure catch)' : `(${catchPct(c.pct)})`}.`);
+  }
+  return out;
+}
+function dmgRow(d, hp, label) {
+  if (!d) return `<div class="dmg"><span class="dlbl">${label || ''}</span><span class="dna">no data</span></div>`;
+  const k = koInfo(d, hp);
+  if (d.immune) return `<div class="dmg">${label ? `<span class="dlbl">${label}</span>` : ''}<span class="ko k0">no effect</span></div>`;
+  const lo = Math.min(100, d.min / hp * 100), hi = Math.min(100, d.max / hp * 100);
+  return `<div class="dmg">${label ? `<span class="dlbl">${label}</span>` : ''}<div class="dbar ${k.cls}"><i class="lo" style="width:${lo}%"></i><i class="hi" style="width:${Math.max(0, hi - lo)}%"></i></div>
+    <span class="dpct">${pctTxt(d.min / hp * 100)}–${pctTxt(d.max / hp * 100)}%${d.hits ? ` <small>(${d.hits[0]}–${d.hits[1]} hits)</small>` : ''}</span><span class="ko ${k.cls}"${k.tip ? ` title="${k.tip}"` : ''}>${k.lbl}</span></div>`;
+}
+function bMoveCard(mv, foes, isBest) {
+  const dmg = mv.cat !== 'Status' && mv.dmg ? foes.map(f => dmgRow(mv.dmg[f.index], f.hp, foes.length > 1 ? esc(f.name) : '')).join('') : '';
+  const pri = mv.pri ? `<span class="pri">${mv.pri > 0 ? '+' : ''}${mv.pri} prio</span>` : '';
+  return `<div class="mv bmv${isBest ? ' best' : ''}" style="border-left-color:${TYPE_COLORS[mv.type] || '#666'}">
+    <div class="top"><span>${esc(mv.name)}${isBest ? ' <b class="btag">BEST</b>' : ''}</span><span style="color:var(--muted);font-weight:500">${mv.pp ?? ''}/${mv.maxpp ?? mv.pp ?? ''}</span></div>
+    <div class="bot">${typeBadge(mv.type)}<span>${esc(mv.cat)}</span>${mv.power > 1 ? '<span>Pow ' + mv.power + '</span>' : ''}${mv.acc ? '<span>Acc ' + mv.acc + '</span>' : ''}${pri}</div>${dmg}</div>`;
+}
+function foeStrip(f) {
+  const fr = f.totalhp ? f.hp / f.totalhp : 0, col = fr > .5 ? 'var(--good)' : fr > .2 ? 'var(--warn)' : 'var(--bad)';
+  return `<div class="foe bfoe"><div class="row1"><div class="icon" style="background-image:url('${img(f.icon)}')"></div>
+    <div style="flex:1;min-width:0"><div class="bnm">${f.owned ? '<i class="ball"></i> ' : ''}${esc(f.name)} <span>Lv ${f.level}</span></div>
+    <div class="btypes">${f.types.map(typeBadge).join(' ')}${STATUS[f.status] ? ` <span class="st" style="background:${STATUS[f.status][1]}">${STATUS[f.status][0]}</span>` : ''}</div>
+    <div class="hp"><i style="width:${Math.round(fr * 100)}%;background:${col}"></i></div>
+    <div class="row"><span>${Math.round(fr * 100)}% HP</span>${stagePills(f.stages)}</div></div></div></div>`;
+}
+const stagePills = st => Object.entries(st || {}).map(([k, v]) => `<span class="stg ${v > 0 ? 'up' : 'dn'}">${STAGE_SHORT[k] || k} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
+function renderSuggestions(b) {
+  const tr = (b.field?.trick_room || 0) > 0, foes = b.foes.filter(f => f.hp > 0);
+  let h = `<div class="coach">${coachLines(b).map(l => `<p>${l}</p>`).join('') || '<p>No advice yet.</p>'}</div>`;
+  for (const me of b.mine) {
+    const best = bestOption(me, foes);
+    const spd = foes.map(f => `<span class="bvs">${foes.length > 1 ? esc(f.name) + ' ' : ''}${firstChip(whoFirst(me, 0, f, 0, tr), foes.length > 1)}</span>`).join('');
+    h += `<h3>Your ${esc(me.name)} · ${me.hp}/${me.totalhp} HP</h3><div class="bspd">${spd}${tr ? '<span class="chip warn">Trick Room</span>' : ''}${stagePills(me.stages)}</div>
+      <div class="moves bmoves">${(me.moves || []).map(mv => bMoveCard(mv, foes, best && best.mv === mv)).join('')}</div>`;
+    const th = foes.map(f => {
+      let t = null;
+      for (const fm of f.moves || []) { const d = fm.dmg?.[me.index]; if (d && !d.immune && d.max && (!t || d.max > t.d.max)) t = { fm, d }; }
+      return t ? `<div class="thr">${typeBadge(t.fm.type)}<span class="tn">${esc(f.name)} · ${esc(t.fm.name)}</span>${dmgRow(t.d, me.hp, '')}</div>` : '';
+    }).join('');
+    if (th) h += `<div class="sub2">Strongest foe move vs ${esc(me.name)}</div><div class="card bthreat">${th}</div>`;
+  }
+  if (b.wild) for (const f of foes) {
+    if (!f.catch?.length) continue;
+    h += `<h3>Catch ${esc(f.name)}</h3><div class="bcatch">${f.catch.map(c => `<div class="it"><img src="${img(c.icon)}" onerror="this.style.visibility='hidden'"><span>${esc(c.ball)} <small>×${c.qty}</small></span>
+      <div class="cbar"><i style="width:${Math.min(100, c.pct)}%"></i></div><b>${catchPct(c.pct)}</b></div>`).join('')}</div>`;
+  }
+  return h;
+}
+function renderInfo(b) {
+  let h = '';
+  const fl = b.field || {}, fx = [];
+  if (fl.weather) fx.push(`<span class="chip on">${esc(fl.weather)}${fl.weather_turns > 0 ? ' · ' + fl.weather_turns + ' turns' : ''}</span>`);
+  if (fl.terrain) fx.push(`<span class="chip on">${esc(fl.terrain)} Terrain${fl.terrain_turns > 0 ? ' · ' + fl.terrain_turns : ''}</span>`);
+  if (fl.trick_room > 0) fx.push(`<span class="chip warn">Trick Room · ${fl.trick_room}</span>`);
+  if (fl.zone) fx.push(`<span class="chip">${esc(fl.zone)} Zone</span>`);
+  const side = (s, who) => Object.entries(s || {}).map(([k, v]) => `<span class="chip">${who} ${SIDE_NAMES[k] || k}${v > 1 && !/Spikes/.test(k) ? ' · ' + v : v > 1 ? ' ×' + v : ''}</span>`).join('');
+  const sides = side(fl.sides?.[0], 'Your') + side(fl.sides?.[1], 'Foe');
+  if (fx.length || sides) h += `<div class="card binfo"><div class="kv"><span class="k">Field</span><span class="v">${fx.join('')}${sides}</span></div></div>`;
+  const t = b.trainer;
+  if (t?.team?.length) {
+    const left = t.team.filter(m => !m.fainted).length;
+    h += `<h3>${esc((t.names || []).join(' & ') || 'Trainer')} · ${left}/${t.team.length} left</h3><div class="card tteam">${t.team.map(m =>
+      `<div class="tm${m.fainted ? ' fnt' : ''}${m.active ? ' act' : ''}" title="${esc(m.name)}"><div class="icon s32" style="background-image:url('${img(m.icon)}')"></div><small>Lv${m.level}</small></div>`).join('')}</div>`;
+  }
+  for (const f of b.foes) {
+    const c = f.chart || { weak: {}, resist: {}, immune: [] };
+    const weak = Object.entries(c.weak).sort((a, b) => b[1] - a[1]).map(([t, m]) => typeBadge(t) + (m >= 4 ? '<b class="x4">4×</b>' : '')).join(' ');
+    const ev = (f.ev_yield || []).map((v, k) => v ? `+${v} ${STAT_NAMES[k]}` : '').filter(Boolean).join(', ');
+    const me = b.mine[0], many = b.mine.length > 1;
+    const mvs = (f.moves || []).map(fm =>
+      `<div class="thr">${typeBadge(fm.type)}<span class="tn">${esc(fm.name)}<small>${fm.cat === 'Status' ? ' status' : fm.power > 1 ? ' ' + fm.power : ''}${fm.pri ? ` · ${fm.pri > 0 ? '+' : ''}${fm.pri} prio` : ''}</small></span>`
+      + (fm.cat !== 'Status' && me ? `<div class="dms">${b.mine.map(m => dmgRow(fm.dmg?.[m.index], m.hp, many ? esc(m.name) : '')).join('')}</div>` : '') + '</div>').join('');
+    h += `<h3>${esc(f.name)} · Lv ${f.level}</h3><div class="card binfo">
+      ${f.ability ? `<div class="kv"><span class="k">Ability</span><span class="v"><b>${esc(f.ability.name)}</b> ${esc(f.ability.desc || '')}</span></div>` : ''}
+      ${f.passive ? `<div class="kv"><span class="k">Passive</span><span class="v"><b>${esc(f.passive.name)}</b> ${esc(f.passive.desc || '')}</span></div>` : ''}
+      <div class="kv"><span class="k">Item</span><span class="v">${f.item ? `<img class="bi" src="${img(f.item.icon)}" onerror="this.remove()"><b>${esc(f.item.name)}</b> ${esc(f.item.desc || '')}` : '—'}</span></div>
+      ${f.nature ? `<div class="kv"><span class="k">Nature</span><span class="v">${esc(f.nature)}</span></div>` : ''}
+      <div class="kv"><span class="k">Speed</span><span class="v">${f.speed ?? '?'}${me?.speed != null && f.speed != null ? ` <small>(your ${esc(me.name)}: ${me.speed})</small>` : ''}</span></div>
+      <div class="kv"><span class="k">Stages</span><span class="v">${stagePills(f.stages) || '—'}</span></div>
+      ${ev ? `<div class="kv"><span class="k">EV yield</span><span class="v">${ev}</span></div>` : ''}
+      ${f.ivs ? `<div class="kv"><span class="k">IVs</span><span class="v">${showIVs ? `<span class="ivs">${f.ivs.map((v, k) => `<span>${STAT_NAMES[k]} <b class="${v === 31 ? 'max' : ''}">${v}</b></span>`).join('')}</span>` : ''}<button class="btn small" data-ivs>${showIVs ? 'Hide' : 'Show IVs'}</button></span></div>` : ''}
+      <div class="chartrow"><span class="lbl">Weak to</span>${weak || '–'}</div>
+      <div class="chartrow"><span class="lbl">Resists</span>${Object.keys(c.resist).map(typeBadge).join(' ') || '–'}</div>
+      ${c.immune.length ? `<div class="chartrow"><span class="lbl">Immune</span>${c.immune.map(typeBadge).join(' ')}</div>` : ''}
+      ${mvs ? `<div class="kv mvs"><span class="k">Moves${me ? ` <small>vs ${many ? 'your team' : esc(me.name)}</small>` : ''}</span></div>${mvs}` : ''}</div>`;
+  }
+  return h;
+}
+function renderBattle2(el, b) {
+  const tabs = `<div class="pills btabs"><button data-btab="sug" class="${btab === 'sug' ? 'on' : ''}">Suggestions</button><button data-btab="info" class="${btab === 'info' ? 'on' : ''}">Info</button></div>`;
+  setHTML(el, `<div class="bfoes n${b.foes.length}">${b.foes.map(foeStrip).join('')}</div>${tabs}${btab === 'info' ? renderInfo(b) : renderSuggestions(b)}`);
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('#v-battle [data-btab], #v-battle [data-ivs]');
+  if (!t) return;
+  if (t.dataset.btab) { btab = t.dataset.btab; localStorage.setItem('btab', btab); }
+  else { showIVs = !showIVs; localStorage.setItem('showIVs', showIVs ? '1' : '0'); }
+  renderBattle();
+});
 
 /* ---------------- render loop ---------------- */
 let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;

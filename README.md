@@ -24,7 +24,7 @@ This project started as [Fire Ash Companion](https://github.com/magicbanana666/f
 | Tab | What it shows |
 |---|---|
 | Home | The start screen: your party (HP, status, held item; tap for details), a trainer card (badges, money, Pokédex, play time) and up to 8 shortcuts you pick yourself (Edit) – heal, repel, game speed, any tab, … Shows the Repel steps left while one is active. Other tabs are under **▦** (more). |
-| ⚔ Battle | Appears automatically during battles: opponent types, weaknesses/resistances/immunities, and how effective each of your moves is (2×, 4×, ½×, no effect). |
+| ⚔ Battle | Appears automatically during battles: opponent types, weaknesses/resistances/immunities, and how effective each of your moves is (2×, 4×, ½×, no effect). Fire Ash adds two tabs: **Suggestions** (a coach line, damage per move as a % of the foe's HP with OHKO/2HKO labels and a BEST tag, who moves first, the foe's strongest move against you, catch chance per Poké Ball in wild battles) and **Info** (ability, held item, nature, stat stages, EV yield, IVs on request, weather/terrain/screens, the trainer's remaining team). Damage comes from the game's own damage calculation, read-only. |
 | Route | Wild Pokémon on your current route per method (grass, surfing, rods, …) with levels and encounter rates, the table that is active *now* (day/night), and caught/seen markers. Inside buildings it shows the surrounding area. Unseen Pokémon are shown as silhouettes (spoiler toggle in settings). |
 | Map | The region map with your position. Tap any square to see which Pokémon live there. |
 | Team | Party with HP, status and held items. Tap a Pokémon for moves (type, power, accuracy, PP), ability, nature, stats and EXP. |
