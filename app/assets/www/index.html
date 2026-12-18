@@ -2506,10 +2506,12 @@ function renderSettings() {
 const NAV_MAIN = ['home', 'team', 'map', 'bag', 'guide'];
 const NAV_FIXED = ['battle', 'pc', 'set'];
 const navBtn = v => document.querySelector(`nav button[data-v="${v}"]`);
-const viewLabel = v => navBtn(v)?.querySelector('span')?.textContent || (v.charAt(0).toUpperCase() + v.slice(1));
-const viewIcon = v => navBtn(v)?.querySelector('svg')?.outerHTML || '';
+// views that have no nav button of their own (they live in the MORE grid)
+const VIEW_META = { nuz: { label: 'Nuzlocke', color: '#4f8a3a', ico: '💀' }, hunt: { label: 'Shiny hunt', color: '#c9a227', ico: '✨' } };
+const viewLabel = v => navBtn(v)?.querySelector('span')?.textContent || VIEW_META[v]?.label || (v.charAt(0).toUpperCase() + v.slice(1));
+const viewIcon = v => navBtn(v)?.querySelector('svg')?.outerHTML || (VIEW_META[v] ? `<b style="font-size:22px">${VIEW_META[v].ico}</b>` : '');
 const viewOn = v => { const b = navBtn(v); return !b || b.style.display !== 'none'; };   // hidden by applyProfile()?
-const navColor = v => { const b = navBtn(v); return (b && getComputedStyle(b).getPropertyValue('--c').trim()) || '#5a6a80'; };
+const navColor = v => { const b = navBtn(v); return (b && getComputedStyle(b).getPropertyValue('--c').trim()) || VIEW_META[v]?.color || '#5a6a80'; };
 function moreViews() {
   const out = [], add = v => { if (v && !NAV_MAIN.includes(v) && !NAV_FIXED.includes(v) && !out.includes(v)) out.push(v); };
   document.querySelectorAll('nav button[data-v]').forEach(b => add(b.dataset.v));
