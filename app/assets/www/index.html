@@ -584,16 +584,16 @@
   body.classic .live { box-shadow: 0 0 0 2px var(--ink), inset -4px -4px 0 rgba(0,0,0,.25); }
 
   /* tab bar: a coloured button per tab */
-  body.classic nav { background: #24635e; border-top: 3px solid var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.12); padding: 6px 6px 7px; gap: 5px; }
-  body.classic nav button { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+  body.classic.colornav nav { background: #24635e; border-top: 3px solid var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.12); padding: 6px 6px 7px; gap: 5px; }
+  body.classic.colornav nav button { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
     border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 0 0 2px #182228, 0 3px 0 #182228;
     color: #fff; font-family: var(--pix); font-size: 17px; text-transform: uppercase; letter-spacing: .03em; text-shadow: 1px 1px 0 rgba(0,0,0,.45);
     padding: 9px 0 8px; justify-content: center; }
-  body.classic nav button svg { display: none; }
-  body.classic nav button.gear svg { display: block; stroke: #fff; }
-  body.classic nav button.active { transform: translateY(-2px); box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #fff, 0 0 0 4px #182228, 0 5px 0 #182228; }
-  body.classic nav button.active span { color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); }
-  body.classic nav button.active, body.classic nav button.battle.active, body.classic nav button.pcb.active { color: #fff; }
+  body.classic.colornav nav button svg { display: none; }
+  body.classic.colornav nav button.gear svg { display: block; stroke: #fff; }
+  body.classic.colornav nav button.active { transform: translateY(-2px); box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #fff, 0 0 0 4px #182228, 0 5px 0 #182228; }
+  body.classic.colornav nav button.active span { color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); }
+  body.classic.colornav nav button.active, body.classic.colornav nav button.battle.active, body.classic.colornav nav button.pcb.active { color: #fff; }
   body.classic nav button[data-v="route"] { --c: #3fa35a; }
   body.classic nav button[data-v="map"] { --c: #d9a21e; }
   body.classic nav button[data-v="team"] { --c: #e0463a; }
@@ -604,7 +604,7 @@
   body.classic nav button[data-v="set"] { --c: #e0609e; }
   body.classic nav button.battle { --c: #c8302a; }
   body.classic nav button.pcb { --c: #2a68c0; }
-  body.classic nav button .dot { top: -4px; left: auto; right: -3px; width: 12px; height: 12px; background: #ffd23f; box-shadow: 0 0 0 2px #182228; }
+  body.classic.colornav nav button .dot { top: -4px; left: auto; right: -3px; width: 12px; height: 12px; background: #ffd23f; box-shadow: 0 0 0 2px #182228; }
 
   /* party cards like the FireRed party screen */
   body.classic .pk { background: linear-gradient(180deg, #8ccdfa 0%, #5aa6ec 48%, #3d86d6 100%); border: 2px solid #1d3d6a;
@@ -775,8 +775,8 @@
   body.classic.pix .pk.hrow .row { font-size: 14px; }
   body.classic nav button[data-v="home"] { --c: #e85a8a; }
   body.classic nav button.more { --c: #4a5a70; }
-  body.classic nav button.more span { font-size: 0; }
-  body.classic nav button.more span::after { content: "▦"; font-size: 22px; }
+  body.classic.colornav nav button.more span { font-size: 0; }
+  body.classic.colornav nav button.more span::after { content: "▦"; font-size: 22px; }
   body.classic #moremenu .mpanel { background: var(--winfill); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #c9ced8, 0 3px 0 rgba(0,0,0,.25); }
   body.classic .mtile { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
     color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); border: 0; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 0 0 2px #182228, 0 3px 0 #182228;
@@ -2474,7 +2474,10 @@ function renderSettings() {
   el.innerHTML = `
     <label style="display:block"><b>Look</b><div style="margin-top:6px;display:flex;gap:6px">
       <button class="btn${theme === 'classic' ? ' primary' : ''}" data-theme="classic">Classic</button>
-      <button class="btn${theme === 'dex' ? ' primary' : ''}" data-theme="dex">Pokédex (dark)</button></div></label>
+      <button class="btn${theme === 'dex' ? ' primary' : ''}" data-theme="dex">Pokédex (dark)</button></div>
+      ${theme === 'classic' ? `<div style="margin-top:8px">Tab bar</div><div style="margin-top:6px;display:flex;gap:6px">
+      <button class="btn${navStyle !== 'color' ? ' primary' : ''}" data-nav="icons">Icons (original)</button>
+      <button class="btn${navStyle === 'color' ? ' primary' : ''}" data-nav="color">Coloured buttons</button></div>` : ''}</label>
     ${trackSettingsHtml()}
     <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>${screenHtml}
     <label style="display:block"><b>Game</b><div class="path">${esc(gameId() ? gameName() : 'not detected yet')}</div></label>
@@ -2489,6 +2492,7 @@ function renderSettings() {
   el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { Native.setScreenMode(b.dataset.mode); renderSettings(); });
   el.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { Native.setPanelWidth(+b.dataset.pw); renderSettings(); });
   const sh = el.querySelector('#selhold'); if (sh) sh.onchange = e => Native.setSelectToggle(e.target.checked);
+  el.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { navStyle = b.dataset.nav; localStorage.setItem('navStyle', navStyle); applyTheme(); renderSettings(); });
   el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
   bindTrackSettings(el);
@@ -3730,8 +3734,11 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!isTextField(
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && isTextField(e.target)) e.target.blur(); }, true);
 // Look: "classic" (GBA/DS menus, default) or "dex" (the dark Pokédex look)
 let theme = localStorage.getItem('theme') || 'classic';
+// tab bar: the original icon bar (default) or coloured GBA-style buttons
+let navStyle = localStorage.getItem('navStyle') || 'icons';
 function applyTheme() {
   document.body.classList.toggle('classic', theme === 'classic');
+  document.body.classList.toggle('colornav', navStyle === 'color');
   // the pixel sizes only make sense when the game's pixel font is there
   document.fonts.load('16px PkPixel').then(f => document.body.classList.toggle('pix', f.length > 0)).catch(() => { });
 }
