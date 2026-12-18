@@ -29,7 +29,8 @@ This project started as [Fire Ash Companion](https://github.com/magicbanana666/f
 | Team | Party with HP, status and held items. Tap a Pokémon for moves (type, power, accuracy, PP), ability, nature, stats and EXP. |
 | Bag | All items per pocket. |
 | Badges | Your badge case plus 8 badge slots per region, and the gym leaders / Elite Four from the walkthrough with their teams. |
-| Guide | The walkthrough shipped with the game (`Helpful Notes`), jumps to your current location. Trainer teams, wild Pokémon and shops are rendered as cards with icons; items in the text get their icon and Pokémon show whether you caught them. Chapter progress ("mark done"), index per region, search, text size, and the other notes (routes, locations, evolutions, …). |
+| Guide · Region guide | Per region: what you can still do in the place you are standing (trainers with their teams, item balls, hidden items, gifts, legendaries/static encounters, move tutors – with an arrow and step count on the current map), then every other place in the region with what is still open, what you haven't found yet and how much opens later in the story. Read live from the game's own event pages and switches, so it is always right for *your* save. When story progress opens something new in a place you have already been (e.g. Mewtwo in Viridian, a new gift in Pallet Town), you get a **"go back there"** alert, a dot on the Guide tab and a link to the matching walkthrough chapter. |
+| Guide · Walkthrough | The walkthrough shipped with the game (`Helpful Notes`), jumps to your current location. Trainer teams, wild Pokémon and shops are rendered as cards with icons; items in the text get their icon and Pokémon show whether you caught them. Chapter progress ("mark done"), index per region, search, text size, and the other notes (routes, locations, evolutions, …). |
 | Cheats | Money, heal party, raise party level, give any item, add any Pokémon, force the next wild Pokémon (and shiny), repel, walk through walls, game speed (1×–5×). |
 | ✎ PokeEditor | From the Team tab: species, nickname, level, nature, ability (incl. hidden), held item, gender, shiny, 4 moves (learnable or any), IVs, EVs and happiness. |
 
@@ -39,6 +40,7 @@ The header shows the location, badges, money, day/night, Pokédex progress and t
 
 * `DualScreenExport.rb` – writes the game state to `DualScreen/*.json` inside the game folder.
 * `DualScreenCheats.rb` – executes cheat / editor commands from the app (only while you walk on the overworld) and writes the data lists for the editor.
+* `DualScreenProgress.rb` – reads all maps once (a few per frame while you stand still, then cached in `DualScreen/progress_cache.dat`) and writes `progress_index.json` (what exists per map) and `progress.json` (what is open now, what story progress just opened, visited maps) for the region guide. Uses only RMXP data with fallbacks for older Essentials, so it can be added to the other games too.
 * `WideScreen.rb` – renders the overworld at 682×384 (16:9) instead of 512×384, so you *see more* instead of stretching. Menus switch to 4:3 behind a fade; battles stay exactly as designed in the centre with the sides filled by a blurred copy of the battle background. The Poké Mart buy/sell screens are shown centred at 4:3 with the map dimmed at the sides. On maps that pack several interiors side by side (separated by a black filler tile, e.g. the Poké Mart map), everything outside the room you are in is blacked out, so the wider view never shows the neighbouring room. Disable it by creating an empty file `DualScreen/no_widescreen` in the game folder.
 
 Everything is wrapped in error handling: a problem in a plugin is logged to `DualScreen/error.txt` / `widescreen_error.txt` and never stops the game.
@@ -75,10 +77,11 @@ cp "Fire Ash/Data/Scripts.rxdata" "Fire Ash/Data/Scripts_backup.rxdata"
 python tools/inject_script.py "Fire Ash/Data/Scripts.rxdata" "Fire Ash/Data/Scripts.rxdata" \
     DualScreenExport game/fireash/DualScreenExport.rb \
     DualScreenCheats game/fireash/DualScreenCheats.rb \
-    WideScreen       game/fireash/WideScreen.rb
+    WideScreen       game/fireash/WideScreen.rb \
+    DualScreenProgress game/fireash/DualScreenProgress.rb
 ```
 
-The tool inserts the three scripts right before `Main` (re-running it replaces them) and verifies the result. To undo, restore your backup.
+The tool inserts the four scripts right before `Main` (re-running it replaces them) and verifies the result. To undo, restore your backup.
 
 ### 2. Install the app
 
@@ -111,7 +114,7 @@ A local signing key (`app/companion.keystore`, git-ignored) is generated on the 
 
 * `tools/extract_scripts.py` – dump `Scripts.rxdata` / `PluginScripts.rxdata` to `.rb` files for reading.
 * `tools/uranium_install.py` – unpacks `Uranium.rgssad` (RGSSAD v1) and injects the Uranium plugin.
-* `tools/test_plugins.rb`, `tools/test_pc_evo.rb`, `tools/test_widescreen.rb` – stub tests for the Fire Ash plugins outside the game. Run with JRuby or MRI (`java -jar jruby.jar tools/test_plugins.rb`).
+* `tools/test_plugins.rb`, `tools/test_pc_evo.rb`, `tools/test_widescreen.rb`, `tools/test_progress.rb` – stub tests for the Fire Ash plugins outside the game. Run with JRuby or MRI (`java -jar jruby.jar tools/test_plugins.rb`).
 * `tools/test_if_plugin.rb` – stub test for the Infinite Fusion plugin (exports, a fused Pokémon, battle, commands).
 * Tested with Fire Ash 3.7, Infinite Fusion 6.9.3 and Uranium 1.4.1 in JoiPlay 1.22 (RPG Maker plugin) on an AYN Thor (Android 13).
 

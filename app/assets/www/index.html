@@ -479,6 +479,44 @@
   .stats .bar, .pcstats .bar { height: 8px; border-radius: 4px; }
   .stats > span, .pcstats > span:not(.ie) { font-weight: 700; color: #c9d3ea; }
 
+  /* Region guide */
+  .rg-al { background: linear-gradient(135deg, rgba(255,179,71,.22), rgba(255,122,61,.08)); border: 1px solid rgba(255,179,71,.45); border-radius: var(--radius); padding: 8px 10px; margin: 0 0 10px; }
+  .rg-al .h { font-weight: 800; color: var(--accent2); font-size: 13px; margin-bottom: 4px; }
+  .rg-al .row { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .rg-al .row .tx { flex: 1; min-width: 0; font-size: 13px; }
+  .rg-al .row .tx b { color: var(--text); }
+  .rg-al .row .tx small { color: var(--muted); display: block; }
+  .rg-al .btn { padding: 4px 9px; font-size: 12px; }
+  .rg-filters { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 8px; }
+  .rg-filters button { border-radius: 999px; padding: 3px 10px; font-size: 12px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+  .rg-filters button.on { background: var(--accent2); color: #1a1426; border-color: var(--accent2); font-weight: 700; }
+  .rg-here { border: 1px solid rgba(122,214,141,.45); border-radius: var(--radius); background: var(--panel); padding: 8px 10px; margin: 0 0 12px; }
+  .rg-here > .h { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .rg-here > .h h2 { margin: 0; font-size: 18px; color: var(--accent2); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rg-sub { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 3px; }
+  .rg-loc { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 6px; }
+  .rg-loc > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
+  .rg-loc > summary::-webkit-details-marker { display: none; }
+  .rg-loc > summary .n { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rg-loc > summary .c { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .rg-loc > summary .c b { color: var(--accent2); font-size: 13px; }
+  .rg-loc.new > summary .n::after { content: 'NEW'; margin-left: 6px; font-size: 10px; font-weight: 800; color: #1a1426; background: var(--accent2); border-radius: 999px; padding: 1px 6px; vertical-align: 2px; }
+  .rg-loc .body { padding: 0 10px 8px; }
+  .rg-todo { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.05); }
+  .rg-todo .ic { width: 32px; height: 32px; flex: 0 0 32px; display: flex; align-items: center; justify-content: center; }
+  .rg-todo .ic img { width: 24px; height: 24px; image-rendering: pixelated; }
+  .rg-todo .ic .k { font-size: 9px; font-weight: 800; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 3px; }
+  .rg-todo .tx { flex: 1; min-width: 0; font-size: 13px; }
+  .rg-todo .tx .l { font-weight: 700; }
+  .rg-todo .tx .s { color: var(--muted); font-size: 11.5px; }
+  .rg-todo .tx .team { display: flex; flex-wrap: wrap; gap: 0 6px; margin-top: 2px; font-size: 11.5px; }
+  .rg-todo .tx .team .m { display: flex; align-items: center; gap: 1px; }
+  .rg-todo .tag.new { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 6px; margin-left: 4px; color: #1a1426; background: var(--accent2); }
+  .rg-todo .dir { font-size: 12px; color: var(--good); white-space: nowrap; font-weight: 700; }
+  .rg-more { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  nav button { position: relative; }
+  nav button .dot { position: absolute; top: 3px; left: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); box-shadow: 0 0 0 2px var(--panel); }
+
   /* Guide header in theme colours */
   .ghead { background: linear-gradient(135deg, rgba(255,203,5,.14), transparent 60%), linear-gradient(180deg, #22304f, #1a2440);
     border: 2px solid #4d6597; box-shadow: inset 0 0 0 2px #121a2e, 0 3px 0 rgba(0,0,0,.35); }
@@ -566,7 +604,7 @@ const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
  * Every in-game plugin writes game_id + features into state.json / static.json.
  * The app shows only the tabs that game supports. The original Fire Ash plugin
  * predates this and writes neither, so no game_id means Fire Ash with everything. */
-const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'badges', 'widescreen'];
+const ALL_FEATURES = ['route', 'map', 'team', 'bag', 'battle', 'pc', 'cheats', 'editor', 'guide', 'progress', 'badges', 'widescreen'];
 const GAMES = {
   fireash: { name: 'Pokémon Fire Ash' },
   infinitefusion: { name: 'Pokémon Infinite Fusion' },
@@ -589,9 +627,9 @@ function applyProfile() {
   document.title = (gameId() ? gameName() + ' · ' : '') + 'Essentials Companion';
   for (const [v, f] of Object.entries(NAV_FEATURE)) {
     const b = document.querySelector(`nav button[data-v="${v}"]`);
-    if (b) b.style.display = (!gameId() || has(f)) ? '' : 'none';
+    if (b) b.style.display = (!gameId() || has(f) || (f === 'guide' && has('progress'))) ? '' : 'none';
   }
-  if (gameId() && NAV_FEATURE[view] && !has(NAV_FEATURE[view])) { setView('route'); return true; }
+  if (gameId() && NAV_FEATURE[view] && !has(NAV_FEATURE[view]) && !(view === 'guide' && has('progress'))) { setView('route'); return true; }
   return false;
 }
 const STAT_IDS = ['HP', 'ATTACK', 'DEFENSE', 'SPECIAL_ATTACK', 'SPECIAL_DEFENSE', 'SPEED'];
@@ -1120,7 +1158,7 @@ const GUIDE_DOCS = [
   ['Sync + Titan Trainers', 'Helpful Notes/Sync + Titan Trainer Notes.txt']
 ];
 const guideCache = {};
-let guideDoc = Number(localStorage.getItem('guideDoc') || 0), guideQuery = '', guideOpen = null, guideAuto = true;
+let guideDoc = localStorage.getItem('guideDoc') !== null ? Number(localStorage.getItem('guideDoc')) : -1, guideQuery = '', guideOpen = null, guideAuto = true;
 
 function parseGuide(text) {
   const lines = text.replace(/\r/g, '').split('\n');
@@ -1279,15 +1317,15 @@ function sectionHtml(s, secs, q) {
 }
 async function renderGuide() {
   const el = document.getElementById('v-guide');
-  if (!el.querySelector('.guidebar')) {
-    el.innerHTML = `<div class="guidebar"><button class="btn" id="gdoc" style="flex:0 0 30%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(GUIDE_DOCS[guideDoc][0])} ▾</button>
+  if (guideDoc === -1 && gameId() && !has('progress')) guideDoc = 0;
+  if (guideDoc !== -1 && gameId() && !has('guide')) guideDoc = -1;
+  if (guideDoc === -1) { renderRegion(); return; }
+  if (!el.querySelector('.guidebar[data-mode="walk"]')) {
+    el.innerHTML = `<div class="guidebar" data-mode="walk"><button class="btn" id="gdoc" style="flex:0 0 30%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(GUIDE_DOCS[guideDoc][0])} ▾</button>
       <input id="gq" type="search" placeholder="Search the guide…"><button class="btn" id="ghere" title="Current location">⌖</button><button class="btn" id="gidx">☰</button>
       <div class="fs"><button class="btn" data-fs="-1">A−</button><button class="btn" data-fs="1">A+</button></div></div><div id="gbody"></div>`;
     const sel = el.querySelector('#gdoc'), q = el.querySelector('#gq');
-    sel.onclick = () => openPicker({ title: 'guides', current: String(guideDoc),
-      items: GUIDE_DOCS.map((d, i) => ({ id: String(i), label: d[0], sub: d[1].split('/').pop() })),
-      onPick: o => { guideDoc = Number(o.id); localStorage.setItem('guideDoc', guideDoc); sel.textContent = GUIDE_DOCS[guideDoc][0] + ' ▾';
-        guideOpen = null; guideAuto = true; renderGuide(); } });
+    sel.onclick = openGuidePicker;
     const applyFs = () => el.style.setProperty('--gfs', (Number(localStorage.getItem('guideFs')) || 14) + 'px');
     applyFs();
     el.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => {
@@ -1345,6 +1383,275 @@ async function renderGuide() {
     guideOpen = Number(b.dataset.s); guideQuery = ''; el.querySelector('#gq').value = ''; renderGuide(); el.scrollTop = 0;
   });
   body.querySelectorAll('[data-done]').forEach(b => b.onclick = () => { toggleDone(b.dataset.done); renderGuide(); });
+}
+
+function openGuidePicker() {
+  const items = (!gameId() || has('progress') ? [{ id: '-1', label: 'Region guide', sub: 'What you can still do here, and where to go back to' }] : [])
+    .concat(!gameId() || has('guide') ? GUIDE_DOCS.map((d, i) => ({ id: String(i), label: d[0], sub: d[1].split('/').pop() })) : []);
+  openPicker({ title: 'guides', current: String(guideDoc), items,
+    onPick: o => { guideDoc = Number(o.id); localStorage.setItem('guideDoc', guideDoc);
+      guideOpen = null; guideAuto = true; const el = document.getElementById('v-guide'); el.innerHTML = ''; el._html = null; renderGuide(); } });
+}
+// Open the walkthrough chapter for a place; with a hint (e.g. "Mewtwo") prefer the chapter that mentions it.
+async function openWalkthrough(place, hint) {
+  guideDoc = 0; localStorage.setItem('guideDoc', 0);
+  document.getElementById('v-guide').innerHTML = '';
+  let pick = null;
+  try {
+    const secs = (await loadGuide(0)).secs, k = norm(place);
+    const hits = secs.filter(s => s.key === k).concat(secs.filter(s => s.key !== k && k.length > 4 && s.key.startsWith(k)));
+    const h = hint && hint.toLowerCase();
+    pick = (h && hits.find(s => s.text.toLowerCase().includes(h))) || hits.find(s => !doneSet().has(s.title)) || hits[hits.length - 1];
+  } catch (e) { }
+  guideOpen = pick ? pick.i : null; guideAuto = !pick; guideQuery = '';
+  if (view !== 'guide') setView('guide'); else renderGuide();
+  document.getElementById('v-guide').scrollTop = 0;
+}
+
+/* ---------------- Region guide ----------------
+ * DualScreen/progress_index.json: per map the trainers, items, gifts, static
+ * encounters and tutors (read from the map files by the plugin).
+ * DualScreen/progress.json: which are open now, which of those opened through
+ * story progress ("gated"), and the visited maps. A gated thing that opens on
+ * a place you have been to before becomes a "go back there" alert. */
+let PINDEX = null, PROG = null, lastPIndexGen = 0, lastProgT = 0, lastPIndexTry = 0;
+let regionSel = null;                    // region number shown, null = where you are
+const regionOpen = new Set();            // expanded location keys
+let regionKinds = localStorage.getItem('rgKinds') || 'all';
+const RG_KINDS = { all: 'All', trainer: 'Trainers', item: 'Items', mon: 'Pokémon', tutor: 'Tutors' };
+const kindGroup = k => k === 'trainer' ? 'trainer' : (k === 'item' || k === 'hidden' || k === 'giftitem') ? 'item' : (k === 'gift' || k === 'static') ? 'mon' : 'tutor';
+
+async function pollProgress() {
+  if (!gameId() || has('progress')) {
+    try {
+      const p = await getJSON('DualScreen/progress.json');
+      if (p.t !== lastProgT) {
+        lastProgT = p.t; PROG = p;
+        if (p.open && (!PINDEX || Date.now() - lastPIndexTry > 30000)) await loadPIndex();
+        checkAlerts();
+        if (view === 'guide' && guideDoc === -1) renderRegion();
+      }
+    } catch (e) { }
+  }
+  setTimeout(pollProgress, document.hidden ? 5000 : 1500);
+}
+async function loadPIndex() {
+  lastPIndexTry = Date.now();
+  try {
+    const x = await getJSON('DualScreen/progress_index.json');
+    if (x.generated !== lastPIndexGen) { lastPIndexGen = x.generated; PINDEX = x; LOCS = null; }
+  } catch (e) { }
+}
+
+// Places: maps grouped by their town map square (a city with its gym, houses and marts)
+let LOCS = null, MAP_LOC = null, locsFor = '';
+function pointName(p) {
+  const pt = STATIC?.regions?.[p[0]]?.points?.find(q => q.x === p[1] && q.y === p[2]);
+  return pt?.name || null;
+}
+function buildLocs() {
+  const key = lastPIndexGen + '|' + lastStaticGen;
+  if (LOCS && locsFor === key) return;
+  locsFor = key; LOCS = {}; MAP_LOC = {};
+  for (const [id, m] of Object.entries(PINDEX.maps)) {
+    const p = m.p, k = p ? p.join(',') : 'm:' + id;
+    const loc = LOCS[k] || (LOCS[k] = { key: k, name: (p && pointName(p)) || m.n, region: p ? p[0] : -1, maps: [] });
+    loc.maps.push(Number(id)); MAP_LOC[id] = loc;
+  }
+}
+function curLoc() {
+  if (!STATE || !LOCS) return null;
+  const id = STATE.map.id;
+  if (MAP_LOC[id]) return MAP_LOC[id];
+  const sp = STATIC?.maps?.[id]?.pos;
+  if (sp && LOCS[[sp[0], sp[1], sp[2]].join(',')]) return LOCS[[sp[0], sp[1], sp[2]].join(',')];
+  return { key: 'cur', name: STATE.map.name, region: STATE.map.pos?.region ?? -1, maps: [id] };
+}
+const openOf = id => PROG?.open?.[id] || [];
+const evOf = (id, e) => PINDEX.maps[id]?.ev.find(x => x.e === e);
+const kindOk = e => regionKinds === 'all' || kindGroup(e.k) === regionKinds;
+// open: in maps you have been to; unexplored: in maps of this place you have not entered yet
+function locCounts(loc) {
+  let open = 0, unexplored = 0, locked = 0;
+  const vis = visitedSet(), cur = STATE?.map?.id;
+  for (const id of loc.maps) {
+    const been = vis.has(id) || id === cur;
+    for (const e of openOf(id)) { const ev = evOf(id, e); if (ev && kindOk(ev)) been ? open++ : unexplored++; }
+    for (const e of PROG?.locked?.[id] || []) { const ev = evOf(id, e); if (ev && kindOk(ev)) locked++; }
+  }
+  return { open, unexplored, locked };
+}
+let _vis = null, _visFor = null;
+const visitedSet = () => { if (_visFor !== PROG) { _visFor = PROG; _vis = new Set((PROG?.visited || []).map(Number)); } return _vis; };
+const locVisited = (loc, vis) => loc.maps.some(id => vis.has(id)) || (STATE && loc.maps.includes(STATE.map.id));
+
+// "Go back" alerts, kept per save file
+const alKey = () => 'rgAlerts:' + (PROG?.save || '');
+function alerts() { try { return JSON.parse(localStorage.getItem(alKey())); } catch (e) { return null; } }
+function checkAlerts() {
+  if (!PROG?.open || !PINDEX) return;
+  buildLocs();
+  const gated = Object.entries(PROG.gated || {}).flatMap(([m, l]) => l.map(e => m + ':' + e));
+  const open = new Set(Object.entries(PROG.open).flatMap(([m, l]) => l.map(e => m + ':' + e)));
+  const st = alerts();
+  if (!st) { localStorage.setItem(alKey(), JSON.stringify({ base: gated, list: [] })); updateGuideDot(); return; }
+  const base = new Set(st.base), vis = visitedSet(), here = curLoc()?.key, fresh = new Set();
+  for (const k of gated) {
+    if (base.has(k)) continue;
+    const [m, e] = k.split(':'), loc = MAP_LOC[m], ev = evOf(m, Number(e));
+    if (!loc || !ev || ev.k === 'tutor' || !locVisited(loc, vis)) continue;
+    if (loc.key !== here) fresh.add(loc.name);
+    if (!st.list.some(a => a.k === k)) st.list.push({ k, t: Date.now() });
+  }
+  st.list = st.list.filter(a => open.has(a.k));
+  st.base = gated;
+  localStorage.setItem(alKey(), JSON.stringify(st));
+  if (fresh.size) toast('New in ' + [...fresh].join(', ') + ' – go back there (Guide)');
+  updateGuideDot();
+}
+function updateGuideDot() {
+  const b = document.querySelector('nav button[data-v="guide"]'); if (!b) return;
+  const here = curLoc()?.key;
+  const n = (alerts()?.list || []).filter(a => MAP_LOC?.[a.k.split(':')[0]]?.key !== here).length;
+  let d = b.querySelector('.dot');
+  if (n && !d) { d = document.createElement('i'); d.className = 'dot'; b.prepend(d); }
+  if (!n && d) d.remove();
+}
+function dismissAlerts(locKey) {
+  const st = alerts(); if (!st) return;
+  st.list = st.list.filter(a => MAP_LOC[a.k.split(':')[0]]?.key !== locKey);
+  localStorage.setItem(alKey(), JSON.stringify(st)); updateGuideDot(); renderRegion();
+}
+
+const KIND_TAG = { trainer: 'VS', static: 'PKMN', gift: 'GIFT', giftitem: 'GIFT', item: 'ITEM', hidden: 'ITEM', tutor: 'TUTOR' };
+const KIND_SUB = { static: 'Battle / catch', gift: 'Gift Pokémon', giftitem: 'Talk to get it', item: 'Item ball', hidden: 'Hidden item – search the spot', tutor: 'Move tutor' };
+function arrowTo(e) {
+  const dx = e.x - STATE.map.x, dy = e.y - STATE.map.y;
+  if (!dx && !dy) return 'here';
+  const a = Math.atan2(dy, dx) * 180 / Math.PI, arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+  return arrows[((Math.round(a / 45) % 8) + 8) % 8] + ' ' + (Math.abs(dx) + Math.abs(dy));
+}
+function todoRow(mapId, e, newKeys, times = 1) {
+  let ic = '';
+  if (e.sp) { const sp = speciesInfo(e.sp); if (sp.icon) ic = `<div class="icon s32" style="background-image:url('${img(sp.icon)}')"></div>`; }
+  else if (e.it && ITEMS_BY_ID?.[e.it]?.icon) ic = `<img src="${img(ITEMS_BY_ID[e.it].icon)}" onerror="this.remove()">`;
+  if (!ic) ic = `<span class="k">${KIND_TAG[e.k] || ''}</span>`;
+  const sub = e.k === 'trainer' ? (e.team && e.team.length ? 'Trainer · up to Lv ' + Math.max(...e.team.map(t => t[1])) : 'Trainer') : KIND_SUB[e.k] || '';
+  const team = e.team ? `<div class="team">${e.team.map(([n, lv]) => miniMon(n, `<small>${lv}</small>`)).join('')}</div>` : '';
+  const here = STATE && STATE.map.id === mapId;
+  return `<div class="rg-todo"><div class="ic">${ic}</div><div class="tx"><span class="l">${esc(e.l)}${times > 1 ? ' ×' + times : ''}</span>${newKeys.has(mapId + ':' + e.e) ? '<span class="tag new">NEW</span>' : ''}
+    <div class="s">${esc(sub)} · ${e.x},${e.y}</div>${team}</div>${here ? `<span class="dir">${arrowTo(e)}</span>` : ''}</div>`;
+}
+const KIND_ORDER_JS = { trainer: 0, static: 1, gift: 2, giftitem: 3, item: 4, hidden: 5, tutor: 6 };
+function locBody(loc, newKeys) {
+  let html = '';
+  const cur = STATE?.map?.id;
+  const groups = loc.maps.map(id => [id, openOf(id).map(e => evOf(id, e)).filter(e => e && kindOk(e))]).filter(g => g[1].length);
+  const vs = visitedSet(), rank = id => id === cur ? 0 : vs.has(id) ? 1 : 2;
+  groups.sort((a, b) => rank(a[0]) - rank(b[0]) || a[0] - b[0]);
+  for (const [id, evs] of groups) {
+    const been = visitedSet().has(id) || cur === id;
+    if (groups.length > 1 || PINDEX.maps[id].n !== loc.name || !been) html += `<div class="rg-sub">${esc(PINDEX.maps[id].n)}${cur === id ? ' · you are here' : been ? '' : ' · not entered yet'}</div>`;
+    // the same trainer/item several times on one map (rematches, story versions): one row
+    const seen = new Map();
+    for (const e of evs.sort((a, b) => KIND_ORDER_JS[a.k] - KIND_ORDER_JS[b.k])) {
+      const k = e.k + '|' + e.l, x = seen.get(k);
+      x ? x.n++ : seen.set(k, { e, n: 1 });
+    }
+    html += [...seen.values()].map(({ e, n }) => todoRow(id, e, newKeys, n)).join('');
+  }
+  const c = locCounts(loc);
+  if (!html) html = '<div class="rg-more">Nothing left to do here' + (regionKinds !== 'all' ? ' (with this filter)' : '') + '.</div>';
+  if (c.locked) html += `<div class="rg-more">+${c.locked} more later in the story</div>`;
+  if (!gameId() || has('guide')) html += `<div style="margin-top:6px"><button class="btn" data-walk="${esc(loc.name)}">Walkthrough: ${esc(loc.name)} ›</button></div>`;
+  return html;
+}
+const regionName = r => r < 0 ? 'Other places' : (STATIC?.regions?.[r]?.name || 'Region ' + (r + 1));
+function renderRegion() {
+  const el = document.getElementById('v-guide');
+  if (!el.querySelector('.guidebar[data-mode="region"]')) {
+    el.innerHTML = `<div class="guidebar" data-mode="region"><button class="btn" id="gdoc" style="flex:0 0 auto">Region guide ▾</button>
+      <button class="btn" id="rgreg" style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button>
+      <button class="btn" id="rghere" title="Current region">⌖</button></div><div id="rgbody"></div>`;
+    el.querySelector('#gdoc').onclick = openGuidePicker;
+    el.querySelector('#rghere').onclick = () => { regionSel = null; renderRegion(); el.scrollTop = 0; };
+    el.querySelector('#rgreg').onclick = () => {
+      if (!PINDEX) return;
+      buildLocs();
+      const regs = [...new Set(Object.values(LOCS).map(l => l.region))].sort((a, b) => (a < 0) - (b < 0) || a - b);
+      openPicker({ title: 'regions', current: String(regionSel ?? curLoc()?.region), items: regs.map(r => ({ id: String(r), label: regionName(r) })),
+        onPick: o => { regionSel = Number(o.id); renderRegion(); el.scrollTop = 0; } });
+    };
+  }
+  const body = el.querySelector('#rgbody'), regBtn = el.querySelector('#rgreg');
+  if (!PROG) { regBtn.textContent = '–'; if (setHTML(body, `<div class="empty">Waiting for ${esc(gameName())}…</div>`)) bindRegion(body); return; }
+  if (!PROG.open || !PINDEX) { regBtn.textContent = '–'; setHTML(body, `<div class="empty">Reading the game's maps… ${PROG.building ?? 0}%<br><small>Only the first time, while you stand still.</small></div>`); return; }
+  buildLocs();
+  const here = curLoc(), vis = visitedSet(), region = regionSel ?? here?.region ?? 0;
+  const st = alerts() || { list: [] }, newKeys = new Set(st.list.map(a => a.k));
+  regBtn.textContent = regionName(region) + ' ▾';
+  let html = '';
+  // "go back" alerts, from every region
+  const byLoc = {};
+  for (const a of st.list) {
+    const [m, e] = a.k.split(':'), loc = MAP_LOC[m], ev = evOf(m, Number(e));
+    if (!loc || !ev || loc.key === here?.key) continue;
+    (byLoc[loc.key] = byLoc[loc.key] || { loc, evs: [] }).evs.push(ev);
+  }
+  const al = Object.values(byLoc);
+  if (al.length) html += `<div class="rg-al"><div class="h">Go back – something new opened</div>${al.map(({ loc, evs }) => {
+    const rn = loc.region >= 0 && loc.region !== here?.region ? ' · ' + esc(regionName(loc.region)) : '';
+    const hint = evs[0].l.replace(/ (Lv|×|Egg).*$/, '').split(' ').pop();
+    return `<div class="row"><div class="tx"><b>${esc(loc.name)}</b>${rn}<small>${evs.map(e => esc(e.l)).join(' · ')}</small></div>
+      <button class="btn" data-show="${esc(loc.key)}">Show</button>${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-hint="${esc(hint)}">Guide</button>` : ''}
+      <button class="btn" data-dismiss="${esc(loc.key)}">✕</button></div>`;
+  }).join('')}</div>`;
+  html += `<div class="rg-filters">${Object.entries(RG_KINDS).map(([k, l]) => `<button data-kind="${k}" class="${regionKinds === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  // where you are
+  if (here && region === here.region) {
+    const c = locCounts(here);
+    html += `<div class="rg-here"><div class="h"><h2>${esc(here.name)}</h2><span class="chip on">you are here</span><span class="chip">${c.open} open</span></div>
+      ${locBody(here, newKeys)}</div>`;
+  }
+  // the rest of the region
+  const locs = Object.values(LOCS).filter(l => l.region === region && l.key !== here?.key).map(l => ({ l, c: locCounts(l), v: locVisited(l, vis) }));
+  const row = ({ l, c }) => {
+    const isNew = l.maps.some(id => openOf(id).some(e => newKeys.has(id + ':' + e)));
+    const open = regionOpen.has(l.key);
+    return `<details class="rg-loc${isNew ? ' new' : ''}" data-loc="${esc(l.key)}"${open ? ' open' : ''}><summary><span class="n">${esc(l.name)}</span>
+      <span class="c">${c.open ? `<b>${c.open}</b> open` : c.unexplored ? '' : '✓ done'}${c.unexplored ? (c.open ? ' · ' : '') + c.unexplored + ' to find' : ''}${c.locked ? ' · ' + c.locked + ' later' : ''}</span></summary>
+      <div class="body">${open ? locBody(l, newKeys) : ''}</div></details>`;
+  };
+  const byName = (a, b) => a.l.name.localeCompare(b.l.name);
+  const visited = locs.filter(x => x.v && (x.c.open || x.c.unexplored)).sort((a, b) => b.c.open - a.c.open || b.c.unexplored - a.c.unexplored || byName(a, b));
+  const unvisited = locs.filter(x => !x.v && x.c.unexplored).sort(byName);
+  const cleared = locs.filter(x => x.v && !x.c.open && !x.c.unexplored).sort(byName);
+  if (visited.length) html += `<div class="rg-sub">Still open where you have been (${visited.length})</div>` + visited.map(row).join('');
+  if (unvisited.length) html += `<div class="rg-sub">Not visited yet (${unvisited.length})</div>` + unvisited.map(row).join('');
+  if (cleared.length) html += `<div class="rg-sub">Cleared (${cleared.length})</div>` + cleared.map(row).join('');
+  if (!locs.length && !(here && region === here.region)) html += '<div class="empty">Nothing found for this region.</div>';
+  if (setHTML(body, html)) bindRegion(body);
+}
+function bindRegion(body) {
+  body.querySelectorAll('details.rg-loc').forEach(d => d.ontoggle = () => {
+    const k = d.dataset.loc, b = d.querySelector('.body');
+    if (d.open) {
+      regionOpen.add(k);
+      if (LOCS[k] && !b.innerHTML) { b.innerHTML = locBody(LOCS[k], new Set((alerts()?.list || []).map(a => a.k))); bindRegionButtons(b); }
+    } else regionOpen.delete(k);
+    body._html = null;   // the DOM no longer matches the cached HTML
+  });
+  body.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { regionKinds = b.dataset.kind; localStorage.setItem('rgKinds', regionKinds); renderRegion(); });
+  body.querySelectorAll('[data-show]').forEach(b => b.onclick = () => {
+    const l = LOCS[b.dataset.show]; if (!l) return;
+    regionSel = l.region; regionOpen.add(l.key); renderRegion();
+    document.querySelector(`#v-guide details[data-loc="${CSS.escape(l.key)}"]`)?.scrollIntoView({ block: 'start' });
+  });
+  body.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = () => dismissAlerts(b.dataset.dismiss));
+  bindRegionButtons(body);
+}
+function bindRegionButtons(root) {
+  root.querySelectorAll('[data-walk]').forEach(b => b.onclick = () => openWalkthrough(b.dataset.walk, b.dataset.hint));
 }
 
 /* ---------------- Badges ---------------- */
@@ -1646,7 +1953,8 @@ function render() {
   if (view === 'cheats' && !document.activeElement?.matches?.('#v-cheats input')) renderCheats();
   if (view === 'guide') {
     const place = String(STATE?.map?.id);
-    if (place !== lastGuidePlace) { lastGuidePlace = place; if (guideOpen === null && !guideQuery && guideAuto) renderGuide(); }
+    if (guideDoc === -1) renderRegion();
+    else if (place !== lastGuidePlace) { lastGuidePlace = place; if (guideOpen === null && !guideQuery && guideAuto) renderGuide(); }
   }
   if (view === 'map') {
     const key = JSON.stringify([STATE?.map?.pos, STATE?.map?.id, lastStaticGen, mapRegion, spoilers, STATE?.owned?.length, STATE?.seen?.length]);
@@ -1683,7 +1991,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && isTextField
 setView(view);
 // icon animation: one class flip every 300 ms, only while visible
 setInterval(() => { if (!document.hidden) document.body.classList.toggle('f2'); }, 300);
-poll(); pollStatic(); pollPerf(); pollResult();
+poll(); pollStatic(); pollPerf(); pollResult(); pollProgress();
 </script>
 </body>
 </html>
