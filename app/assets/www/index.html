@@ -2503,7 +2503,7 @@ function renderSettings() {
  * Navigation: NAV_MAIN are the buttons in the bar; every other nav button or
  * <section class="view"> (except the auto tabs Battle/PC and Settings) goes to the
  * "▦" MORE grid automatically, so new tabs need no change here. */
-const NAV_MAIN = ['home', 'team', 'map', 'bag', 'guide'];
+const NAV_MAIN = ['home', 'route', 'team', 'map', 'bag', 'guide'];
 const NAV_FIXED = ['battle', 'pc', 'set'];
 const navBtn = v => document.querySelector(`nav button[data-v="${v}"]`);
 // views that have no nav button of their own (they live in the MORE grid)
@@ -2595,7 +2595,7 @@ const SC_ACTIONS = [
   { id: 'pc_items', ico: '📦', label: 'Item storage', feat: 'field', ow: true, run: () => send({ op: 'pc_items' }, 'Opening item storage…') },
   { id: 'wildpin', ico: '📌', label: 'Wild pin', feat: 'route', run: () => setView('route') }
 ];
-const SC_DEFAULT = ['heal', 'repel', 'speed', 'pc_open', 'v:route', 'wildpin', 'v:badges', 'v:cheats'];
+const SC_DEFAULT = ['heal', 'repel', 'speed', 'pc_open', 'wildpin', 'v:badges', 'v:cheats', 'v:dex'];
 function scCatalog() {
   const tabs = NAV_MAIN.filter(v => v !== 'home').concat(moreViews())
     .map(v => ({ id: 'v:' + v, tab: v, ico: viewIcon(v) || '▦', label: viewLabel(v), ok: () => viewOn(v), run: () => setView(v) }));
