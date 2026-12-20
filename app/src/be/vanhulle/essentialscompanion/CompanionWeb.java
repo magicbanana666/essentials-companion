@@ -229,6 +229,12 @@ public final class CompanionWeb {
         public String getGameDir() { return gameDir(ctx); }
 
         @JavascriptInterface
+        public String getAppVersion() {
+            try { return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName; }
+            catch (Exception e) { return "?"; }
+        }
+
+        @JavascriptInterface
         public void setGameDir(String dir) { prefs(ctx).edit().putString("gameDir", dir).putBoolean("gameDirPinned", true).apply(); }
 
         /** Back to automatic: follow whichever supported game is running. */

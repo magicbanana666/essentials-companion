@@ -863,6 +863,11 @@
   .bfoes { display: grid; gap: 6px; margin-bottom: 8px; }
   .bfoes.n2 { grid-template-columns: 1fr 1fr; }
   .bfoe { margin: 0; padding: 6px 8px; }
+  .bfoe .tchart { border-top: 1px solid var(--line, rgba(255,255,255,.12)); margin-top: 6px; padding-top: 1px; }
+  .bfoes.n2 .tchart .lbl { width: 100%; }
+  .tchart .x4 { color: var(--good); margin-left: 2px; }
+  .tchart .x025 { color: var(--bad); margin-left: 2px; }
+  .appver { margin-top: 14px; text-align: center; color: var(--muted); font-size: 12px; }
   .bfoe .bnm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bfoe .bnm span { color: var(--muted); font-weight: 500; font-size: 12px; }
   .bfoe .btypes { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
@@ -1183,6 +1188,15 @@ function setHTML(el, html) {
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const img = p => p ? G + encodeURI(p).replace(/#/g, '%23') : '';
 const typeBadge = t => `<span class="tp" style="background:${TYPE_COLORS[t] || '#666'}">${esc(t)}</span>`;
+// Foe weaknesses / resistances / immunities (from f.chart), as in the old battle screen
+function typeChart(f) {
+  const c = f.chart || { weak: {}, resist: {}, immune: [] };
+  const weak = Object.entries(c.weak || {}).sort((a, b) => b[1] - a[1]).map(([t, m]) => typeBadge(t) + (m >= 4 ? '<b class="x4">4×</b>' : '')).join(' ');
+  const res = Object.entries(c.resist || {}).sort((a, b) => a[1] - b[1]).map(([t, m]) => typeBadge(t) + (m > 0 && m <= .25 ? '<b class="x025">¼×</b>' : '')).join(' ');
+  return `<div class="tchart"><div class="chartrow"><span class="lbl">Weak to</span>${weak || '–'}</div>
+    <div class="chartrow"><span class="lbl">Resists</span>${res || '–'}</div>
+    ${(c.immune || []).length ? `<div class="chartrow"><span class="lbl">Immune</span>${c.immune.map(typeBadge).join(' ')}</div>` : ''}</div>`;
+}
 const effLabel = m => m === 0 ? ['x0', 'no effect'] : m >= 4 ? ['x4', '4×'] : m >= 2 ? ['x2', '2×'] : m <= .25 ? ['x025', '¼×'] : m < 1 ? ['x05', '½×'] : null;
 const norm = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/♂/g, 'M').replace(/♀/g, 'F').replace(/[^A-Z0-9]/g, '');
 
@@ -2488,7 +2502,8 @@ function renderSettings() {
       <div class="path">File access: ${access ? 'ok' : 'NOT granted'}<br>
       static.json: ${STATIC ? 'loaded (' + Object.keys(STATIC.encounters).length + ' places with encounters)' : 'not found yet'}<br>
       editor.json: ${EDITOR ? 'loaded (' + EDITOR.species.length + ' species, ' + EDITOR.moves.length + ' moves, ' + EDITOR.items.length + ' items)' : 'not found yet'}<br>
-      state.json: ${STATE ? 'live' : 'not found yet'}</div></label>${has('field') ? fieldSettingsHtml() : ''}`;
+      state.json: ${STATE ? 'live' : 'not found yet'}</div></label>${has('field') ? fieldSettingsHtml() : ''}
+    <div class="appver">Essentials Companion ${window.Native && Native.getAppVersion ? 'v' + esc(Native.getAppVersion()) : ''}</div>`;
   el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { Native.setScreenMode(b.dataset.mode); renderSettings(); });
   el.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { Native.setPanelWidth(+b.dataset.pw); renderSettings(); });
   const sh = el.querySelector('#selhold'); if (sh) sh.onchange = e => Native.setSelectToggle(e.target.checked);
@@ -3126,7 +3141,7 @@ function foeStrip(f) {
     <div style="flex:1;min-width:0"><div class="bnm">${f.owned ? '<i class="ball"></i> ' : ''}${esc(f.name)} <span>Lv ${f.level}</span></div>
     <div class="btypes">${f.types.map(typeBadge).join(' ')}${STATUS[f.status] ? ` <span class="st" style="background:${STATUS[f.status][1]}">${STATUS[f.status][0]}</span>` : ''}</div>
     <div class="hp"><i style="width:${Math.round(fr * 100)}%;background:${col}"></i></div>
-    <div class="row"><span>${Math.round(fr * 100)}% HP</span>${stagePills(f.stages)}</div></div></div></div>`;
+    <div class="row"><span>${Math.round(fr * 100)}% HP</span>${stagePills(f.stages)}</div></div></div>${typeChart(f)}</div>`;
 }
 const stagePills = st => Object.entries(st || {}).map(([k, v]) => `<span class="stg ${v > 0 ? 'up' : 'dn'}">${STAGE_SHORT[k] || k} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
 function renderSuggestions(b) {
@@ -3168,8 +3183,6 @@ function renderInfo(b) {
       `<div class="tm${m.fainted ? ' fnt' : ''}${m.active ? ' act' : ''}" title="${esc(m.name)}"><div class="icon s32" style="background-image:url('${img(m.icon)}')"></div><small>Lv${m.level}</small></div>`).join('')}</div>`;
   }
   for (const f of b.foes) {
-    const c = f.chart || { weak: {}, resist: {}, immune: [] };
-    const weak = Object.entries(c.weak).sort((a, b) => b[1] - a[1]).map(([t, m]) => typeBadge(t) + (m >= 4 ? '<b class="x4">4×</b>' : '')).join(' ');
     const ev = (f.ev_yield || []).map((v, k) => v ? `+${v} ${STAT_NAMES[k]}` : '').filter(Boolean).join(', ');
     const me = b.mine[0], many = b.mine.length > 1;
     const mvs = (f.moves || []).map(fm =>
@@ -3184,9 +3197,6 @@ function renderInfo(b) {
       <div class="kv"><span class="k">Stages</span><span class="v">${stagePills(f.stages) || '—'}</span></div>
       ${ev ? `<div class="kv"><span class="k">EV yield</span><span class="v">${ev}</span></div>` : ''}
       ${f.ivs ? `<div class="kv"><span class="k">IVs</span><span class="v">${showIVs ? `<span class="ivs">${f.ivs.map((v, k) => `<span>${STAT_NAMES[k]} <b class="${v === 31 ? 'max' : ''}">${v}</b></span>`).join('')}</span>` : ''}<button class="btn small" data-ivs>${showIVs ? 'Hide' : 'Show IVs'}</button></span></div>` : ''}
-      <div class="chartrow"><span class="lbl">Weak to</span>${weak || '–'}</div>
-      <div class="chartrow"><span class="lbl">Resists</span>${Object.keys(c.resist).map(typeBadge).join(' ') || '–'}</div>
-      ${c.immune.length ? `<div class="chartrow"><span class="lbl">Immune</span>${c.immune.map(typeBadge).join(' ')}</div>` : ''}
       ${mvs ? `<div class="kv mvs"><span class="k">Moves${me ? ` <small>vs ${many ? 'your team' : esc(me.name)}</small>` : ''}</span></div>${mvs}` : ''}</div>`;
   }
   return h;
