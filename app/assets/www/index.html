@@ -55,9 +55,9 @@
   .icon.s32 { width: 32px; height: 32px; background-size: 64px 32px; }
   .icon.s64 { width: 64px; height: 64px; background-size: 128px 64px; }
   /* 2-frame icon animation, driven by a body class (setInterval at the bottom) */
-  body.f2 .icon:not(.sil) { background-position: -48px 0; }
-  body.f2 .icon.s32:not(.sil) { background-position: -32px 0; }
-  body.f2 .icon.s64:not(.sil) { background-position: -64px 0; }
+  .f2 .icon:not(.sil) { background-position: -48px 0; }
+  .f2 .icon.s32:not(.sil) { background-position: -32px 0; }
+  .f2 .icon.s64:not(.sil) { background-position: -64px 0; }
   .mon .info { min-width: 0; flex: 1; }
   .mon .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
   .mon .meta { color: var(--muted); font-size: 12px; }
@@ -385,7 +385,7 @@
   .live { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--dexdark), inset -4px -4px 0 rgba(0,0,0,.25);
     background: radial-gradient(circle at 35% 32%, #fff 0 13%, #9a9fb0 14% 40%, #5d6273 75%); }
   .live.ok { background: radial-gradient(circle at 35% 32%, #fff 0 13%, #8fd3ff 14% 30%, var(--lens) 55%, #1667b8 100%);
-    box-shadow: 0 0 0 2px var(--dexdark), 0 0 12px rgba(63,169,245,.8), inset -4px -4px 0 rgba(0,0,0,.2); animation: lens 2.4s ease-in-out infinite; }
+    box-shadow: 0 0 0 2px var(--dexdark), 0 0 12px rgba(63,169,245,.8), inset -4px -4px 0 rgba(0,0,0,.2); }
   @keyframes lens { 50% { box-shadow: 0 0 0 2px var(--dexdark), 0 0 4px rgba(63,169,245,.4), inset -4px -4px 0 rgba(0,0,0,.2); } }
   .leds { display: flex; gap: 5px; align-self: flex-start; margin-top: 3px; }
   .leds i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(0,0,0,.45); }
@@ -455,7 +455,7 @@
 
   /* ---- polish ---- */
   header .chip { font-size: 14px; padding: 3px 8px; border-width: 2px; border-radius: 7px; }
-  #chipfps.good { display: none; }            /* only show the FPS when the game runs slow */
+  body.fps-slow #chipfps.good { display: none; }   /* Settings: FPS only when the game runs slow */
   header .loc .sub { font-size: 12.5px; }
   main .chip, .overlay .chip { font-family: inherit; font-size: 12px; line-height: 1.3; padding: 3px 9px; border-radius: 999px;
     background: rgba(255,255,255,.08); color: #dfe6f5; border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
@@ -1213,6 +1213,15 @@ function toast(msg, ok = true) {
   clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 2600);
 }
 
+let scrollUntil = 0, renderTimer = null;
+const isScrolling = () => Date.now() < scrollUntil;
+['scroll', 'touchmove', 'wheel'].forEach(ev => document.addEventListener(ev, () => { scrollUntil = Date.now() + 400; }, { capture: true, passive: true }));
+// New game data while scrolling: render once the scrolling stops (a rebuild mid-scroll stutters)
+function renderSoon() {
+  clearTimeout(renderTimer);
+  if (isScrolling()) { renderTimer = setTimeout(renderSoon, scrollUntil - Date.now() + 30); return; }
+  render();
+}
 async function getJSON(path) {
   const r = await fetch(G + path + '?' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error(r.status);
@@ -1224,7 +1233,7 @@ let lastPcT = 0;
 async function pollPC() {
   try {
     const p = await getJSON('DualScreen/pc.json');
-    if (p.t !== lastPcT) { lastPcT = p.t; PC = p; render(); }
+    if (p.t !== lastPcT) { lastPcT = p.t; PC = p; renderSoon(); }
   } catch (e) { if (PC) { PC = null; lastPcT = 0; render(); } }
 }
 let stateFails = 0;
@@ -1232,7 +1241,7 @@ async function poll() {
   try {
     const s = await getJSON('DualScreen/state.json');
     lastOk = Date.now(); stateFails = 0;
-    if (s.t !== lastT) { lastT = s.t; STATE = s; render(); }
+    if (s.t !== lastT) { lastT = s.t; STATE = s; renderSoon(); }
     await pollPC();
   } catch (e) {
     // state.json is removed when the game boots: no save loaded yet -> clear the screen
@@ -1252,7 +1261,8 @@ async function pollStatic() {
   } catch (e) { }
   setTimeout(pollStatic, STATIC && EDITOR ? 15000 : 2000);
 }
-let lastPerfT = 0, PERF = null;
+let lastPerfT = 0, PERF = null, fpsSlowOnly = localStorage.getItem('fpsSlow') === '1';
+document.body.classList.toggle('fps-slow', fpsSlowOnly);
 async function pollPerf() {
   const chip = document.getElementById('chipfps');
   try {
@@ -2493,7 +2503,8 @@ function renderSettings() {
       <button class="btn${navStyle !== 'color' ? ' primary' : ''}" data-nav="icons">Icons (original)</button>
       <button class="btn${navStyle === 'color' ? ' primary' : ''}" data-nav="color">Coloured buttons</button></div>` : ''}</label>
     ${trackSettingsHtml()}
-    <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>${screenHtml}
+    <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>
+    <label><input type="checkbox" id="fpsslow" ${fpsSlowOnly ? 'checked' : ''}> Show the FPS only when the game runs slow</label>${screenHtml}
     <label style="display:block"><b>Game</b><div class="path">${esc(gameId() ? gameName() : 'not detected yet')}</div></label>
     <label style="display:block"><b>Game folder</b> <span style="color:var(--muted)">(${pinned ? 'fixed' : 'automatic: follows the game you start'})</span><div class="path">${esc(dir)}</div>
       ${pinned ? '<button class="btn primary" style="margin:6px 6px 0 0" id="dirauto">Automatic</button>' : ''}
@@ -2507,6 +2518,7 @@ function renderSettings() {
   el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { Native.setScreenMode(b.dataset.mode); renderSettings(); });
   el.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { Native.setPanelWidth(+b.dataset.pw); renderSettings(); });
   const sh = el.querySelector('#selhold'); if (sh) sh.onchange = e => Native.setSelectToggle(e.target.checked);
+  el.querySelector('#fpsslow').onchange = e => { fpsSlowOnly = e.target.checked; localStorage.setItem('fpsSlow', fpsSlowOnly ? '1' : '0'); document.body.classList.toggle('fps-slow', fpsSlowOnly); };
   el.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { navStyle = b.dataset.nav; localStorage.setItem('navStyle', navStyle); applyTheme(); renderSettings(); });
   el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
@@ -3755,7 +3767,14 @@ function applyTheme() {
 applyTheme();
 setView(view);
 // icon animation: one class flip every 300 ms, only while visible
-setInterval(() => { if (!document.hidden) document.body.classList.toggle('f2'); }, 300);
+// Icon animation: toggled on the active view only (not <body>: that restyles the whole page)
+// and paused while scrolling.
+setInterval(() => {
+  if (document.hidden || isScrolling()) return;
+  document.body.classList.remove('f2');
+  const v = document.querySelector('.view.active') || document.querySelector('main');
+  if (v) v.classList.toggle('f2');
+}, 400);
 poll(); pollStatic(); pollPerf(); pollResult(); pollProgress();
 </script>
 </body>
