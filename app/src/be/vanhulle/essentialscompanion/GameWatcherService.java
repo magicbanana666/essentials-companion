@@ -151,6 +151,14 @@ public class GameWatcherService extends AccessibilityService {
         super.onServiceConnected();
         instance = this;
         updateKeyFilter();
+        // After an app update (or a service restart) no window event comes while the game
+        // keeps running: if a game is alive right now, show the companion again.
+        handler.postDelayed(() -> {
+            if (shown() || CompanionWeb.runningGame(ALIVE_FRESH_MS, Long.MAX_VALUE) == null) return;
+            gameOnTop = true;
+            gameOnTopSince = System.currentTimeMillis();
+            startPolling();
+        }, 1500);
     }
 
     @Override
