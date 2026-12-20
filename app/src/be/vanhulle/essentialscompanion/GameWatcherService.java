@@ -258,6 +258,7 @@ public class GameWatcherService extends AccessibilityService {
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                             | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                             | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
                     PixelFormat.OPAQUE);
             Point size = realSize(d);
@@ -265,6 +266,7 @@ public class GameWatcherService extends AccessibilityService {
             overlayLp.height = size.y;
             overlayLp.setTitle("Essentials Companion");
             overlay = CompanionWeb.create(dc, this::setOverlayFocusable);
+            watchFocus(overlay);
             overlayWm.addView(overlay, overlayLp);
         } catch (Exception e) {
             destroyWeb(overlayWm, overlay, overlay);
@@ -367,6 +369,7 @@ public class GameWatcherService extends AccessibilityService {
                 java.io.File running = CompanionWeb.runningGame(ALIVE_FRESH_MS, Long.MAX_VALUE);
                 if (running != null) CompanionWeb.useGame(this, running);
                 panelWeb = CompanionWeb.create(mainCtx, this::setOverlayFocusable);
+                watchFocus(panelWeb);
                 panel = new FrameLayout(mainCtx);
                 panel.addView(panelWeb, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
                 panelLp = new WindowManager.LayoutParams(w, mainSize().y,
@@ -374,6 +377,7 @@ public class GameWatcherService extends AccessibilityService {
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                                 | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                         PixelFormat.TRANSLUCENT);   // the part not yet slid in shows the game
                 panelLp.gravity = Gravity.TOP | Gravity.RIGHT;
@@ -486,6 +490,34 @@ public class GameWatcherService extends AccessibilityService {
         });
     }
 
+    /** The page asks for focus only while a text field is used, and gives it back on
+     *  "focusout". That event does not come when the keyboard is closed with Back (the
+     *  field stays focused) or when the field is re-rendered away: then the overlay kept
+     *  the focus and the controller no longer reached the game. So also give the focus
+     *  back here whenever the keyboard hides or the window loses focus. */
+    boolean imeShown = false;
+    void watchFocus(WebView web) {
+        web.setOnApplyWindowInsetsListener((v, insets) -> {
+            boolean ime = insets.isVisible(android.view.WindowInsets.Type.ime());
+            if (imeShown && !ime) releaseFocus(web);
+            imeShown = ime;
+            return v.onApplyWindowInsets(insets);
+        });
+        web.getViewTreeObserver().addOnWindowFocusChangeListener(has -> { if (!has) releaseFocus(web); });
+    }
+
+    void releaseFocus(WebView web) {
+        setOverlayFocusable(false);
+        resetPageFocus(web);
+    }
+
+    static void resetPageFocus(WebView web) {
+        if (web == null) return;
+        try {
+            web.evaluateJavascript("try{document.activeElement&&document.activeElement.blur();focusWanted=false;}catch(e){}", null);
+        } catch (Exception ignored) { }
+    }
+
     /** Closing the panel while typing: give the focus back to the game. */
     void dropFocus() {
         if (panelLp == null || panel == null || (panelLp.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) return;
@@ -493,6 +525,7 @@ public class GameWatcherService extends AccessibilityService {
         if (imm != null && panelWeb != null) imm.hideSoftInputFromWindow(panelWeb.getWindowToken(), 0);
         panelLp.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         try { mainWm.updateViewLayout(panel, panelLp); } catch (Exception ignored) { }
+        resetPageFocus(panelWeb);
     }
 
     @Override

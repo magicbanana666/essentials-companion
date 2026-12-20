@@ -356,7 +356,7 @@
   .boxgrid .sl { aspect-ratio: 1; border-radius: 8px; background: rgba(255,255,255,.04); display: grid; place-items: center; position: relative; }
   .boxgrid .sl.cur { outline: 2px solid var(--accent); background: rgba(255,122,61,.18); }
   .boxgrid .sl .icon { width: 40px; height: 40px; background-size: 80px 40px; }
-  body.f2 .boxgrid .sl .icon:not(.sil) { background-position: -40px 0; }
+  .f2 .boxgrid .sl .icon:not(.sil) { background-position: -40px 0; }
   .boxgrid .sl .up { position: absolute; right: 2px; top: 1px; font-size: 10px; color: var(--good); font-weight: 900; }
   .boxgrid .sl .sh { position: absolute; left: 3px; top: 1px; font-size: 10px; color: var(--accent2); }
   .pcnote { color: var(--muted); font-size: 12px; margin: 6px 2px 0; }
@@ -572,6 +572,7 @@
   body.classic :is(.view > .sub2, #gbody > .sub2, .legend, .empty, .pcnote, #rgbody > .rg-sub, #v-cheats > p, .maptop .rname, .sheet-title, .sidecol .sub2) {
     color: #fff; text-shadow: 1px 1px 0 #1f5a55, 2px 2px 0 rgba(0,0,0,.15); }
   body.classic h3 { color: #fff; text-shadow: 2px 2px 0 #1f5a55; }
+  body.classic h3 :is(.chip, .now, .tp) { text-shadow: none; }
   body.classic h3::after { background: linear-gradient(90deg, rgba(255,255,255,.7), transparent); }
 
   /* header: an in-game title bar */
@@ -1254,7 +1255,10 @@ let stateFails = 0;
 async function poll() {
   try {
     const s = await getJSONIfChanged('DualScreen/state.json');   // null = unchanged
-    lastOk = Date.now(); stateFails = 0;
+    // alive.txt is skipped while walking, so allow a minute before calling the game gone
+    const alive = window.Native?.mtime ? Native.mtime('DualScreen/alive.txt') : Date.now();
+    if (Date.now() - alive < 60000) lastOk = Date.now();
+    stateFails = 0;
     if (s && s.t !== lastT) { lastT = s.t; STATE = s; renderSoon(); }
     await pollPC();
   } catch (e) {
@@ -2537,7 +2541,12 @@ function renderSettings() {
   el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
   document.getElementById('spoil').onchange = e => { spoilers = e.target.checked; localStorage.setItem('spoilers', spoilers ? '1' : '0'); render(); };
   bindTrackSettings(el);
-  const reset = () => { STATIC = STATE = EDITOR = PC = null; lastT = lastStaticGen = lastEditorGen = lastPcT = 0; lastFeatureKey = ''; render(); };
+  const reset = () => {
+    for (const k in seenMtime) delete seenMtime[k];   // else unchanged files would never load again
+    STATIC = STATE = EDITOR = PC = PROG = PINDEX = FIELD = HUNT = NUZ = PERF = DEX = null;
+    lastT = lastStaticGen = lastEditorGen = lastPcT = lastProgT = lastPIndexGen = lastFieldT = lastHuntT = lastNuzT = lastPerfT = 0;
+    dexFor = ''; lastFeatureKey = ''; lastSetKey = ''; render();
+  };
   el.querySelectorAll('[data-dir]').forEach(b => b.onclick = () => { Native.setGameDir(b.dataset.dir); reset(); });
   const auto = el.querySelector('#dirauto'); if (auto) auto.onclick = () => { Native.setGameDirAuto(); reset(); };
   settingsExtra(el);
@@ -3262,14 +3271,17 @@ async function pollTrack() {
   } catch (e) { }
   if (trackOn('nuzlocke')) try {
     const n = await getJSONIfChanged('DualScreen/nuzlocke.json'); if (!n) throw 0;
-    if (n.t !== lastNuzT) { lastNuzT = n.t; NUZ = n; if (view === 'nuz') renderNuz(); if (view === 'set') renderSettings(); }
+    if (n.t !== lastNuzT) { lastNuzT = n.t; NUZ = n; if (view === 'nuz') renderNuz(); if (view === 'set') render(); }
   } catch (e) { }
   setTimeout(pollTrack, document.hidden ? 5000 : 1500);
 }
 setTimeout(pollTrack, 300);
 
 function renderTrack() {
-  if (view === 'dex') renderDex();
+  if (view === 'dex') {
+    const k = JSON.stringify([STATE?.owned?.length, STATE?.seen?.length, spoilers, lastEditorGen, !!DEX, dexFor, gameId()]);
+    if (k !== lastDexKey) { lastDexKey = k; renderDex(); }
+  }
   if (view === 'nuz') renderNuz();
   if (view === 'hunt') renderHunt();
 }
@@ -3706,7 +3718,7 @@ document.addEventListener('click', ev => {
 }, true);
 
 /* ---------------- render loop ---------------- */
-let lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;
+let lastSetKey = '', lastDexKey = '', lastMapKey = '', lastGuidePlace = '', lastBadgeKey = '', inBattle = false, viewBeforeBattle = null, inPC = false, viewBeforePC = null;
 function render() {
   if (applyProfile()) return;
   if (STATE) { STATE._seen = new Set(STATE.seen); STATE._owned = new Set(STATE.owned); }
@@ -3727,7 +3739,10 @@ function render() {
   if (view === 'badges') { const k = JSON.stringify(STATE?.player?.badge_list) + (STATE?.map?.pos?.region ?? ''); if (k !== lastBadgeKey) { lastBadgeKey = k; renderBadges(); } }
   if (view === 'battle') renderBattle();
   if (view === 'pc') renderPC();
-  if (view === 'set') renderSettings();
+  if (view === 'set' && !document.activeElement?.matches?.('#v-set input, #v-set textarea')) {
+    const k = JSON.stringify([!!STATE, gameId(), [...features()].join(), NUZ?.t, STATE?.player?.name]);
+    if (k !== lastSetKey) { lastSetKey = k; renderSettings(); }
+  }
   renderTrack();
   if (view === 'cheats' && !document.activeElement?.matches?.('#v-cheats input')) renderCheats();
   if (view === 'guide') {
@@ -3753,6 +3768,7 @@ function setView(v) {
   if (v === 'guide') { lastGuidePlace = String(STATE?.map?.id); renderGuide(); }
   if (v === 'cheats') renderCheats();
   if (v === 'badges') lastBadgeKey = '';
+  lastSetKey = lastDexKey = '';
   render();
 }
 document.querySelectorAll('nav button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
@@ -3786,8 +3802,7 @@ setView(view);
 setInterval(() => {
   if (document.hidden || isScrolling()) return;
   document.body.classList.remove('f2');
-  const v = document.querySelector('.view.active') || document.querySelector('main');
-  if (v) v.classList.toggle('f2');
+  document.querySelectorAll('.view.active, .overlay, #fsheet').forEach(v => v.classList.toggle('f2'));
 }, 400);
 poll(); pollStatic(); pollPerf(); pollResult(); pollProgress();
 </script>

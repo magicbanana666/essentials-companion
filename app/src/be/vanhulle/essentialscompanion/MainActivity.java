@@ -29,6 +29,8 @@ public class MainActivity extends Activity {
 
     /** The instance currently shown (closed when the overlay takes over). */
     static volatile MainActivity current;
+    /** Every live instance: a move to the other screen starts a new task, older ones must close too. */
+    static final java.util.Set<MainActivity> ALL = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     static boolean isOpen() {
         MainActivity a = current;
@@ -36,8 +38,9 @@ public class MainActivity extends Activity {
     }
 
     static void closeIfOpen() {
-        MainActivity a = current;
-        if (a != null) a.runOnUiThread(a::finishAndRemoveTask);
+        MainActivity[] all;
+        synchronized (ALL) { all = ALL.toArray(new MainActivity[0]); }
+        for (MainActivity a : all) a.runOnUiThread(a::finishAndRemoveTask);
     }
 
     @Override
@@ -65,6 +68,7 @@ public class MainActivity extends Activity {
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         current = this;
+        ALL.add(this);
         // Show the game that is running now, else the one played last.
         java.io.File running = CompanionWeb.runningGame(4_000, Long.MAX_VALUE);
         CompanionWeb.useGame(this, running != null ? running : CompanionWeb.lastPlayedGame());
@@ -132,6 +136,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (current == this) current = null;
+        ALL.remove(this);
         if (web != null) web.destroy();
         super.onDestroy();
     }

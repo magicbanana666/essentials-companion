@@ -44,6 +44,7 @@ module DualScreenTrack
   def write(path, obj); DualScreenExport.write_file(path, json(obj)); end
   def now; Time.now.to_f.round(2); end
   def in_cheat=(v); @in_cheat = v; end
+  def in_cheat; @in_cheat; end
 
   #-----------------------------------------------------------------------------
   # Own memory (track.dat)
@@ -542,10 +543,13 @@ if defined?(DualScreenCheats)
         def run(cmd)
           r = DualScreenTrack.command(cmd)
           return r if r
-          DualScreenTrack.in_cheat = true
-          __dstrack_run(cmd)
-        ensure
-          DualScreenTrack.in_cheat = false
+          was = DualScreenTrack.in_cheat   # nested: a PC command inside pc_open
+          begin
+            DualScreenTrack.in_cheat = true
+            __dstrack_run(cmd)
+          ensure
+            DualScreenTrack.in_cheat = was
+          end
         end
       end
     end

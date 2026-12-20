@@ -226,7 +226,7 @@ module DualScreenCheats
         pk.species = data.species
         pk.form = data.form if data.form != 0
       end
-      pk.form = f["form"].to_i if f.has_key?("form") && f["form"]
+      pk.form = f["form"].to_i if f.has_key?("form") && f["form"] && f["form"].to_i != pk.form
       pk.level = [[f["level"].to_i, 1].max, GameData::GrowthRate.max_level].min if f["level"]
       pk.nature = sym(f["nature"]) if f["nature"]
       pk.ability_index = f["ability_index"].to_i if f.has_key?("ability_index")
@@ -234,7 +234,7 @@ module DualScreenCheats
       pk.item = (f["item"].to_s.empty? ? nil : sym(f["item"])) if f.has_key?("item")
       pk.shiny = !!f["shiny"] if f.has_key?("shiny")
       pk.happiness = [[f["happiness"].to_i, 0].max, 255].min if f["happiness"]
-      pk.name = f["name"] if f["name"] && !f["name"].empty?
+      pk.name = f["name"].to_s[0, Pokemon::MAX_NAME_SIZE] if f["name"] && !f["name"].empty?
       pk.gender = f["gender"].to_i if f.has_key?("gender") && [0, 1].include?(f["gender"].to_i)
       if f["iv"]
         STATS.each_with_index { |s, i| pk.iv[s] = [[f["iv"][i].to_i, 0].max, 31].min }
@@ -341,6 +341,18 @@ module DualScreenCheats
 
   PC_OPS = ["use_evo_item", "sort_boxes"]   # may run while the PC box is open
 
+  # Moves cmd.json aside and returns what it held (nil if there was none).
+  def take_cmd_file(_unused)
+    work = CMD_FILE + ".work"
+    File.rename(CMD_FILE, work)
+    t = File.open(work, "rb") { |f| f.read }
+    File.delete(work) rescue nil
+    t
+  rescue
+    (File.delete(CMD_FILE) rescue nil)
+    nil
+  end
+
   # pc_scene: called from the open PC box screen. Only item evolutions run
   # there; anything else stays in cmd.json until you are back on the map.
   # Returns true when commands were processed.
@@ -349,18 +361,41 @@ module DualScreenCheats
     text = File.open(CMD_FILE, "rb") { |f| f.read }
     data = parse_json(text.dup.force_encoding("UTF-8")) rescue nil
     cmds = (data.is_a?(Array) ? data : [data]).compact
+    # Opening the PC / item storage again while the box screen is open would reopen
+    # it right after you leave: answer those, never queue them.
+    pc_open = pc_scene || (defined?(DualScreenPC) && DualScreenPC.open?)
+    if pc_open && cmds.any? { |c| c.is_a?(Hash) && ["pc_open", "pc_items"].include?(c["op"]) }
+      dropped = cmds.select { |c| c.is_a?(Hash) && ["pc_open", "pc_items"].include?(c["op"]) }
+      rest = cmds - dropped
+      take_cmd_file(rest)
+      DualScreenExport.write_file(RESULT_FILE, DualScreenExport.json({ "t" => Time.now.to_f,
+        "results" => dropped.map { |c| { "id" => c["id"], "ok" => false, "msg" => "The PC is already open" } } }))
+      return true if rest.empty?
+      cmds = rest
+      text = DualScreenExport.json(rest)
+      DualScreenExport.write_file(CMD_FILE, text)
+    end
     if pc_scene
       return false if cmds.empty? || cmds.any? { |c| !c.is_a?(Hash) || !PC_OPS.include?(c["op"]) }
     elsif (text.include?("use_evo_item") || cmds.any? { |c| c.is_a?(Hash) && UI_OPS.include?(c["op"]) }) && busy?
       return false
     end
-    File.delete(CMD_FILE) rescue nil
+    # Take the file away first (rename), then read it again: commands the app added
+    # in the meantime are kept instead of being deleted unread.
+    newer = take_cmd_file(nil)
+    if newer && newer != text
+      data = parse_json(newer.dup.force_encoding("UTF-8")) rescue nil
+      cmds = (data.is_a?(Array) ? data : [data]).compact
+      cmds = cmds.select { |c| c.is_a?(Hash) && PC_OPS.include?(c["op"]) } if pc_scene
+    end
     @pc_scene = pc_scene
     results = []
     done = {}
     cmds.each do |c|
-      if c["op"] == "use_evo_item"   # a double tap queues the same command twice
-        key = [c["pid"], c["item"]]
+      next if !c.is_a?(Hash)
+      # a double tap queues the same command twice
+      key = c["op"] == "use_evo_item" ? [c["op"], c["pid"], c["item"]] : (UI_OPS.include?(c["op"]) ? [c["op"], c["pid"], c["item"]] : nil)
+      if key
         next if done[key]
         done[key] = true
       end

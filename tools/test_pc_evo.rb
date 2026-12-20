@@ -195,6 +195,7 @@ check "pc scene released afterwards", DualScreenCheats.instance_variable_get(:@p
 SortMon = Struct.new(:name, :num, :type1, :level, :egg) do
   def species_data; Struct.new(:id_number).new(num); end
   def form; 0; end
+  def species; name.to_sym; end
   def egg?; !!egg; end
 end
 module GameData; class Type; ORDER = { NORMAL: 0, FIRE: 1, WATER: 2, GRASS: 3 }; def self.get(t); Struct.new(:id_number).new(ORDER[t]); end; end; end
@@ -237,5 +238,27 @@ screen.held = nil
 File.write(DualScreenCheats::CMD_FILE, '[{"op":"sort_boxes","by":"number"}]')
 25.times { pcs2.update }
 check "sort runs inside the PC", names.().first == "Bulbasaur12" && pcs2.log.include?(:hard_refresh)
+# ---- review fixes (2026-12-21) ----------------------------------------------------
+check "icon cache hooked on the class method", GameData::Species.singleton_class.private_instance_methods(false).concat(GameData::Species.singleton_class.instance_methods(false)).any? { |m| m.to_s.start_with?("__dshook_icon_filename") } && GameData::Species.icon_filename(:PIKACHU).equal?(GameData::Species.icon_filename(:PIKACHU))
+# no commands while the game's own PC dialogs / box slides run
+DualScreenPC.busy_enter
+File.write(DualScreenCheats::CMD_FILE, '[{"op":"sort_boxes","by":"type"}]')
+25.times { pcs2.update }
+check "no command while a PC menu is open", File.exist?(DualScreenCheats::CMD_FILE)
+DualScreenPC.busy_leave
+25.times { pcs2.update }
+check "command runs once the menu is closed", !File.exist?(DualScreenCheats::CMD_FILE)
+# "PC" tapped again while the box is open: answered, not queued (would reopen it)
+File.write(DualScreenCheats::CMD_FILE, '[{"op":"pc_open","id":"a"},{"op":"pc_open","id":"b"}]')
+25.times { pcs2.update }
+check "pc_open while PC open is dropped", !File.exist?(DualScreenCheats::CMD_FILE) && File.read(DualScreenCheats::RESULT_FILE).include?("already open")
+File.write(DualScreenCheats::CMD_FILE, '[{"op":"pc_open"},{"op":"sort_boxes","by":"number"}]')
+25.times { pcs2.update }
+check "other PC command still runs", !File.exist?(DualScreenCheats::CMD_FILE) && names.().first == "Bulbasaur12"
+# box entries reused on plain cursor moves
+a = DualScreenPC.box_minis(st, 0); b = DualScreenPC.box_minis(st, 0)
+check "box entries cached", a.equal?(b)
+st[0, 2] = SortMon.new("Mew", 151, :NORMAL, 5)
+check "cache refreshed when the box changes", !DualScreenPC.box_minis(st, 0).equal?(a)
 $PokemonStorage = saved_storage
 puts "ALL OK"

@@ -301,7 +301,8 @@ public final class CompanionWeb {
                     File dir = new File(gameDir(ctx), "DualScreen");
                     dir.mkdirs();
                     File f = new File(dir, "cmd.json");
-                    String body = jsonArray.trim();
+                    String body = jsonArray == null ? "" : jsonArray.trim();
+                    if (!body.startsWith("[") || body.length() <= 2) return true;   // nothing to queue: keep what is pending
                     if (f.isFile()) {
                         String old = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8").trim();
                         if (old.startsWith("[") && old.endsWith("]") && old.length() > 2 && body.startsWith("[") && body.length() > 2) {

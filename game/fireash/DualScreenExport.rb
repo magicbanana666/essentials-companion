@@ -519,7 +519,9 @@ module DualScreenHooks
   def self.install
     @hooks.each do |klass_name, meth, body|
       begin
-        klass = Object.const_get(klass_name) rescue next
+        name = klass_name.sub(/\.self\z/, "")
+        klass = Object.const_get(name) rescue next
+        klass = klass.singleton_class if name != klass_name   # "Klass.self" = class method
         next if !klass.method_defined?(meth) && !klass.private_method_defined?(meth)
         key = [klass_name, meth]
         next if @installed[key] && klass.instance_method(meth) == @installed[key]
@@ -533,6 +535,23 @@ module DualScreenHooks
         DualScreenExport.log_error(e)
       end
     end
+  end
+end
+
+# Icon paths never change while the game runs, but every lookup costs several
+# file checks on Android storage (pbResolveBitmap). With full PC boxes / bags that
+# was hundreds of file operations per cursor stop: the game hung and button presses
+# were lost. Cache them (after ZUD's redefinition: hooks are re-installed after plugins).
+module DualScreenIconCache
+  @cache = {}
+  def self.get(key)
+    return @cache[key] if @cache.has_key?(key)
+    @cache[key] = yield
+  end
+end
+["GameData::Species", "GameData::Item"].each do |k|
+  DualScreenHooks.register(k + ".self", :icon_filename) do |obj, orig, args, blk|
+    DualScreenIconCache.get([k, args]) { obj.send(orig, *args, &blk) }
   end
 end
 
@@ -650,8 +669,19 @@ module DualScreenPC
     return if !@scene
     @scene = nil
     @dirty_at = nil
+    @mons = @mons_key = nil
+    @busy = 0
     write({ "open" => false, "t" => Time.now.to_f })
   end
+
+  def open?; !@scene.nil?; end
+
+  # The game's own dialogs and animations inside the box screen (command menu,
+  # messages, box slides) also call scene.update: companion commands must not run
+  # there (e.g. a sort while the Move/Release menu points at a slot).
+  def busy_enter; @busy = (@busy || 0) + 1; end
+  def busy_leave; @busy = [(@busy || 1) - 1, 0].max; end
+  def invalidate; @mons_key = nil; end
 
   def flush
     return if !@scene || !@dirty_at
@@ -698,12 +728,22 @@ module DualScreenPC
       "box"      => box,
       "boxes"    => (storage.maxBoxes rescue 0),
       "box_name" => (storage[box].name rescue "Box #{box + 1}"),
-      "mons"     => (0...storage.maxPokemon(box)).map { |i| mini(storage[box, i]) },
+      "mons"     => box_minis(storage, box),
       "in_party" => @in_party,
       "sel"      => sel,
       "held"     => !held.nil?,
       "mon"      => full(pkmn)
     }
+  end
+
+  # The 30 box entries only change when the box or its contents change: reuse them
+  # on plain cursor moves (only the Pokémon under the cursor is built each time).
+  def box_minis(storage, box)
+    slots = (0...storage.maxPokemon(box)).map { |i| storage[box, i] }
+    key = [box] + slots.map { |p| p && [p.object_id, p.species, (p.form rescue 0), p.level, (p.shiny? rescue false)] }
+    return @mons if @mons && @mons_key == key
+    @mons_key = key
+    @mons = slots.map { |p| mini(p) }
   end
 
   def write(obj)
@@ -713,11 +753,12 @@ module DualScreenPC
   # "Use <stone>" from the companion while the box is open: run it right here
   # (see DualScreenCheats.process_commands), then refresh the box screen.
   def poll_commands(scene)
-    return if @in_cmd || !defined?(DualScreenCheats)
+    return if @in_cmd || !defined?(DualScreenCheats) || (@busy || 0) > 0
     @cmd_frame = (@cmd_frame || 0) + 1
     return if @cmd_frame % 20 != 0
     @in_cmd = true
     if DualScreenCheats.process_commands(scene)
+      invalidate
       storage = scene.instance_variable_get(:@storage)
       (scene.pbHardRefresh rescue nil)
       (scene.pbUpdateOverlay(@sel.to_i, @in_party ? storage.party : nil) rescue nil) if @sel
@@ -748,6 +789,20 @@ if defined?(PokemonStorageScene)
     def update(*args)
       __dspc_update(*args)
       DualScreenPC.poll_commands(self)
+    end
+
+    [:pbShowCommands, :pbDisplay, :pbConfirm, :pbChangeBackground, :pbSwitchBoxToRight,
+     :pbSwitchBoxToLeft, :pbJumpToBox, :pbSummary, :pbChooseItem, :pbMark].each do |m|
+      next if !method_defined?(m) || method_defined?(:"__dspc_#{m}")
+      alias_method :"__dspc_#{m}", m
+      define_method(m) do |*args, &blk|
+        DualScreenPC.busy_enter
+        begin
+          send(:"__dspc_#{m}", *args, &blk)
+        ensure
+          DualScreenPC.busy_leave
+        end
+      end
     end
 
     alias __dspc_pbCloseBox pbCloseBox unless method_defined?(:__dspc_pbCloseBox)
