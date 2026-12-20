@@ -228,6 +228,13 @@ public final class CompanionWeb {
         @JavascriptInterface
         public String getGameDir() { return gameDir(ctx); }
 
+        /** Last-modified time (ms) of a file in the game folder, 0 if missing: lets the page skip unchanged files. */
+        @JavascriptInterface
+        public long mtime(String rel) {
+            if (rel == null || rel.contains("..")) return 0;
+            return new File(gameDir(ctx), rel).lastModified();
+        }
+
         @JavascriptInterface
         public String getAppVersion() {
             try { return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName; }

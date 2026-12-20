@@ -867,7 +867,7 @@
   .bfoes.n2 .tchart .lbl { width: 100%; }
   .tchart .x4 { color: var(--good); margin-left: 2px; }
   .tchart .x025 { color: var(--bad); margin-left: 2px; }
-  .appver { margin-top: 14px; text-align: center; color: var(--muted); font-size: 12px; }
+  .appver { margin: 0 0 8px; text-align: right; color: var(--muted); font-size: 13px; }
   .bfoe .bnm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bfoe .bnm span { color: var(--muted); font-weight: 500; font-size: 12px; }
   .bfoe .btypes { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
@@ -1227,21 +1227,34 @@ async function getJSON(path) {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 }
+// Polls: only download + parse a file when it changed (Native.mtime = file time, free).
+// Returns null when unchanged, throws when the file is missing (like getJSON).
+// A file written in the last 3 s is always read again (coarse file times).
+const seenMtime = {};
+async function getJSONIfChanged(path) {
+  const N = window.Native;
+  if (!N || !N.mtime) return getJSON(path);
+  const m = N.mtime(path);
+  if (!m) { delete seenMtime[path]; throw new Error('missing'); }
+  if (seenMtime[path] === m && Date.now() - m > 3000) return null;
+  seenMtime[path] = m;
+  return getJSON(path);
+}
 
 /* ---------------- polling ---------------- */
 let lastPcT = 0;
 async function pollPC() {
   try {
-    const p = await getJSON('DualScreen/pc.json');
+    const p = await getJSONIfChanged('DualScreen/pc.json'); if (!p) throw 0;
     if (p.t !== lastPcT) { lastPcT = p.t; PC = p; renderSoon(); }
-  } catch (e) { if (PC) { PC = null; lastPcT = 0; render(); } }
+  } catch (e) { if (e !== 0 && PC) { PC = null; lastPcT = 0; render(); } }
 }
 let stateFails = 0;
 async function poll() {
   try {
-    const s = await getJSON('DualScreen/state.json');
+    const s = await getJSONIfChanged('DualScreen/state.json');   // null = unchanged
     lastOk = Date.now(); stateFails = 0;
-    if (s.t !== lastT) { lastT = s.t; STATE = s; renderSoon(); }
+    if (s && s.t !== lastT) { lastT = s.t; STATE = s; renderSoon(); }
     await pollPC();
   } catch (e) {
     // state.json is removed when the game boots: no save loaded yet -> clear the screen
@@ -1252,12 +1265,12 @@ async function poll() {
 }
 async function pollStatic() {
   try {
-    const s = await getJSON('DualScreen/static.json');
-    if (s.generated !== lastStaticGen) { lastStaticGen = s.generated; STATIC = s; render(); }
+    const s = await getJSONIfChanged('DualScreen/static.json');
+    if (s && s.generated !== lastStaticGen) { lastStaticGen = s.generated; STATIC = s; render(); }
   } catch (e) { if (!STATIC) render(); }
   try {
-    const e = await getJSON('DualScreen/editor.json');
-    if (e.generated !== lastEditorGen) { lastEditorGen = e.generated; EDITOR = e; buildIndexes(); if (view === 'guide') renderGuide(); if (view === 'cheats') renderCheats(); }
+    const e = await getJSONIfChanged('DualScreen/editor.json');
+    if (e && e.generated !== lastEditorGen) { lastEditorGen = e.generated; EDITOR = e; buildIndexes(); if (view === 'guide') renderGuide(); if (view === 'cheats') renderCheats(); }
   } catch (e) { }
   setTimeout(pollStatic, STATIC && EDITOR ? 15000 : 2000);
 }
@@ -1266,7 +1279,7 @@ document.body.classList.toggle('fps-slow', fpsSlowOnly);
 async function pollPerf() {
   const chip = document.getElementById('chipfps');
   try {
-    const p = await getJSON('DualScreen/perf.json');
+    const p = await getJSONIfChanged('DualScreen/perf.json') || PERF; if (!p) throw 0;
     if (p.t !== lastPerfT) {
       lastPerfT = p.t;
       const speedChanged = (PERF?.speed || 1) !== (p.speed || 1);
@@ -1279,13 +1292,13 @@ async function pollPerf() {
     // perf.json is only written while standing still (no disk I/O while walking),
     // so an old file is normal: keep the last value, just fade it a little.
     chip.style.opacity = Date.now() / 1000 - p.t > 6 ? '.6' : '';
-  } catch (e) { if (!STATE) chip.textContent = ''; }
+  } catch (e) { if (e !== 0 && !STATE) chip.textContent = ''; }
   setTimeout(pollPerf, 2000);
 }
 let lastResultT = 0, pendingCmd = false;
 async function pollResult() {
   try {
-    const r = await getJSON('DualScreen/cmd_result.json');
+    const r = await getJSONIfChanged('DualScreen/cmd_result.json'); if (!r) throw 0;
     if (r.t !== lastResultT) {
       const first = lastResultT === 0; lastResultT = r.t;
       if (!first || pendingCmd) for (const x of r.results || []) toast(x.msg, x.ok);
@@ -1991,7 +2004,7 @@ const kindGroup = k => k === 'trainer' ? 'trainer' : (k === 'item' || k === 'hid
 async function pollProgress() {
   if (!gameId() || has('progress')) {
     try {
-      const p = await getJSON('DualScreen/progress.json');
+      const p = await getJSONIfChanged('DualScreen/progress.json'); if (!p) throw 0;
       if (p.t !== lastProgT) {
         lastProgT = p.t; PROG = p;
         if (p.open && (!PINDEX || Date.now() - lastPIndexTry > 30000)) await loadPIndex();
@@ -2005,8 +2018,8 @@ async function pollProgress() {
 async function loadPIndex() {
   lastPIndexTry = Date.now();
   try {
-    const x = await getJSON('DualScreen/progress_index.json');
-    if (x.generated !== lastPIndexGen) { lastPIndexGen = x.generated; PINDEX = x; LOCS = null; }
+    const x = await getJSONIfChanged('DualScreen/progress_index.json');
+    if (x && x.generated !== lastPIndexGen) { lastPIndexGen = x.generated; PINDEX = x; LOCS = null; }
   } catch (e) { }
 }
 
@@ -2495,7 +2508,7 @@ function renderSettings() {
     ${single ? `<label style="display:block"><b>Panel width</b><div>
       ${[40, 45, 50, 60, 100].map(p => `<button class="btn${pw === p ? ' primary' : ''}" style="margin:6px 6px 0 0" data-pw="${p}">${p}%</button>`).join('')}</div></label>
     <label><input type="checkbox" id="selhold" ${selHold ? 'checked' : ''}> Hold SELECT on the controller to open/close the panel</label>` : ''}`;
-  el.innerHTML = `
+  el.innerHTML = `<div class="appver">Essentials Companion ${window.Native && Native.getAppVersion ? 'v' + esc(Native.getAppVersion()) : ''}</div>
     <label style="display:block"><b>Look</b><div style="margin-top:6px;display:flex;gap:6px">
       <button class="btn${theme === 'classic' ? ' primary' : ''}" data-theme="classic">Classic</button>
       <button class="btn${theme === 'dex' ? ' primary' : ''}" data-theme="dex">Pokédex (dark)</button></div>
@@ -2514,7 +2527,7 @@ function renderSettings() {
       static.json: ${STATIC ? 'loaded (' + Object.keys(STATIC.encounters).length + ' places with encounters)' : 'not found yet'}<br>
       editor.json: ${EDITOR ? 'loaded (' + EDITOR.species.length + ' species, ' + EDITOR.moves.length + ' moves, ' + EDITOR.items.length + ' items)' : 'not found yet'}<br>
       state.json: ${STATE ? 'live' : 'not found yet'}</div></label>${has('field') ? fieldSettingsHtml() : ''}
-    <div class="appver">Essentials Companion ${window.Native && Native.getAppVersion ? 'v' + esc(Native.getAppVersion()) : ''}</div>`;
+`;
   el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { Native.setScreenMode(b.dataset.mode); renderSettings(); });
   el.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { Native.setPanelWidth(+b.dataset.pw); renderSettings(); });
   const sh = el.querySelector('#selhold'); if (sh) sh.onchange = e => Native.setSelectToggle(e.target.checked);
@@ -2759,7 +2772,7 @@ let FIELD = null, lastFieldT = 0, lastAlertT = null, sheetT = 0;
 async function pollField() {
   if (STATE && has('field')) {
     try {
-      const f = await getJSON('DualScreen/field.json');
+      const f = await getJSONIfChanged('DualScreen/field.json'); if (!f) throw 0;
       if (f.t !== lastFieldT) {
         lastFieldT = f.t;
         const a = f.alert;
@@ -3243,11 +3256,11 @@ async function pollTrack() {
     try { DEX = await getJSON('DualScreen/dex.json'); dexFor = String(lastStaticGen); if (view === 'dex') renderDex(); } catch (e) { }
   }
   if (trackOn('hunt')) try {
-    const h = await getJSON('DualScreen/hunt.json');
+    const h = await getJSONIfChanged('DualScreen/hunt.json'); if (!h) throw 0;
     if (h.t !== lastHuntT) { lastHuntT = h.t; HUNT = h; huntShinies(); if (view === 'hunt') renderHunt(); }
   } catch (e) { }
   if (trackOn('nuzlocke')) try {
-    const n = await getJSON('DualScreen/nuzlocke.json');
+    const n = await getJSONIfChanged('DualScreen/nuzlocke.json'); if (!n) throw 0;
     if (n.t !== lastNuzT) { lastNuzT = n.t; NUZ = n; if (view === 'nuz') renderNuz(); if (view === 'set') renderSettings(); }
   } catch (e) { }
   setTimeout(pollTrack, document.hidden ? 5000 : 1500);
