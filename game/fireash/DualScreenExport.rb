@@ -557,7 +557,10 @@ end
 
 DualScreenHooks.register("PokeBattle_Battle", :pbEndOfBattle) do |battle, orig, args, blk|
   ret = battle.send(orig, *args, &blk)
-  DualScreenExport.force
+  # Write "no battle" right away (still on the battle screen, so no walking stutter);
+  # waiting for the idle export kept the finished battle on the companion while the
+  # player walked on.
+  DualScreenExport.battle_update(nil)
   ret
 end
 

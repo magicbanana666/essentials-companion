@@ -621,9 +621,10 @@
   body.classic .mon .ibg { background: radial-gradient(circle, color-mix(in srgb, var(--tc, #9aa) 30%, #fff) 0 55%, transparent 57%); }
 
   /* HP bar with the "HP" tag */
-  body.classic .hp { display: flex; align-items: stretch; height: 12px; background: #4a5260; border: 2px solid #2c3440; border-radius: 6px; box-shadow: none; padding: 1px; }
-  body.classic .hp::before { content: "HP"; font: 700 9px/1 system-ui, sans-serif; color: #ffc020; padding: 0 4px 0 2px; display: flex; align-items: center; letter-spacing: .02em; }
-  body.classic .hp i { flex: 1 1 auto; max-width: calc(100% - 22px); border-radius: 3px; background-image: linear-gradient(180deg, rgba(255,255,255,.35) 0 40%, transparent 40%); }
+  /* "HP" label sits in the left padding, so the bar's width % is measured over the track only */
+  body.classic .hp { position: relative; display: block; height: 12px; background: #4a5260; border: 2px solid #2c3440; border-radius: 6px; box-shadow: none; padding: 1px 1px 1px 22px; box-sizing: border-box; }
+  body.classic .hp::before { content: "HP"; position: absolute; left: 2px; top: 0; bottom: 0; font: 700 9px/1 system-ui, sans-serif; color: #ffc020; display: flex; align-items: center; letter-spacing: .02em; }
+  body.classic .hp i { height: 100%; max-width: 100%; border-radius: 3px; background-image: linear-gradient(180deg, rgba(255,255,255,.35) 0 40%, transparent 40%); }
   body.classic :is(.bar, .bprog, .cbar, .evo .lvbar) { background: #d3d7df; box-shadow: inset 0 0 0 1px #aeb4c0; }
 
   /* buttons, pills, chips, inputs */
