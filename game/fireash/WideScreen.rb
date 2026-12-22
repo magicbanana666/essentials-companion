@@ -469,6 +469,7 @@ module WideScreen
     # The most common plain tile (layer 0 only) if it covers a big part of the
     # map and is (nearly) black in the tileset image; nil otherwise.
     def find_filler(d)
+      return nil if outdoor_map?
       xs, ys = d.xsize, d.ysize
       counts = Hash.new(0)
       ys.times do |y|
@@ -485,13 +486,36 @@ module WideScreen
       i = id - 384
       sx = (i % 8) * 32
       sy = (i / 8) * 32
+      readable = false
       [4, 15, 27].each do |ox|
         [4, 15, 27].each do |oy|
-          c = bmp.get_pixel(sx + ox, sy + oy)
-          return nil if c.alpha > 0 && c.red + c.green + c.blue > 45
+          c = bmp.get_pixel(sx + ox, sy + oy) rescue nil
+          next if !c || c.alpha == 0
+          readable = true
+          return nil if c.red + c.green + c.blue > 45
         end
       end
+      # JoiPlay can't read pixels of very tall tilesets (get_pixel comes back
+      # transparent, e.g. the green grass of Viridian City). Then only accept
+      # the tile if it really splits the map like the packed interiors do:
+      # it fills a whole column somewhere.
+      return nil if !readable && !full_column?(d, id)
       id
+    end
+
+    def outdoor_map?
+      md = (GameData::MapMetadata.try_get($game_map.map_id) rescue nil)
+      return md.outdoor_map ? true : false if md && md.respond_to?(:outdoor_map)
+      (pbGetMetadata($game_map.map_id, MetadataOutdoor) ? true : false) rescue false
+    end
+
+    def full_column?(d, id)
+      (1...(d.xsize - 1)).any? do |x|
+        (0...d.ysize).all? do |y|
+          a = d[x, y, 0] || 0
+          (a == 0 || a == id) && (d[x, y, 1] || 0) == 0 && (d.zsize < 3 || (d[x, y, 2] || 0) == 0)
+        end
+      end
     end
 
     def void?(d, x, y)
@@ -522,6 +546,7 @@ module WideScreen
         end
       end
       return nil if x0 == 0 && x1 == xs - 1   # spans the whole map: nothing to hide
+      return nil if x1 - x0 < 4 || y1 - y0 < 3 # no real room is this small (path, bridge)
       [x0, y0, x1, y1]
     end
 

@@ -177,6 +177,44 @@ $tile_color = PxColor.new(80, 160, 60, 255)
 $game_map.map_id = 5
 WideScreen::RoomMask.update
 check "no mask on maps without a black filler", !sp[0].visible && !sp[1].visible
+# Viridian City bug: JoiPlay reads the (tall) tileset as transparent, grass is
+# the most common tile, player on a 1-wide path of another tile -> no mask
+$tile_color = PxColor.new(0, 0, 0, 0)
+v = Table.new(60, 50, 3)
+60.times { |x| 50.times { |y| v[x, y, 0] = 387 } }
+60.times { |x| [0, 49].each { |y| v[x, y, 1] = 500 } }   # tree line top/bottom
+50.times { |y| v[30, y, 0] = 400 }                       # 1-wide path
+$game_map.data = v; $game_map.map_id = 43
+$game_player.x = 30; $game_player.y = 20
+WideScreen::RoomMask.update
+check "unreadable tileset, no full filler column -> no mask (Viridian)", !sp[0].visible && !sp[1].visible
+# same packed-interior map with unreadable pixels still gets its mask
+$game_map.data = t; $game_map.map_id = 973
+$game_player.x = 24; $game_player.y = 6
+WideScreen::RoomMask.update
+check "unreadable tileset, packed interiors -> mask still works", sp[0].visible && sp[1].visible
+# tiny "room" (2 wide) is never masked
+$tile_color = PxColor.new(0, 0, 0, 255)
+s2 = Table.new(40, 20, 3)
+40.times { |x| 20.times { |y| s2[x, y, 0] = 409 } }
+(10..11).each { |x| (2..17).each { |y| s2[x, y, 0] = 416 } }
+$game_map.data = s2; $game_map.map_id = 974
+$game_player.x = 10; $game_player.y = 5
+WideScreen::RoomMask.update
+check "2-wide strip is not a room", !sp[0].visible && !sp[1].visible
+# outdoor map (metadata) never masked, even with a black filler
+module GameData; class MapMetadata
+  Struct.new("MdStub", :outdoor_map)
+  def self.try_get(id); id == 975 ? Struct::MdStub.new(true) : nil; end
+end; end
+$game_map.data = t; $game_map.map_id = 975
+$game_player.x = 24; $game_player.y = 6
+WideScreen::RoomMask.update
+check "outdoor map -> no mask", !sp[0].visible && !sp[1].visible
+$game_map.map_id = 976
+WideScreen::RoomMask.update
+check "indoor map with metadata -> mask", sp[0].visible && sp[1].visible
+$game_player.x = 24; $game_player.y = 6
 # 4:3 -> no mask
 $tile_color = PxColor.new(0, 0, 0, 255); $game_map.map_id = 972
 WideScreen.apply(512)
