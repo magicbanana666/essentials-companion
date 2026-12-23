@@ -221,7 +221,7 @@ const steadySize = (() => {
   .gnav { display: flex; gap: 6px; justify-content: space-between; margin: 6px 0 4px; }
   .gnav button { flex: 1; text-align: left; }
   .gnav button:last-child { text-align: right; }
-  #v-guide .sub2.gcount { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+  :is(#v-guide, #pk-guide) .sub2.gcount { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
   .gres { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; margin-bottom: 6px; }
   .gres h4 { margin: 0 0 3px; color: var(--accent2); font-size: 14px; }
   .gsnip { font-size: 12.5px; color: #cfc7de; line-height: 1.45; }
@@ -2145,7 +2145,7 @@ async function renderGuide() {
 function openGuidePicker() {
   const items = (!gameId() || has('progress') ? [{ id: '-1', label: 'Region guide', sub: 'What you can still do here, and where to go back to' }] : [])
     .concat(!gameId() || has('guide') ? GUIDE_DOCS.map((d, i) => ({ id: String(i), label: d[0], sub: d[1].split('/').pop() })) : []);
-  openPicker({ title: 'guides', current: String(guideDoc), items,
+  openPicker({ title: 'all guides', guide: true, current: String(guideDoc), items,
     onPick: o => { guideDoc = Number(o.id); localStorage.setItem('guideDoc', guideDoc);
       guideOpen = null; guideAuto = true; const el = document.getElementById('v-guide'); el.innerHTML = ''; el._html = null; renderGuide(); } });
 }
@@ -2342,7 +2342,7 @@ function renderRegion() {
       if (!PINDEX) return;
       buildLocs();
       const regs = [...new Set(Object.values(LOCS).map(l => l.region))].sort((a, b) => (a < 0) - (b < 0) || a - b);
-      openPicker({ title: 'regions', current: String(regionSel ?? curLoc()?.region), items: regs.map(r => ({ id: String(r), label: regionName(r) })),
+      openPicker({ title: 'all guides', guide: true, current: String(regionSel ?? curLoc()?.region), items: regs.map(r => ({ id: String(r), label: regionName(r) })),
         onPick: o => { regionSel = Number(o.id); regionQuery = rq.value = ''; renderRegion(); el.scrollTop = 0; } });
     };
   }
@@ -2566,8 +2566,8 @@ async function renderBadges() {
 
 /* Picker */
 let pickerState = null;
-function openPicker({ title, tabs, items, current, onPick }) {
-  pickerState = { tabs, items, current, onPick, tab: 0 };
+function openPicker({ title, tabs, items, current, onPick, guide }) {
+  pickerState = { tabs, items, current, onPick, guide, tab: 0 };
   const q = document.getElementById('pk-q'); q.value = ''; q.placeholder = 'Search ' + title + '…';
   document.getElementById('picker').classList.add('open');
   renderPicker();
@@ -2585,10 +2585,13 @@ function renderPicker() {
     `<button class="popt${o.id === ps.current ? ' cur' : ''}" data-k="${k}">${o.icon ? (o.anim ? `<div class="icon s32" style="background-image:url('${img(o.icon)}')"></div>` : `<img src="${img(o.icon)}" onerror="this.style.visibility='hidden'">`) : ''}
       <div class="n">${esc(o.label)}${o.sub ? `<small>${o.sub}</small>` : ''}</div>${o.right || ''}</button>`).join('')
     + (list.length > 120 ? `<div class="sub2" style="text-align:center;margin-top:6px">${list.length - 120} more – refine your search</div>` : '')
-    + (!list.length ? '<div class="empty">Nothing found.</div>' : '');
+    + (ps.guide && q.length >= 2 ? '<div id="pk-guide"></div>' : !list.length ? '<div class="empty">Nothing found.</div>' : '');
   document.getElementById('pk-list').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const o = shown[Number(b.dataset.k)]; closePicker(); ps.onPick(o);
   });
+  // the guide and region lists also search the text of the guides
+  const res = document.getElementById('pk-guide');
+  if (res) guideSearch(res, document.getElementById('pk-q').value.trim(), () => { regionQuery = ''; closePicker(); });
 }
 function closePicker() { document.getElementById('picker').classList.remove('open'); }
 document.getElementById('pk-close').onclick = closePicker;
