@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Essentials Companion</title>
 <style>
+  /* No color-mix(): it needs Chrome 111 and the AYN Thor's WebView is 109 (the whole background is dropped). */
   :root {
     --bg: #15131f; --panel: #201d2e; --panel2: #2a2640; --panel3: #343052; --line: #36314f;
     --text: #efeaf7; --muted: #9c95b3; --accent: #ff7a3d; --accent2: #ffb347;
@@ -30,8 +31,15 @@
   .live { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
   .live.ok { background: var(--good); box-shadow: 0 0 6px var(--good); }
 
-  main { flex: 1; min-height: 0; position: relative; }
-  .view { position: absolute; inset: 0; overflow-y: auto; padding: 10px 12px 14px; display: none; }
+  /* The scrolling view fills the whole screen, behind the header and the tab bar. Only then does the WebView
+     treat it as the page's main scroller and reach an even 120 fps: 1px shorter and it misses 1 frame in 12
+     (measured on the AYN Thor, tools/scrolltest). --hh / --nh = height of the bars, set by barHeights(). */
+  main { position: absolute; inset: 0; }
+  #app > header, #app > nav { position: absolute; left: 0; right: 0; z-index: 5; }
+  #app > header { top: 0; }
+  #app > nav { bottom: 0; }
+  .view { position: absolute; inset: 0; overflow-y: auto; display: none; scroll-padding: var(--hh, 58px) 0 var(--nh, 54px);
+    padding: calc(var(--hh, 58px) + 10px) 12px calc(var(--nh, 54px) + 14px); }
   .view.active { display: block; }
 
   nav { display: flex; background: var(--panel); border-top: 1px solid var(--line); }
@@ -76,7 +84,7 @@
   #v-map.active { display: flex; gap: 10px; overflow: hidden; }
   .mapcol { flex: 0 0 63%; display: flex; flex-direction: column; min-width: 0; }
   .sidecol { flex: 1; min-width: 0; overflow-y: auto; padding-right: 2px; }
-  .sidecol .grid { grid-template-columns: 1fr; }
+  .sidecol .grid { grid-template-columns: minmax(0, 1fr); }
   #mapwrap { position: relative; width: 100%; touch-action: manipulation; }
   #mapimg { width: 100%; display: block; image-rendering: pixelated; border-radius: 6px; }
   #mapgrid { position: absolute; inset: 0; }
@@ -265,7 +273,7 @@
   .mon { border-radius: 13px; background: linear-gradient(180deg, #25213a, #1e1b2e); border-color: rgba(255,255,255,.06);
     box-shadow: 0 2px 0 rgba(0,0,0,.22); padding: 4px 10px 4px 4px; min-height: 58px; }
   .ibg { width: 50px; height: 50px; flex: none; border-radius: 50%; display: grid; place-items: center;
-    background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--tc, #6b6680) 45%, transparent) 0%, transparent 70%); }
+    background: radial-gradient(circle at 50% 60%, var(--tc, #6b6680) -85%, transparent 70%); }
   .mon .nm { font-size: 14.5px; }
   .cbar { height: 4px; background: rgba(255,255,255,.07); border-radius: 3px; overflow: hidden; margin-top: 5px; max-width: 140px; }
   .cbar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
@@ -341,7 +349,7 @@
   .pcwrap .detail { margin-top: 0; }
   .pchead { display: flex; align-items: center; gap: 10px; }
   .pchead .big { width: 76px; height: 76px; flex: none; border-radius: 50%; display: grid; place-items: center;
-    background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--tc, #6b6680) 50%, transparent) 0%, transparent 70%); }
+    background: radial-gradient(circle at 50% 60%, var(--tc, #6b6680) -70%, transparent 70%); }
   .pchead .nm { font-size: 18px; font-weight: 800; }
   .pchead .nm span { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 4px; }
   .pchead .sub { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; align-items: center; }
@@ -427,7 +435,7 @@
     background: linear-gradient(180deg, #22304f, #1a2440); border: 2px solid #4d6597; border-radius: 12px;
     box-shadow: inset 0 0 0 2px #121a2e, 0 3px 0 rgba(0,0,0,.35); }
   .pk.sel, .popt.cur, .breg.cur { border-color: var(--accent); }
-  .ibg, .pchead .big { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--tc, #6b7aa0) 55%, transparent) 0%, transparent 70%),
+  .ibg, .pchead .big { background: radial-gradient(circle at 50% 60%, var(--tc, #6b7aa0) -57%, transparent 70%),
     radial-gradient(circle, rgba(255,255,255,.06) 0 60%, transparent 61%); }
   .mon .pct, .it b, .gmart b { color: var(--accent); }
   .ovhead { background: linear-gradient(180deg, #ef4a22, var(--dex2)); border-bottom: 4px solid var(--dexdark); }
@@ -586,7 +594,7 @@
 
   /* tab bar: a coloured button per tab */
   body.classic.colornav nav { background: #24635e; border-top: 3px solid var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,.12); padding: 6px 6px 7px; gap: 5px; }
-  body.classic.colornav nav button { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+  body.classic.colornav nav button { --c: #5a6a80; background: linear-gradient(180deg, rgba(255,255,255,.18), transparent 55%, rgba(0,0,0,.2)), var(--c);
     border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 0 0 2px #182228, 0 3px 0 #182228;
     color: #fff; font-family: var(--pix); font-size: 17px; text-transform: uppercase; letter-spacing: .03em; text-shadow: 1px 1px 0 rgba(0,0,0,.45);
     padding: 9px 0 8px; justify-content: center; }
@@ -619,7 +627,7 @@
   body.classic .pk .evc { color: #fff6b0; text-shadow: 1px 1px 0 #24507e; }
   body.classic .pk .evc.ready { color: #c8ffb0; }
   body.classic .ibg, body.classic .pchead .big { background: radial-gradient(circle, rgba(255,255,255,.55) 0 55%, rgba(255,255,255,0) 57%); }
-  body.classic .mon .ibg { background: radial-gradient(circle, color-mix(in srgb, var(--tc, #9aa) 30%, #fff) 0 55%, transparent 57%); }
+  body.classic .mon .ibg { background: radial-gradient(circle, rgba(255,255,255,.7) 0 55%, transparent 57%), radial-gradient(circle, var(--tc, #9aa) 0 55%, transparent 57%); }
 
   /* HP bar with the "HP" tag */
   /* "HP" label sits in the left padding, so the bar's width % is measured over the track only */
@@ -696,6 +704,7 @@
   .pk.hrow .nm { align-items: center; white-space: nowrap; overflow: hidden; }
   .pk.hrow .nm .n { overflow: hidden; text-overflow: ellipsis; color: inherit; font-size: inherit; font-weight: inherit; }
   .pk.hrow .nm .st { flex: none; }
+  body.classic.pix :is(.mon .nm, .pk.hrow .nm, .pk.hrow .nm .n) { line-height: 1.3; }
   .pk.hrow .hp { margin: 3px 0 1px; }
   .pk.hrow .row { font-size: 11.5px; }
   .pk.hrow .hitm { flex: none; width: 26px; height: 26px; display: grid; place-items: center; align-self: center; }
@@ -762,7 +771,7 @@
 
   body.classic .sc { background: linear-gradient(180deg, #fff, #eceee6); border: 2px solid var(--ink); border-radius: 8px; color: var(--text);
     box-shadow: inset 0 0 0 2px #fff, 0 2px 0 rgba(0,0,0,.22); }
-  body.classic .sc.tab { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+  body.classic .sc.tab { --c: #5a6a80; background: linear-gradient(180deg, rgba(255,255,255,.18), transparent 55%, rgba(0,0,0,.2)), var(--c);
     color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); border-color: #182228; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 2px 0 #182228; }
   body.classic .sc.add { border-style: dashed; }
   body.classic.pix .sc { font-size: 15px; font-weight: 400; }
@@ -780,7 +789,7 @@
   body.classic.colornav nav button.more span { font-size: 0; }
   body.classic.colornav nav button.more span::after { content: "▦"; font-size: 22px; }
   body.classic #moremenu .mpanel { background: var(--winfill); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #c9ced8, 0 3px 0 rgba(0,0,0,.25); }
-  body.classic .mtile { --c: #5a6a80; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+  body.classic .mtile { --c: #5a6a80; background: linear-gradient(180deg, rgba(255,255,255,.18), transparent 55%, rgba(0,0,0,.2)), var(--c);
     color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); border: 0; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), 0 0 0 2px #182228, 0 3px 0 #182228;
     font-family: var(--pix); font-size: 17px; text-transform: uppercase; letter-spacing: .03em; }
   body.classic .mtile svg { stroke: #fff; }
@@ -930,7 +939,7 @@
   .binfo .btn.small { padding: 2px 8px; font-size: 11px; }
   .tteam { display: flex; gap: 6px; flex-wrap: wrap; }
   .tteam .tm { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); border-radius: 8px; padding: 2px 4px; }
-  .tteam .tm.act { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .tteam .tm.act { background: linear-gradient(var(--accent) -900%, transparent 300%); }
   .tteam .tm.fnt { opacity: .4; filter: grayscale(1); }
   body.classic .coach { background: #fff; border: 3px solid #3a78d8; border-radius: 9px; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #b9d4f6, 0 3px 0 rgba(0,0,0,.25); color: #34343c; }
   body.classic .coach p + p { border-top-color: #c9ced8; }
@@ -956,7 +965,8 @@
   .dextitle { flex: 1; min-width: 0; font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--pix); }
   #v-dex:not(.entry) .dexe, #v-dex.entry .dexl { display: none; }
   .dexgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .dexrow { content-visibility: auto; contain-intrinsic-size: auto 58px; min-height: 52px; }
+  .dexgrid { content-visibility: auto; contain-intrinsic-size: auto 755px; padding: 0 3px 6px; margin: 0 -3px; }
+  .dexrow { min-height: 52px; }
   .dexrow .meta { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
   .dexrow .meta .tp { font-size: 8.5px; padding: 1px 4px; }
   .dexrow.un .nm { color: var(--muted); }
@@ -974,7 +984,7 @@
   .dexab small { font-size: 10px; font-weight: 800; color: #fff; background: #8a5ad8; border-radius: 4px; padding: 1px 5px; vertical-align: 1px; }
   .dexab span { font-size: 12.5px; color: var(--muted); }
   .dexevo-n { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 2px; border-radius: 8px; border: 2px solid transparent; }
-  .dexevo-n.cur { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .dexevo-n.cur { border-color: var(--accent); background: linear-gradient(var(--accent) -1700%, transparent 300%); }
   .dexevo-k { margin-left: 15px; padding-left: 12px; border-left: 2px solid var(--line); }
   .dexevo-e { padding-top: 4px; }
   .dexevo-e .how { font-size: 12px; color: var(--muted); padding: 2px 0 1px; }
@@ -1065,6 +1075,23 @@
   .dexevo-n b { display: flex; align-items: center; gap: 4px; }
   body.classic :is(#dexbody > .sub2, #v-nuz > .sub2, #v-hunt > .sub2) { color: #fff; text-shadow: 1px 1px 0 #1f5a55, 2px 2px 0 rgba(0,0,0,.15); }
   body.classic.pix .hunt .hname { font-size: 26px; font-weight: 400; }
+  /* Next boss */
+  .bosshead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bosshead > div { flex: 1; min-width: 0; text-align: center; }
+  .bosshead b { display: block; font-family: var(--pix); font-size: 24px; line-height: 1.1; }
+  .bosshead .btn:disabled { opacity: .35; }
+  body.classic .bosshead > div { color: #fff; text-shadow: 1px 1px 0 #1f5a55; }
+  .bossteam .team { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .bossteam .team > div, .bossteam .m, .bossteam .tps { display: flex; align-items: center; gap: 3px; }
+  .bossteam .chartrow { margin-top: 6px; }
+  .bossrows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .bossrow { display: flex; gap: 6px; opacity: .75; cursor: pointer; }
+  .bossrow.pick { opacity: 1; border-color: var(--good) !important; }
+  .bossrow .bi { min-width: 0; flex: 1; }
+  .bossrow .now { margin-left: 5px; color: #10261a; background: var(--good); border-radius: 999px; padding: 1px 7px; font-size: 11px; }
+  .bossrow .bm { font-size: 13px; line-height: 1.25; }
+  .bossrow .risk { color: var(--bad); } .bossrow .safe { color: var(--good); }
+  body.classic .bossrow .risk { color: #b3261e; } body.classic .bossrow .safe { color: #1f7a3a; }
 </style>
 </head>
 <body>
@@ -1078,6 +1105,7 @@
     </div>
     <div class="chip" id="chipfps"></div>
     <div class="chip" id="chiprepel"></div>
+    <div class="chip" id="chipenc"></div>
     <div class="chip" id="chiptime"></div>
     <div class="chip" id="chipdex"></div>
   </header>
@@ -1095,6 +1123,7 @@
     <section class="view" id="v-dex"></section>
     <section class="view" id="v-nuz"></section>
     <section class="view" id="v-hunt"></section>
+    <section class="view" id="v-boss"></section>
     <section class="view settings" id="v-set"></section>
   </main>
   <nav>
@@ -1349,13 +1378,13 @@ function monCard(row, opts = {}) {
   const sp = speciesInfo(row.sp);
   const st = dexState(sp.base || row.sp);
   const hidden = st === 'unseen' && !spoilers;
-  const name = hidden ? '???' : esc(sp.name) + (sp.fname ? ' <span style="color:var(--muted);font-weight:400">(' + esc(sp.fname) + ')</span>' : '');
+  const name = hidden ? '???' : esc(sp.name);
   const lv = row.min === row.max ? 'Lv ' + row.min : 'Lv ' + row.min + '–' + row.max;
   const tc = hidden ? '#6b6680' : (TYPE_COLORS[(sp.types || [])[0]] || '#6b6680');
   const pinned = opts.pin && isPinned(row, opts.pin);
   return `<div class="mon${opts.dim ? ' dim' : ''}${pinned ? ' pinned' : ''}" data-dex="${esc(sp.id || row.sp)}">
     <div class="ibg" style="--tc:${tc}"><div class="icon${hidden ? ' sil' : ''}" style="background-image:url('${img(sp.icon)}')"></div></div>
-    <div class="info"><div class="nm">${dexMark(st)}${name}</div><div class="meta">${lv}</div>
+    <div class="info"><div class="nm">${dexMark(st)}${name}</div><div class="meta">${lv}${!hidden && sp.fname ? ' · ' + esc(sp.fname.replace(/ Forme?$/, '')) : ''}</div>
       <div class="cbar"><i style="width:${Math.max(4, Math.min(100, row.chance))}%"></i></div></div>
     <div class="pct">${row.chance}%</div>${opts.pin ? pinBtn(row, opts.pin, pinned) : ''}</div>`;
 }
@@ -1400,9 +1429,9 @@ function renderHeader() {
   n.textContent = STATE.map.name;
   document.body.classList.toggle('day', !STATE.night);
   const reg = STATE.map.pos && STATIC?.regions?.[STATE.map.pos.region];
-  s.innerHTML = [reg?.name ? '📍 <b>' + esc(reg.name) + '</b>' : '', '🎖 ' + STATE.player.badges, '₽ ' + STATE.player.money.toLocaleString('en-US')].filter(Boolean).join('&nbsp;&nbsp;·&nbsp;&nbsp;');
+  s.innerHTML = [reg?.name ? '📍 <b>' + esc(reg.name) + '</b>' : '', '🎖 ' + STATE.player.badges, '₽ ' + STATE.player.money.toLocaleString('en-US')].filter(Boolean).join(' · ');
   document.getElementById('chiptime').textContent = STATE.night ? '☾ night' : '☀ day';
-  document.getElementById('chipdex').textContent = '● ' + STATE.owned.length + ' caught · ' + STATE.seen.length + ' seen';
+  document.getElementById('chipdex').textContent = '● ' + STATE.owned.length + ' caught';
 }
 
 /* ---------------- Route ---------------- */
@@ -1435,7 +1464,7 @@ function renderRoute() {
     setHTML(el, html); return;
   }
   const st = routeStats(enc.types);
-  setHTML(el, `<div class="summary"><span class="chip on">${st.owned}/${st.total} caught</span><span class="chip">${st.seen}/${st.total} seen</span>${STATE.surfing ? '<span class="chip">surfing</span>' : ''}${has('field') ? pinSummary() : ''}</div>`
+  setHTML(el, `<div class="summary"><span class="chip on">${st.owned}/${st.total} caught</span><span class="chip">${st.seen}/${st.total} seen</span>${STATE.surfing ? '<span class="chip">surfing</span>' : ''}${has('field') ? pinSummary() : ''}${encReady() ? `<button class="btn small" data-enc style="margin-left:auto">🌿 Wild encounters: ${FIELD.enc_off ? 'off' : 'on'}</button>` : ''}</div>`
     + encounterBlocks(enc.types, STATE.active, has('field')));
 }
 
@@ -2029,7 +2058,7 @@ async function loadPIndex() {
 }
 
 // Places: maps grouped by their town map square (a city with its gym, houses and marts)
-let LOCS = null, MAP_LOC = null, locsFor = '';
+let LOCS = null, MAP_LOC = null, SQ_LOC = {}, locsFor = '';
 function pointName(p) {
   const pt = STATIC?.regions?.[p[0]]?.points?.find(q => q.x === p[1] && q.y === p[2]);
   return pt?.name || null;
@@ -2037,10 +2066,11 @@ function pointName(p) {
 function buildLocs() {
   const key = lastPIndexGen + '|' + lastStaticGen;
   if (LOCS && locsFor === key) return;
-  locsFor = key; LOCS = {}; MAP_LOC = {};
+  locsFor = key; LOCS = {}; MAP_LOC = {}; SQ_LOC = {};
   for (const [id, m] of Object.entries(PINDEX.maps)) {
-    const p = m.p, k = p ? p.join(',') : 'm:' + id;
-    const loc = LOCS[k] || (LOCS[k] = { key: k, name: (p && pointName(p)) || m.n, region: p ? p[0] : -1, maps: [] });
+    const p = m.p, nm = (p && pointName(p)) || m.n, k = p ? p[0] + '|' + nm : 'm:' + id;
+    const loc = LOCS[k] || (LOCS[k] = { key: k, name: nm, region: p ? p[0] : -1, maps: [] });
+    if (p) SQ_LOC[p.join(',')] = loc;
     loc.maps.push(Number(id)); MAP_LOC[id] = loc;
   }
 }
@@ -2049,7 +2079,7 @@ function curLoc() {
   const id = STATE.map.id;
   if (MAP_LOC[id]) return MAP_LOC[id];
   const sp = STATIC?.maps?.[id]?.pos;
-  if (sp && LOCS[[sp[0], sp[1], sp[2]].join(',')]) return LOCS[[sp[0], sp[1], sp[2]].join(',')];
+  if (sp && SQ_LOC[[sp[0], sp[1], sp[2]].join(',')]) return SQ_LOC[[sp[0], sp[1], sp[2]].join(',')];
   return { key: 'cur', name: STATE.map.name, region: STATE.map.pos?.region ?? -1, maps: [id] };
 }
 const openOf = id => PROG?.open?.[id] || [];
@@ -2262,6 +2292,94 @@ async function loadLeaders() {
   }
   return (leadersByGen = out);
 }
+// The gyms of a region in badge order. The walkthrough has rounds ("Round 2"), rematches and
+// cameos in between: only the "GYM LEADER X" headings are gyms, and rounds are one gym.
+const badgesIn = r => [...Array(8)].filter((_, i) => (STATE?.player?.badge_list || [])[r * 8 + i]).length;
+function gymPlan(leaders, genKey) {
+  const out = [], orange = [], kanto = /KANTO/.test(genKey), kalos = /KALOS/.test(genKey);
+  for (const l of leaders[genKey] || []) {
+    const m = l.title.match(/GYM LEADERS? ([A-Z][A-Z.&' ]*[A-Z])(?![a-z])/);
+    if (!m) continue;
+    const list = kanto && /ISLAND|NAVEL ROCK/.test(l.place) ? orange : out;   // Orange League: no badge slot
+    const old = list.find(g => g.name === m[1] || (g.place === l.place && /STRIATON/.test(l.place)));
+    if (old) { old.fights.push(l); old.max = Math.max(old.max, l.max); if (old.name !== m[1]) old.who += ' / ' + m[1]; }
+    else list.push({ name: m[1], who: m[1], place: l.place, fights: [l], max: l.max });
+  }
+  if (kalos) {   // Korrina's gym battle is in the Journeys chapter
+    const k = Object.values(leaders).flat().find(l => /korrina/i.test(l.title) && /SHALOUR/.test(l.place));
+    out.splice(2, 0, k ? { name: 'KORRINA', who: 'KORRINA', place: k.place, fights: [k], max: k.max } : null);
+  }
+  if (kanto) while (out.length < 8) out.push(null);   // the 8th gym has no team in the walkthrough
+  return out.concat(orange);
+}
+
+/* ---------------- Next boss: the next gym's team and who to bring ---------------- */
+const TYPE_EFF = {   // attacking type: [2x, 1/2x, 0x]
+  NORMAL: ['', 'ROCK STEEL', 'GHOST'], FIRE: ['GRASS ICE BUG STEEL', 'FIRE WATER ROCK DRAGON', ''],
+  WATER: ['FIRE GROUND ROCK', 'WATER GRASS DRAGON', ''], ELECTRIC: ['WATER FLYING', 'ELECTRIC GRASS DRAGON', 'GROUND'],
+  GRASS: ['WATER GROUND ROCK', 'FIRE GRASS POISON FLYING BUG DRAGON STEEL', ''], ICE: ['GRASS GROUND FLYING DRAGON', 'FIRE WATER ICE STEEL', ''],
+  FIGHTING: ['NORMAL ICE ROCK DARK STEEL', 'POISON FLYING PSYCHIC BUG FAIRY', 'GHOST'], POISON: ['GRASS FAIRY', 'POISON GROUND ROCK GHOST', 'STEEL'],
+  GROUND: ['FIRE ELECTRIC POISON ROCK STEEL', 'GRASS BUG', 'FLYING'], FLYING: ['GRASS FIGHTING BUG', 'ELECTRIC ROCK STEEL', ''],
+  PSYCHIC: ['FIGHTING POISON', 'PSYCHIC STEEL', 'DARK'], BUG: ['GRASS PSYCHIC DARK', 'FIRE FIGHTING POISON FLYING GHOST STEEL FAIRY', ''],
+  ROCK: ['FIRE ICE FLYING BUG', 'FIGHTING GROUND STEEL', ''], GHOST: ['PSYCHIC GHOST', 'DARK', 'NORMAL'],
+  DRAGON: ['DRAGON', 'STEEL', 'FAIRY'], DARK: ['PSYCHIC GHOST', 'FIGHTING DARK FAIRY', ''],
+  STEEL: ['ICE ROCK FAIRY', 'FIRE WATER ELECTRIC STEEL', ''], FAIRY: ['FIGHTING DRAGON DARK', 'FIRE POISON STEEL', '']
+};
+const typeEff = (atk, def) => (def || []).reduce((m, t) => {
+  const e = TYPE_EFF[atk]; if (!e) return m;
+  return m * (e[0].split(' ').includes(t) ? 2 : e[1].split(' ').includes(t) ? .5 : e[2].split(' ').includes(t) ? 0 : 1);
+}, 1);
+function bossMatch(p, foe) {   // best move against this foe, and how hard its own types hit back
+  let best = null;
+  for (const m of p.moves || []) {
+    if (!(m.power > 1)) continue;
+    const eff = typeEff(m.type, foe.types), v = m.power * eff * ((p.types || []).includes(m.type) ? 1.5 : 1);
+    if (!best || v > best.v) best = { m, eff, v };
+  }
+  return { best, back: Math.max(1 / 4, ...(foe.types || []).map(t => typeEff(t, p.types))) };
+}
+let bossStep = 0, bossFor = '';
+async function renderBoss() {
+  const el = document.getElementById('v-boss');
+  if (!STATE || !STATIC) { setHTML(el, waiting()); return; }
+  let leaders; try { leaders = await loadLeaders(); } catch (e) { leaders = {}; }
+  const r = STATE.map?.pos?.region ?? STATE.player.region, name = STATIC.regions?.[r]?.name, got = badgesIn(r);
+  if (bossFor !== r + '|' + got) { bossFor = r + '|' + got; bossStep = 0; }   // new badge or region: back to the next gym
+  const genKey = name && Object.keys(leaders).find(g => norm(g).includes(norm(name)));
+  const plan = genKey ? gymPlan(leaders, genKey) : [];
+  if (!plan.length) { setHTML(el, '<div class="empty">The walkthrough has no gym teams for this region.</div>'); return; }
+  const i = Math.max(0, Math.min(plan.length - 1, got + bossStep)), g = plan[i];
+  const head = `<div class="bosshead"><button class="btn" data-boss="-1"${i <= 0 ? ' disabled' : ''}>‹</button>
+    <div><b>${g ? esc(g.who) : 'Gym ' + (i + 1)}</b><small>${esc(g?.place || name)} · ${i === got ? 'next gym' : i < got ? 'already beaten' : 'later'} · ${got}/8 badges</small></div>
+    <button class="btn" data-boss="1"${i >= plan.length - 1 ? ' disabled' : ''}>›</button></div>`;
+  if (!g) { setHTML(el, head + '<div class="empty">The walkthrough has no team for this gym.</div>'); return; }
+  const party = STATE.party.map((p, n) => ({ p, n })).filter(x => !x.p.egg);
+  const top = Math.max(0, ...party.map(x => x.p.level));
+  let html = head + `<div class="summary"><span class="chip${top >= g.max ? ' on' : ''}">Boss up to Lv ${g.max} · yours Lv ${top}</span></div>`;
+  for (const f of g.fights) {
+    const foes = f.team.map(([n, lv]) => ({ n, lv, types: speciesByName(n)?.types || [] }));
+    const label = f.title.replace(/^.*GYM LEADERS? |^Gym Leader /, '');
+    const rows = party.map(x => {
+      const ms = foes.map(o => bossMatch(x.p, o));
+      return { ...x, ms, score: ms.reduce((a, m) => a + Math.min(3, (m.best?.v || 0) / 60) - Math.log2(m.back) * .8, 0) / ms.length + (x.p.level - g.max) * .08 };
+    }).sort((a, b) => b.score - a.score);
+    const bring = Math.max(1, Math.min(6, Number(f.title.match(/\((\d)v\d/)?.[1]) || foes.length));
+    const good = Object.keys(TYPE_EFF).map(t => [t, foes.filter(o => typeEff(t, o.types) > 1).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    html += `<h3>${esc(label)}</h3><div class="card bossteam"><div class="team">${foes.map(o => `<div>${miniMon(o.n, `<small>Lv ${o.lv}</small>`)}<span class="tps">${o.types.map(typeBadge).join('')}</span></div>`).join('')}</div>
+      ${good.length ? `<div class="chartrow"><span class="lbl">Bring</span>${good.map(([t, n]) => typeBadge(t) + (foes.length > 1 ? `<small>${n}/${foes.length}</small>` : '')).join(' ')}</div>` : ''}</div>
+      <div class="bossrows">${rows.map((x, k) => `<div class="card bossrow${k < bring ? ' pick' : ''}" data-hpb="${x.n}"><div class="icon s32" style="background-image:url('${img(x.p.icon)}')"></div>
+        <div class="bi"><b>${esc(x.p.name)}</b> <small>Lv ${x.p.level}</small>${k < bring ? '<span class="now">BRING</span>' : ''}
+        ${x.ms.map((m, j) => { const e = m.best && effLabel(m.best.eff); return `<div class="bm">vs ${esc(foes[j].n)}: ${m.best && m.best.eff ? `<b>${esc(m.best.m.name)}</b>${e ? ` <span class="eff ${e[0]}">${e[1]}</span>` : ''}` : 'no move that hits'}${m.back > 1 ? ' <span class="risk">weak to it</span>' : m.back < 1 ? ' <span class="safe">resists it</span>' : ''}</div>`; }).join('')}</div></div>`).join('')}</div>`;
+  }
+  setHTML(el, html + '<div class="sub2" style="margin-top:8px">Teams come from the walkthrough. The advice looks at types, move power and level, not at abilities or the boss\'s moves.</div>');
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-boss]');
+  if (b && !b.disabled) { bossStep += Number(b.dataset.boss); renderBoss(); document.getElementById('v-boss').scrollTop = 0; return; }
+  const h = ev.target.closest('[data-hpb]');
+  if (h && !ev.target.closest('[data-dex]')) { selMon = Number(h.dataset.hpb); setView('team'); return; }
+  if (ev.target.closest('[data-enc]')) encToggle();
+});
 async function renderBadges() {
   const el = document.getElementById('v-badges');
   if (!STATE) { setHTML(el, waiting()); return; }
@@ -2522,7 +2640,8 @@ function renderSettings() {
       <button class="btn${navStyle === 'color' ? ' primary' : ''}" data-nav="color">Coloured buttons</button></div>` : ''}</label>
     ${trackSettingsHtml()}
     <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>
-    <label><input type="checkbox" id="fpsslow" ${fpsSlowOnly ? 'checked' : ''}> Show the FPS only when the game runs slow</label>${screenHtml}
+    <label><input type="checkbox" id="fpsslow" ${fpsSlowOnly ? 'checked' : ''}> Show the FPS only when the game runs slow</label>
+    <label><input type="checkbox" id="ownscroll" ${localStorage.getItem('ownScroll') !== '0' ? 'checked' : ''}> Smooth scrolling in small boxes, like the map's side column (off = the system's)</label>${screenHtml}
     <label style="display:block"><b>Game</b><div class="path">${esc(gameId() ? gameName() : 'not detected yet')}</div></label>
     <label style="display:block"><b>Game folder</b> <span style="color:var(--muted)">(${pinned ? 'fixed' : 'automatic: follows the game you start'})</span><div class="path">${esc(dir)}</div>
       ${pinned ? '<button class="btn primary" style="margin:6px 6px 0 0" id="dirauto">Automatic</button>' : ''}
@@ -2536,6 +2655,7 @@ function renderSettings() {
   el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { Native.setScreenMode(b.dataset.mode); renderSettings(); });
   el.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { Native.setPanelWidth(+b.dataset.pw); renderSettings(); });
   const sh = el.querySelector('#selhold'); if (sh) sh.onchange = e => Native.setSelectToggle(e.target.checked);
+  el.querySelector('#ownscroll').onchange = e => { localStorage.setItem('ownScroll', e.target.checked ? '1' : '0'); location.reload(); };
   el.querySelector('#fpsslow').onchange = e => { fpsSlowOnly = e.target.checked; localStorage.setItem('fpsSlow', fpsSlowOnly ? '1' : '0'); document.body.classList.toggle('fps-slow', fpsSlowOnly); };
   el.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { navStyle = b.dataset.nav; localStorage.setItem('navStyle', navStyle); applyTheme(); renderSettings(); });
   el.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { theme = b.dataset.theme; localStorage.setItem('theme', theme); applyTheme(); renderSettings(); });
@@ -2561,10 +2681,10 @@ const NAV_MAIN = ['home', 'route', 'team', 'map', 'bag', 'guide'];
 const NAV_FIXED = ['battle', 'pc', 'set'];
 const navBtn = v => document.querySelector(`nav button[data-v="${v}"]`);
 // views that have no nav button of their own (they live in the MORE grid)
-const VIEW_META = { nuz: { label: 'Nuzlocke', color: '#4f8a3a', ico: '💀' }, hunt: { label: 'Shiny hunt', color: '#c9a227', ico: '✨' } };
+const VIEW_META = { nuz: { label: 'Nuzlocke', color: '#4f8a3a', ico: '💀' }, hunt: { label: 'Shiny hunt', color: '#c9a227', ico: '✨' }, boss: { label: 'Next boss', color: '#b8443a', ico: '🏆' } };
 const viewLabel = v => navBtn(v)?.querySelector('span')?.textContent || VIEW_META[v]?.label || (v.charAt(0).toUpperCase() + v.slice(1));
 const viewIcon = v => navBtn(v)?.querySelector('svg')?.outerHTML || (VIEW_META[v] ? `<b style="font-size:22px">${VIEW_META[v].ico}</b>` : '');
-const viewOn = v => { const b = navBtn(v); return !b || b.style.display !== 'none'; };   // hidden by applyProfile()?
+const viewOn = v => { if (v === 'boss') return has('guide'); const b = navBtn(v); return !b || b.style.display !== 'none'; };   // hidden by applyProfile()?
 const navColor = v => { const b = navBtn(v); return (b && getComputedStyle(b).getPropertyValue('--c').trim()) || VIEW_META[v]?.color || '#5a6a80'; };
 function moreViews() {
   const out = [], add = v => { if (v && !NAV_MAIN.includes(v) && !NAV_FIXED.includes(v) && !out.includes(v)) out.push(v); };
@@ -2613,6 +2733,7 @@ function navSync() {
 let bagSnap = null, bagFor = null, repelMax = 0, lastRepel = 0;
 function glanceUpdate() {
   navSync();
+  document.getElementById('chipenc').textContent = FIELD?.enc_off ? 'No wilds' : '';
   const chip = document.getElementById('chiprepel');
   const r = STATE?.player?.repel || 0;
   if (r > lastRepel) repelMax = [100, 200, 250].find(n => n >= r) || r;   // a new Repel: guess its size
@@ -2639,6 +2760,9 @@ let homeEdit = false;
 // Shortcut catalogue. feat = feature flag (hidden without it), ok() = extra availability check,
 // ow = runs as a command on the overworld (dimmed during battles / with the PC open).
 // "Open a tab" shortcuts are added from the navigation (scCatalog).
+// wild encounters on/off: only when the plugin in the game knows it
+const encReady = () => !!FIELD && 'enc_off' in FIELD;
+const encToggle = () => send({ op: 'encounters', on: !!FIELD.enc_off }, FIELD.enc_off ? 'Turning wild encounters on…' : 'Turning wild encounters off…');
 const SC_ACTIONS = [
   { id: 'heal', ico: '❤', label: 'Heal party', feat: 'cheats', ow: true, run: () => send({ op: 'heal' }, 'Healing – applies on the overworld…') },
   { id: 'repel', ico: '🚫', label: () => STATE?.player?.repel > 0 ? 'Repel off' : 'Repel', feat: 'cheats', ow: true,
@@ -2647,9 +2771,10 @@ const SC_ACTIONS = [
     run: () => { const max = gameId() === 'infinitefusion' ? 3 : 5, v = (PERF?.speed || 1) % max + 1; send({ op: 'speed', value: v }, 'Game speed ' + v + '×…'); } },
   { id: 'pc_open', ico: '🖥', label: 'PC', feat: 'field', ow: true, run: () => send({ op: 'pc_open' }, 'Opening the PC…') },
   { id: 'pc_items', ico: '📦', label: 'Item storage', feat: 'field', ow: true, run: () => send({ op: 'pc_items' }, 'Opening item storage…') },
+  { id: 'enc', ico: '🌿', label: () => FIELD?.enc_off ? 'Wilds: off' : 'Wilds: on', feat: 'field', ok: encReady, ow: true, run: () => encToggle() },
   { id: 'wildpin', ico: '📌', label: 'Wild pin', feat: 'route', run: () => setView('route') }
 ];
-const SC_DEFAULT = ['heal', 'repel', 'speed', 'pc_open', 'wildpin', 'v:badges', 'v:cheats', 'v:dex'];
+const SC_DEFAULT = ['heal', 'repel', 'enc', 'speed', 'pc_open', 'v:boss', 'v:cheats', 'v:dex'];
 function scCatalog() {
   const tabs = NAV_MAIN.filter(v => v !== 'home').concat(moreViews())
     .map(v => ({ id: 'v:' + v, tab: v, ico: viewIcon(v) || '▦', label: viewLabel(v), ok: () => viewOn(v), run: () => setView(v) }));
@@ -2940,10 +3065,9 @@ async function gymCap() {
   const name = STATIC.regions?.[r]?.name;
   const genKey = name && Object.keys(leaders).find(g => norm(g).includes(norm(name)));
   if (!genKey) return null;
-  const list = STATE.player.badge_list || [];
-  const got = [...Array(8)].filter((_, i) => list[r * 8 + i]).length;
-  const gyms = leaders[genKey].filter(l => /gym leader/i.test(l.title)), top = leaders[genKey].filter(l => !/gym leader/i.test(l.title));
-  if (gyms[got]) return { cap: gyms[got].max, who: gyms[got].title };
+  const plan = gymPlan(leaders, genKey), got = badgesIn(r);
+  if (got < plan.length) return plan[got] && { cap: plan[got].max, who: plan[got].who };
+  const top = leaders[genKey].filter(l => !/gym leader/i.test(l.title));
   if (top.length) return { cap: Math.max(...top.map(l => l.max)), who: 'Elite Four / Champion' };
   return null;
 }
@@ -3331,6 +3455,13 @@ function dexRow(s) {
   return `<div class="mon dexrow${st === 'unseen' ? ' un' : ''}" data-dex="${esc(s.id)}"><div class="ibg" style="--tc:${tc}"><div class="icon${hidden ? ' sil' : ''}" style="background-image:url('${img(s.icon)}')"></div></div>
     <div class="info"><div class="nm">${dexMark(st)}${hidden ? '???' : esc(s.name)}</div><div class="meta"><span class="no">No.${pad3(s.num)}</span>${hidden ? '' : s.types.map(typeBadge).join('')}</div></div></div>`;
 }
+// 905 rows in one grid cost the browser time on every scroll frame, even off-screen.
+// In blocks of 30 (= 10 lines of 3) whole blocks are skipped at once.
+function dexChunks(rows) {
+  let h = '';
+  for (let i = 0; i < rows.length; i += 30) h += `<div class="grid dexgrid">${rows.slice(i, i + 30).map(dexRow).join('')}</div>`;
+  return h;
+}
 function dexListHtml() {
   if (!EDITOR) return STATE ? '<div class="empty">Loading the Pokédex… (walk around on the overworld for a moment)</div>' : waiting();
   const all = dexList();
@@ -3349,7 +3480,7 @@ function dexListHtml() {
   return `<div class="pills">${pill('all', 'All')}${pill('owned', 'Caught')}${pill('seen', 'Seen only')}${pill('unseen', 'Not seen')}</div>
     <div class="summary"><span class="chip on">● ${n.owned} caught</span><span class="chip">${n.owned + n.seen} seen</span><span class="chip">${n.all} in the Pokédex</span>
       ${dexType ? `<span class="chip">${esc(dexType)} type</span>` : ''}${rows.length !== n.all ? `<span class="chip">${rows.length} shown</span>` : ''}</div>
-    ${rows.length ? `<div class="grid dexgrid">${rows.map(dexRow).join('')}</div>` : `<div class="empty">No Pokémon match this filter.${(dexType || q) && !spoilers ? '<br>Names and types of Pokémon you haven\'t seen stay hidden (see Settings).' : ''}</div>`}`;
+    ${rows.length ? dexChunks(rows) : `<div class="empty">No Pokémon match this filter.${(dexType || q) && !spoilers ? '<br>Names and types of Pokémon you haven\'t seen stay hidden (see Settings).' : ''}</div>`}`;
 }
 
 function dexEvoParam(to, method, param, kind) {
@@ -3736,6 +3867,7 @@ function render() {
   if (view === 'route') renderRoute();
   if (view === 'team') renderTeam();
   if (view === 'bag') renderBag();
+  if (view === 'boss') renderBoss();
   if (view === 'badges') { const k = JSON.stringify(STATE?.player?.badge_list) + (STATE?.map?.pos?.region ?? ''); if (k !== lastBadgeKey) { lastBadgeKey = k; renderBadges(); } }
   if (view === 'battle') renderBattle();
   if (view === 'pc') renderPC();
@@ -3797,6 +3929,109 @@ function applyTheme() {
 applyTheme();
 setView(view);
 // icon animation: one class flip every 300 ms, only while visible
+function installOwnScroll() {
+  if (window.__smoothScroll) return;
+  window.__smoothScroll = true;
+  // Own vertical scrolling for the small boxes only (map side column, editor, sheets). They can't be
+  // full screen, and there the WebView is uneven at 120 fps. Every step takes the finger position
+  // *at that moment* (interpolated between touch samples), plus our own fling.
+  const css = document.createElement('style');
+  css.textContent = '.ovbody, .sidecol, #fsheet .fsbox { touch-action: pan-x; overscroll-behavior: contain; }';
+  document.head.appendChild(css);
+  // Measured on the AYN Thor (screen recordings): at 120 steps/s the WebView misses about
+  // 1 in 12 frames - the content stands still, then jumps twice as far - with the system's
+  // own scrolling too. At 60 steps/s every step arrives on time.
+  const MIN_STEP = 12;     // ms: every 2nd frame at 120 Hz, every frame at 60 Hz
+  const LAG = 20;          // ms behind the finger: always between two real samples, also when the panel skips one
+  let el = null, samples = [], start = null, dragging = false, fling = null, raf = 0, moved = false, shown = 0;
+  // own exact position: scrollTop is rounded to screen pixels, adding to it makes slow movement uneven
+  let pos = 0, lastFrame = 0;
+  const FRICTION = 0.998;  // per ms
+  const scroller = t => {
+    for (let n = t; n && n !== document.documentElement; n = n.parentElement) {
+      if (n.classList.contains('view')) return null;   // full screen: the system scrolls it at 120 fps
+      const cs = getComputedStyle(n);
+      if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return n;
+    }
+    return null;
+  };
+  const yAt = t => {   // finger y at time t (linear between the samples around t)
+    const s = samples;
+    const last = s[s.length - 1];
+    if (s.length === 1) return last.y;
+    if (t >= last.t) {      // the panel skipped a report: carry on at the recent speed
+      let i = s.length - 1; while (i > 0 && last.t - s[i - 1].t <= 40) i--;
+      const v = last.t > s[i].t ? (last.y - s[i].y) / (last.t - s[i].t) : 0;
+      return last.y + v * Math.min(t - last.t, 12);
+    }
+    for (let i = s.length - 1; i > 0; i--) {
+      if (s[i - 1].t <= t) { const a = s[i - 1], b = s[i], f = (t - a.t) / Math.max(1, b.t - a.t); return a.y + (b.y - a.y) * f; }
+    }
+    return s[0].y;
+  };
+  function frame(now) {
+    raf = 0;
+    if (lastFrame && now - lastFrame < MIN_STEP) { if (dragging || fling) raf = requestAnimationFrame(frame); return; }
+    const step = lastFrame && now - lastFrame < 50 ? now - lastFrame : 16.7; lastFrame = now;
+    if (dragging && el) {
+      shown = yAt(now - LAG);
+      pos = start.top - (shown - start.y);
+      el.scrollTop = pos;
+      raf = requestAnimationFrame(frame);
+    } else if (fling && el) {
+      // one full frame step each time, also on the first frame after letting go (no hitch)
+      const k = Math.pow(FRICTION, step);
+      pos += fling.v * (k - 1) / Math.log(FRICTION);
+      fling.v *= k;
+      const max = el.scrollHeight - el.clientHeight, atEnd = pos <= 0 || pos >= max;
+      pos = Math.max(0, Math.min(max, pos));
+      el.scrollTop = pos;
+      if (Math.abs(fling.v) > 0.02 && !atEnd) raf = requestAnimationFrame(frame); else fling = null;
+    }
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { dragging = false; return; }
+    fling = null; moved = false;   // also when the new touch is on something that can't scroll (tab bar)
+    el = scroller(e.target);
+    if (!el) return;
+    const tt = e.touches[0];
+    samples = [{ t: e.timeStamp, y: tt.clientY }];
+    start = { y: tt.clientY, x: tt.clientX, top: el.scrollTop };
+    dragging = false;
+  }, { capture: true, passive: true });
+  addEventListener('touchmove', e => {
+    if (!el || e.touches.length !== 1) return;
+    const tt = e.touches[0];
+    if (!dragging) {
+      const dy = Math.abs(tt.clientY - start.y), dx = Math.abs(tt.clientX - start.x);
+      if (dy < 6 || dx > dy) return;              // a tap, or a sideways swipe
+      dragging = true; moved = true;
+      start.y = tt.clientY; start.top = el.scrollTop; samples = []; shown = tt.clientY;
+    }
+    samples.push({ t: e.timeStamp, y: tt.clientY });
+    if (samples.length > 12) samples.shift();
+    kick();
+  }, { capture: true, passive: true });
+  addEventListener('touchend', e => {
+    if (!dragging) return;
+    dragging = false;
+    const s = samples, last = s[s.length - 1];
+    let i = s.length - 1; while (i > 0 && last.t - s[i - 1].t < 80) i--;
+    const first = s[i];
+    const v = last.t > first.t ? -(last.y - first.y) / (last.t - first.t) : 0;   // px per ms
+    if (Math.abs(v) > 0.15 && e.timeStamp - last.t < 60) { pos = start.top - (shown - start.y); fling = { v }; kick(); }
+  }, { capture: true, passive: true });
+  // a drag must not end in a click on whatever is under the finger
+  addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
+if (localStorage.getItem('ownScroll') !== '0') installOwnScroll();
+(function barHeights() {
+  const h = document.querySelector('header'), n = document.querySelector('nav'), st = document.documentElement.style;
+  const set = () => { st.setProperty('--hh', h.offsetHeight + 'px'); st.setProperty('--nh', n.offsetHeight + 'px'); };
+  set(); const ro = new ResizeObserver(set); ro.observe(h); ro.observe(n);
+})();
+
 // Icon animation: toggled on the active view only (not <body>: that restyles the whole page)
 // and paused while scrolling.
 setInterval(() => {

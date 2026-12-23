@@ -216,6 +216,22 @@ public class GameWatcherService extends AccessibilityService {
 
     Display secondDisplay() { return CompanionWeb.secondDisplay(this); }
 
+    /** The app draws on the main screen's rhythm (120 Hz on the Thor). When the second
+     *  screen runs at 60 Hz, frames land unevenly there and scrolling judders although
+     *  no frame is late. Ask that screen for its fastest mode (same size) while shown. */
+    static int fastestMode(Display d) {
+        try {
+            Display.Mode cur = d.getMode(), best = cur;
+            for (Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() == cur.getPhysicalWidth() && m.getPhysicalHeight() == cur.getPhysicalHeight()
+                        && m.getRefreshRate() > best.getRefreshRate()) best = m;
+            }
+            return best.getModeId();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     boolean shown() { return overlay != null || bubble != null; }
 
     void showCompanion() {
@@ -265,6 +281,7 @@ public class GameWatcherService extends AccessibilityService {
             overlayLp.width = size.x;
             overlayLp.height = size.y;
             overlayLp.setTitle("Essentials Companion");
+            overlayLp.preferredDisplayModeId = fastestMode(d);
             overlay = CompanionWeb.create(dc, this::setOverlayFocusable);
             watchFocus(overlay);
             overlayWm.addView(overlay, overlayLp);

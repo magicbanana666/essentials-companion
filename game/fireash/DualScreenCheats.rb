@@ -510,13 +510,14 @@ module DualScreenCheats
   @level_cap = nil    # Integer or nil (kept in field.json)
   @alert_on = true
   @alert = nil        # last wild alert { "t", "msg", "kind" }
+  @enc_off = false    # no wild encounters while walking (kept in field.json)
   @exp_limit = nil    # set while pbGainExpOne runs with a level cap
   @field_loaded = false
   @field_written = false
 
   class << self
     attr_accessor :exp_limit
-    attr_reader :pin, :level_cap, :alert_on
+    attr_reader :pin, :level_cap, :alert_on, :enc_off
   end
 
   module_function
@@ -529,13 +530,15 @@ module DualScreenCheats
     return if !d.is_a?(Hash)
     @level_cap = d["cap"].to_i > 0 ? d["cap"].to_i : nil
     @alert_on = d["alert_on"] != false
+    @enc_off = d["enc_off"] == true
   rescue
   end
 
   def write_field
     @field_written = true
     DualScreenExport.write_file(FIELD_FILE, DualScreenExport.json({
-      "t" => Time.now.to_f, "pin" => @pin, "cap" => @level_cap, "alert_on" => @alert_on, "alert" => @alert }))
+      "t" => Time.now.to_f, "pin" => @pin, "cap" => @level_cap, "alert_on" => @alert_on, "alert" => @alert,
+      "enc_off" => @enc_off }))
   rescue Exception => e
     raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
     DualScreenExport.log_error(e)
@@ -766,6 +769,10 @@ module DualScreenCheats
       @level_cap = n > 0 ? [n, (GameData::GrowthRate.max_level rescue 100)].min : nil
       write_field
       @level_cap ? "Level cap: Lv #{@level_cap}" : "Level cap off"
+    when "encounters"
+      @enc_off = !cmd["on"]
+      write_field
+      @enc_off ? "Wild encounters off" : "Wild encounters on"
     when "field_alert"
       @alert_on = !!cmd["on"]
       write_field
@@ -905,4 +912,11 @@ if defined?(GameData::GrowthRate)
       ret
     end
   end
+end
+
+# "Wild encounters off": only encounters from walking / surfing. Fishing, Rock Smash,
+# Headbutt, trainers and story battles don't come through here as a step.
+DualScreenHooks.register("PokemonEncounters", :encounter_triggered?) do |enc, orig, args, blk|
+  by_step = args.length < 3 || args[2]
+  (by_step && DualScreenCheats.enc_off) ? false : enc.send(orig, *args, &blk)
 end
