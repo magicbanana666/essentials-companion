@@ -1,12 +1,12 @@
-# Stub test for DualScreenTrack.rb (Pokédex data, shiny hunt counter, Nuzlocke):
-#   java -jar jruby.jar tools/test_track.rb
+# Tests DualScreenTrack.rb (Pokédex, shiny hunt, Nuzlocke) with a fake game.
+# java -jar jruby.jar tools/test_track.rb
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
 
-# ---- minimal game stubs --------------------------------------------------------
+# stubs
 class Scene_Map; def update; end; end
 class EventHandler; def +(p); self; end; end
 module Events; def self.onMapChange; @h ||= EventHandler.new; end; def self.onMapChange=(v); end; end
@@ -128,7 +128,7 @@ module DualScreenExport; def self.idle?; true; end; end
 def jread(f); DualScreenCheats.parse_json(File.read("DualScreen/" + f)); end
 def frames(n); n.times { DualScreenTrack.update }; end
 
-# ---- dex.json ------------------------------------------------------------------
+# dex.json
 frames(1)
 check "dex built over several frames", !File.exist?("DualScreen/dex.json")
 frames(12)
@@ -147,7 +147,7 @@ DualScreenTrack.instance_variable_set(:@dex_done, false)
 frames(1)
 check "dex cached on the next session", File.mtime("DualScreen/dex.json") == mt && DualScreenTrack.instance_variable_get(:@dex_done)
 
-# ---- hunt -----------------------------------------------------------------------
+# hunt
 frames(30)
 h = jread("hunt.json")
 check "hunt.json written with odds", h["total"] == 0 && h["odds"]["chance"] == 16 && h["odds"]["charm"] == true
@@ -166,7 +166,7 @@ Game.load({})
 check "loads counted (soft resets)", jread("hunt.json")["loads"] == 2
 check "Game.load still returns", Game.load({}) == :loaded
 
-# ---- Nuzlocke ---------------------------------------------------------------------
+# Nuzlocke
 check "nuzlocke off by default", (frames(30); jread("nuzlocke.json")["on"] == false)
 PokeBattle_Battle.new([Pokemon.new(:PIDGEY, 3)], 3).pbStartBattle
 DualScreenCheats.run({ "op" => "nuzlocke", "on" => true })

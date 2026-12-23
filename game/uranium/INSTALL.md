@@ -86,7 +86,7 @@ badge screen or widescreen support for Uranium.
 | `use_evo_item` | no: the evolution blocks have no `item_id`, so the app shows no "Use" button. |
 
 Commands only run from `Scene_Map#update` (the overworld), not in battles, menus or
-online screens. Turn walk-through-walls off before saving.
+online screens. The exception is `battle_use` (items and balls, from `game/shared/DualScreenItems.rb`). Turn walk-through-walls off before saving.
 
 ## Notes for the app
 

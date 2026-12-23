@@ -26,23 +26,19 @@ import android.widget.FrameLayout;
 import java.io.File;
 
 /**
- * Shows the companion while a supported game is in front, and hides it when you leave
- * the game (quit, home button, other app). Coming back shows it again.
+ * Shows the companion while a game is in front and hides it when you leave.
  *
- * Two screen modes (see CompanionWeb.screenMode):
- *  - dual:   the companion fills the second (bottom) screen.
- *  - single: a small floating Poké Ball button sits on the game screen; tapping it
- *            slides the companion in from the right, tapping it again slides it away.
- *            Holding SELECT on the controller does the same (optional).
+ * Two modes:
+ *  - dual: fills the second screen
+ *  - single: a small Poké Ball on the game screen, tap it to slide the companion in or
+ *    out. Holding SELECT does the same if that's turned on.
  *
- * Everything is shown as accessibility overlay windows instead of an activity: an
- * activity would take the input focus, so the controller would stop working in the
- * game. Overlays never take the focus (except while typing in a text field), so the
- * game keeps all controller input.
+ * These are accessibility overlays and not an activity, because an activity takes the
+ * focus and then the controller stops working in the game. The overlay only takes focus
+ * while you type in a text field.
  *
- * The running game is recognised by DualScreen/alive.txt, which the in-game plugin
- * refreshes every second; the companion switches to that game's folder by itself.
- * Only package/class names of window changes are used; no screen content is read.
+ * The plugin in the game keeps DualScreen/alive.txt fresh, that's how we know which game
+ * is running. We only look at package and class names of windows, not at what's on screen.
  */
 public class GameWatcherService extends AccessibilityService {
     static final String RUNTIME_PKG = "cyou.joiplay.runtime.rpgmaker";
@@ -59,12 +55,12 @@ public class GameWatcherService extends AccessibilityService {
     long gameOnTopSince = 0;
     boolean polling = false;
 
-    // dual mode: full-screen overlay on the second screen
+    // dual mode
     WebView overlay;
     WindowManager overlayWm;
     WindowManager.LayoutParams overlayLp;
 
-    // single mode: floating button + slide-in panel on the game screen
+    // single mode
     BallView bubble;
     WindowManager.LayoutParams bubbleLp;
     WindowManager mainWm;
@@ -76,12 +72,10 @@ public class GameWatcherService extends AccessibilityService {
     boolean keyFilterOn = false;
 
     /**
-     * After the device sleeps and wakes, the overlay could get the main screen's
-     * size (1920 wide) instead of the second screen's, so the page was laid out too
-     * wide and looked zoomed in / cut off. The overlay therefore gets the second
-     * screen's exact size, re-checked on every display change (screen on/off,
-     * rotation); if the view still has the wrong size it is rebuilt.
-     * In single mode a display change re-sizes the panel and keeps the button on screen.
+     * After sleep the overlay sometimes got the size of the main screen (1920 wide), so the
+     * page looked zoomed in. That's why it gets the exact size of the second screen, checked
+     * again on every display change, and is rebuilt if it's still wrong.
+     * In single mode this resizes the panel and keeps the button on screen.
      */
     final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
         @Override public void onDisplayAdded(int id) { }
@@ -119,13 +113,13 @@ public class GameWatcherService extends AccessibilityService {
         }, 500);
     };
 
-    /** True while the companion covers the second screen (dual mode). */
+    /** True while the companion is on the second screen. */
     static boolean overlayShown() {
         GameWatcherService s = instance;
         return s != null && s.overlay != null;
     }
 
-    /** Called from the page's settings (any thread). modeChanged: re-place the companion. */
+    /** Called from the settings page, on any thread. */
     static void settingsChanged(boolean modeChanged) {
         GameWatcherService s = instance;
         if (s == null) return;
@@ -151,8 +145,7 @@ public class GameWatcherService extends AccessibilityService {
         super.onServiceConnected();
         instance = this;
         updateKeyFilter();
-        // After an app update (or a service restart) no window event comes while the game
-        // keeps running: if a game is alive right now, show the companion again.
+        // after an app update we get no window event while the game keeps running, so check here
         handler.postDelayed(() -> {
             if (shown() || CompanionWeb.runningGame(ALIVE_FRESH_MS, Long.MAX_VALUE) == null) return;
             gameOnTop = true;
@@ -181,10 +174,10 @@ public class GameWatcherService extends AccessibilityService {
         }
     }
 
-    /** Overlays, keyboards, system UI and our own windows never count as "something else on top". */
+    /** Overlays, keyboards, system UI and our own windows don't count as another app. */
     boolean ignored(String pkg, CharSequence cls) {
         if (pkg.equals(getPackageName())) {
-            // In single mode our own activity opens on the game screen: then the game is not in front.
+            // in single mode our own activity opens on top of the game
             return !(cls != null && cls.toString().endsWith(".MainActivity") && CompanionWeb.singleScreen(this));
         }
         if (pkg.equals("android") || pkg.startsWith("com.android.systemui")) return true;
@@ -216,9 +209,11 @@ public class GameWatcherService extends AccessibilityService {
 
     Display secondDisplay() { return CompanionWeb.secondDisplay(this); }
 
-    /** The app draws on the main screen's rhythm (120 Hz on the Thor). When the second
-     *  screen runs at 60 Hz, frames land unevenly there and scrolling judders although
-     *  no frame is late. Ask that screen for its fastest mode (same size) while shown. */
+    /**
+     * The app draws at the speed of the main screen (120 Hz on the Thor). If the second screen
+     * runs at 60 Hz, scrolling judders even though no frame is late. So ask that screen for
+     * its fastest mode while we're on it.
+     */
     static int fastestMode(Display d) {
         try {
             Display.Mode cur = d.getMode(), best = cur;
@@ -257,7 +252,7 @@ public class GameWatcherService extends AccessibilityService {
         updateKeyFilter();
     }
 
-    // ------------------------------------------------------------------ dual mode
+    // dual mode
 
     void showOverlay() {
         if (overlay != null) return;
@@ -297,7 +292,7 @@ public class GameWatcherService extends AccessibilityService {
         overlay = null;
     }
 
-    /** Removes the window synchronously first, so the WebView is detached when it is destroyed. */
+    /** Remove the window first, the WebView has to be detached before it's destroyed. */
     static void destroyWeb(WindowManager wm, View windowRoot, WebView web) {
         if (wm != null && windowRoot != null && windowRoot.isAttachedToWindow()) {
             try { wm.removeViewImmediate(windowRoot); } catch (Exception ignored) { }
@@ -307,7 +302,7 @@ public class GameWatcherService extends AccessibilityService {
         try { web.destroy(); } catch (Exception ignored) { }
     }
 
-    // ------------------------------------------------------------------ single mode
+    // single mode
 
     int dp(float v) { return Math.round(v * mainCtx.getResources().getDisplayMetrics().density); }
 
@@ -362,7 +357,7 @@ public class GameWatcherService extends AccessibilityService {
     int bubbleX(boolean open) {
         if (!open) return 0;
         int pw = panelWidthPx();
-        // a full-width panel: the button stays at the right edge, on top of the panel
+        // full width: the button stays on the right, on top of the panel
         return pw >= mainSize().x - dp(BUBBLE_DP) ? 0 : pw;
     }
 
@@ -411,7 +406,7 @@ public class GameWatcherService extends AccessibilityService {
             else mainWm.updateViewLayout(panel, panelLp);
             panelWeb.setTranslationX(w);
             panelWeb.animate().translationX(0).setDuration(220).start();
-            // keep the button above the panel (later windows of the same type are on top)
+            // the button has to stay above the panel, and newer windows go on top
             bubbleLp.x = bubbleX(true);
             try { mainWm.removeViewImmediate(bubble); } catch (Exception ignored) { }
             mainWm.addView(bubble, bubbleLp);
@@ -437,7 +432,7 @@ public class GameWatcherService extends AccessibilityService {
         }).start();
     }
 
-    /** Re-applies panel width and button position (width setting, rotation). */
+    /** Puts the panel and button back in place after a change of width or a rotation. */
     void layoutSingle() {
         if (bubble == null) return;
         bubbleLp.x = bubbleX(panelOpen);
@@ -450,9 +445,9 @@ public class GameWatcherService extends AccessibilityService {
         }
     }
 
-    // ------------------------------------------------------------------ controller: hold SELECT
+    // holding SELECT
 
-    /** Only in single mode while the button is shown; key events are never consumed. */
+    /** Only in single mode with the button on screen. The game still gets every key. */
     void updateKeyFilter() {
         boolean want = bubble != null && CompanionWeb.prefs(this).getBoolean("selectToggle", true);
         if (want == keyFilterOn) return;
@@ -482,9 +477,9 @@ public class GameWatcherService extends AccessibilityService {
         return false;   // never eat input: the game gets every key
     }
 
-    // ------------------------------------------------------------------ focus for text fields
+    // typing in text fields
 
-    /** Text fields in the page: take focus (and the keyboard) only while typing. */
+    /** Take the focus and keyboard only while typing. */
     void setOverlayFocusable(boolean focusable) {
         handler.post(() -> {
             View win; WebView web; WindowManager wm; WindowManager.LayoutParams lp;
@@ -507,11 +502,12 @@ public class GameWatcherService extends AccessibilityService {
         });
     }
 
-    /** The page asks for focus only while a text field is used, and gives it back on
-     *  "focusout". That event does not come when the keyboard is closed with Back (the
-     *  field stays focused) or when the field is re-rendered away: then the overlay kept
-     *  the focus and the controller no longer reached the game. So also give the focus
-     *  back here whenever the keyboard hides or the window loses focus. */
+    /**
+     * The page gives the focus back on "focusout", but that never comes when you close the
+     * keyboard with Back or when the field gets re-rendered. The overlay then kept the focus
+     * and the controller did nothing in the game. So also give it back when the keyboard
+     * hides or the window loses focus.
+     */
     boolean imeShown = false;
     void watchFocus(WebView web) {
         web.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -535,7 +531,7 @@ public class GameWatcherService extends AccessibilityService {
         } catch (Exception ignored) { }
     }
 
-    /** Closing the panel while typing: give the focus back to the game. */
+    /** Closed while typing: the game gets the focus back. */
     void dropFocus() {
         if (panelLp == null || panel == null || (panelLp.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) return;
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -555,9 +551,9 @@ public class GameWatcherService extends AccessibilityService {
         super.onDestroy();
     }
 
-    // ------------------------------------------------------------------ the floating button
+    // the button
 
-    /** Semi-transparent Poké Ball: tap toggles the panel, drag moves it up/down along the edge. */
+    /** See-through Poké Ball. Tap to open or close, drag to move it up and down. */
     final class BallView extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final int slop;

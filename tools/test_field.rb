@@ -1,14 +1,12 @@
-# Stub test for the field / quality-of-life commands in DualScreenCheats.rb
-# (wild pin, PC anywhere, Pokémon Center services, items, trade evolution,
-# hatch, wild alert banner, level cap):
-#   java -jar jruby.jar tools/test_field.rb
+# Tests the field commands in DualScreenCheats.rb with a fake game.
+# java -jar jruby.jar tools/test_field.rb
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
 
-# ---- minimal game stubs --------------------------------------------------------
+# stubs
 $log = []
 class Scene_Map; def update; end; end
 class EventHandler; def +(p); self; end; end
@@ -107,7 +105,7 @@ $PokemonBag = Bag.new
 $PokemonStorage = Object.new
 $PokemonEncounters = Object.new
 
-# game UI the commands open (recorded instead of shown)
+# screens the commands open, only recorded here
 def pbFadeOutIn(*a); $log << :fade; yield; end
 def pbFadeOutInWithMusic(*a); $log << :fade_music; yield; end
 class PokemonParty_Scene; def pbSelect(i); $log << [:select, i]; end; end
@@ -147,7 +145,7 @@ class PokeBattle_Battle
   def wildBattle?; @wild; end
   def pbParty(side); side == 0 ? @party0 : @foes; end
   def pbStartBattleSendOut(s); $log << :sendout; end
-  # like the real one: the gained EXP goes through GrowthRate#add_exp
+  # the real one also goes through GrowthRate#add_exp
   def pbGainExpOne(idx, foe, n, share, all, msgs = true)
     pk = @party0[idx]
     pk.exp = pk.growth_rate.add_exp(pk.exp, 2000)
@@ -169,7 +167,7 @@ haunter = Pokemon.new(:HAUNTER, 30, 2)
 egg = Pokemon.new(:TOGEPI, 1, 3); egg.steps_to_hatch = 500
 $Trainer.party = [pika, haunter, egg]
 
-# ---- editor data ---------------------------------------------------------------
+# editor data
 info = DC.item_use_info(GameData::Item.get(:TM24))
 check "TM item info: field use + move + use on Pokémon", info["fu"] == 3 && info["move"] == "THUNDERBOLT" && info["useon"] && info["hold"]
 info = DC.item_use_info(GameData::Item.get(:BICYCLE))
@@ -178,7 +176,7 @@ ff = DC.field_fields(pika)
 check "party export: compatible TMs in the bag + relearn flag", ff["tm_ok"] == ["TM24"] && ff["relearn"] == true
 check "eggs get no TM list", DC.field_fields(egg) == {}
 
-# ---- wild pin ------------------------------------------------------------------
+# wild pin
 enc = PokemonEncounters.new
 check "no pin -> normal encounter", enc.choose_wild_pokemon(:Land) == [:PIDGEY, 3]
 msg = run.({ "op" => "wild_pin", "species" => "ODDISH", "method" => "Land", "min" => 10, "max" => 12 })
@@ -198,13 +196,13 @@ check "rod pin only for that rod", enc.choose_wild_pokemon(:GoodRod) == [:PIDGEY
 check "unpin", run.({ "op" => "wild_pin", "species" => nil }) == "Wild pin removed" && enc.choose_wild_pokemon(:OldRod) == [:PIDGEY, 3]
 check "unknown species refused", err.({ "op" => "wild_pin", "species" => "MISSINGNO", "method" => "Land" }) == "Unknown species"
 
-# ---- PC anywhere ---------------------------------------------------------------
+# PC anywhere
 $log.clear
 check "pc_open opens the storage screen", run.({ "op" => "pc_open" }).include?("Pokémon storage") && $log == [:fade, [:storage, 0]]
 $log.clear
 check "pc_items opens item storage", run.({ "op" => "pc_items" }).include?("item storage") && $log == [:item_storage]
 
-# ---- Pokémon Center services ---------------------------------------------------
+# Pokémon Center services
 $log.clear
 check "relearn", run.({ "op" => "relearn", "pid" => 1 }) == "Pikachu learned a move" && $log == [[:relearn, 1]]
 check "relearn refused without moves", err.({ "op" => "relearn", "pid" => 2 }) == "Haunter has no moves to relearn"
@@ -224,7 +222,7 @@ check "TM refused when it can't learn it", err.({ "op" => "teach_tm", "pid" => 2
 check "TM refused when known", err.({ "op" => "teach_tm", "pid" => 1, "item" => "TM24" }) == "Pikachu already knows Thunderbolt"
 check "TM refused when not in the bag", err.({ "op" => "teach_tm", "pid" => 1, "item" => "TM99" }) == "Unknown item"
 
-# ---- items ---------------------------------------------------------------------
+# items
 $log.clear
 check "use a Potion on a party member", run.({ "op" => "use_item", "item" => "POTION", "pid" => 2 }) == "Used Potion on Haunter" && $PokemonBag.qty(:POTION) == 2 && $log.include?([:select, 1])
 check "no use on eggs", err.({ "op" => "use_item", "item" => "POTION", "pid" => 3 }) == "Items can't be used on an Egg"
@@ -242,7 +240,7 @@ check "important items can't be held", err.({ "op" => "give_item", "item" => "BI
 check "take held item", run.({ "op" => "take_item", "pid" => 2 }) == "Took the Leftovers from Haunter" && haunter.item.nil?
 check "take refused when empty-handed", err.({ "op" => "take_item", "pid" => 2 }) == "Haunter isn't holding anything"
 
-# ---- trade evolution / hatch ---------------------------------------------------
+# trade evolution / hatch
 $log.clear
 check "trade evolution without a partner", run.({ "op" => "trade_evolve", "pid" => 2 }) == "Haunter evolved into Gengar!" &&
   haunter.species == :GENGAR && $log == [:fade_music, [:evo_start, :GENGAR], [:evolution, false], :evo_end]
@@ -256,7 +254,7 @@ $log.clear
 check "hatch an egg now", run.({ "op" => "hatch", "pid" => 3 }) == "Togepi hatched!" && $log == [[:hatch, 3, 0]]
 check "hatch refused for a non-egg", err.({ "op" => "hatch", "pid" => 1 }) == "That is not an Egg"
 
-# ---- UI commands wait while an event runs ---------------------------------------
+# UI commands wait while an event runs
 $game_system = Struct.new(:map_interpreter).new(Struct.new(:r) { def running?; r; end }.new(true))
 File.write(DC::CMD_FILE, '[{"op":"pc_items"}]')
 DC.process_commands
@@ -271,7 +269,7 @@ DC.process_commands
 check "non-UI field command doesn't wait", !File.exist?(DC::CMD_FILE)
 $game_system.map_interpreter.r = false
 
-# ---- wild alert banner -----------------------------------------------------------
+# wild alert banner
 b = PokeBattle_Battle.new
 b.wild = true; b.foes = [Pokemon.new(:PIDGEY, 3, 10)]; b.party0 = [pika]
 $log.clear
@@ -301,7 +299,7 @@ b.pbStartBattleSendOut([])
 check "alert toggle off", !DualScreenBanner.visible? && field.().include?('"alert_on":false')
 run.({ "op" => "field_alert", "on" => true })
 
-# ---- level cap -------------------------------------------------------------------
+# level cap
 mon = Pokemon.new(:PIDGEY, 20, 20); b.party0 = [mon]
 b.pbGainExpOne(0, nil, 1, [], false)
 check "no cap -> normal EXP", mon.level == 21

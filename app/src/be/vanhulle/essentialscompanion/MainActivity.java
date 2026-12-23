@@ -17,9 +17,8 @@ import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
 
 /**
- * Companion opened from the launcher. During play the watcher service shows the
- * same UI as an overlay instead (an overlay never steals the controller focus);
- * this activity is for browsing the companion on its own.
+ * The companion when you open it from the launcher. While playing you get the overlay
+ * instead, that one doesn't take the controller focus.
  */
 public class MainActivity extends Activity {
     static final String DEFAULT_GAME_DIR = CompanionWeb.DEFAULT_GAME_DIR;
@@ -27,9 +26,9 @@ public class MainActivity extends Activity {
 
     WebView web;
 
-    /** The instance currently shown (closed when the overlay takes over). */
+    /** The one on screen now, closed when the overlay takes over. */
     static volatile MainActivity current;
-    /** Every live instance: a move to the other screen starts a new task, older ones must close too. */
+    /** All of them. Moving to the other screen starts a new task and the old ones have to close too. */
     static final java.util.Set<MainActivity> ALL = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     static boolean isOpen() {
@@ -47,7 +46,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Settings by intent, without showing anything (handy over adb):
+        // change settings over adb without showing anything:
         //   am start -n be.vanhulle.essentialscompanion/.MainActivity --es screenMode single --ei panelWidth 50
         Intent in = getIntent();
         if (in.hasExtra("screenMode") || in.hasExtra("panelWidth")) {
@@ -57,10 +56,10 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // While the game runs, the overlay already shows the companion.
+        // the overlay is already there while the game runs
         if (GameWatcherService.overlayShown()) { finish(); return; }
 
-        // Started on the main (top) screen? Move ourselves to the bottom screen (dual-screen mode only).
+        // started on the top screen: move to the bottom one (dual mode only)
         if (!CompanionWeb.singleScreen(this) && !getIntent().getBooleanExtra(EXTRA_MOVED, false) && moveToSecondaryDisplay()) {
             finish();
             return;
@@ -69,7 +68,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         current = this;
         ALL.add(this);
-        // Show the game that is running now, else the one played last.
+        // the running game, else the last one
         java.io.File running = CompanionWeb.runningGame(4_000, Long.MAX_VALUE);
         CompanionWeb.useGame(this, running != null ? running : CompanionWeb.lastPlayedGame());
         web = CompanionWeb.create(this, this::setFocusable);

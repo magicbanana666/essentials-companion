@@ -1,14 +1,11 @@
-# Smoke test for game/infinitefusion/DualScreenCompanion.rb outside the game,
-# with small stubs for the Infinite Fusion / Essentials classes it uses.
-# Run with:  java -jar jruby.jar tools/test_if_plugin.rb   (or MRI ruby)
+# Quick test of the Infinite Fusion plugin with a fake game.
+# java -jar jruby.jar tools/test_if_plugin.rb   (normal ruby works too)
 require "tmpdir"
 require "json"
 PLUGIN = File.expand_path("../game/infinitefusion/DualScreenCompanion.rb", __dir__)
 Dir.chdir(Dir.mktmpdir)   # the plugin writes DualScreen/boot.txt on load
 
-#-------------------------------------------------------------------------------
 # Stubs
-#-------------------------------------------------------------------------------
 module Settings
   NB_POKEMON = 582
   ZAPMOLCUNO_NB = 999999
@@ -202,7 +199,6 @@ GamePlayer = Struct.new(:x, :y, :through) do
 end
 GameMap = Struct.new(:map_id, :width, :height, :name)
 
-#-------------------------------------------------------------------------------
 load PLUGIN
 raise "boot.txt" unless File.exist?("DualScreen/boot.txt")
 
@@ -219,7 +215,7 @@ $game_player = GamePlayer.new(3, 4, false)
 raise "cmd hook" unless PokeBattle_Battle.new.pbCommandPhase == :orig_cmd
 raise "runPlugins" unless PluginManager.runPlugins == :ran
 
-# exports (called directly so errors surface)
+# exports, called directly so errors show up
 DualScreenExport.export_static
 DualScreenExport.export_state
 st = JSON.parse(File.read("DualScreen/static.json", encoding: "UTF-8"))

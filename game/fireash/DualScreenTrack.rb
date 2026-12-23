@@ -1,18 +1,11 @@
-#===============================================================================
-# Dual Screen Track (Essentials Companion): Pokédex data, Nuzlocke tracker and
-# shiny hunt counter. Load after DualScreenExport and DualScreenCheats.
+# Pokédex data, Nuzlocke tracker and shiny hunt counter.
+# Load after DualScreenExport and DualScreenCheats.
 #
-#   DualScreen/dex.json       species details for the Pokédex tab: base stats,
-#                             abilities, evolutions, learnsets, TM list. Built a
-#                             few species per frame once, then cached (sig).
-#   DualScreen/hunt.json      wild encounters per species, game loads (= soft
-#                             resets), shiny log and the shiny odds.
-#   DualScreen/nuzlocke.json  the Nuzlocke run of the loaded save: encounters
-#                             and gifts per area, Pokémon obtained, deaths.
-#   DualScreen/track.dat      the tracker's own memory (Marshal). The save file
-#                             is never touched.
-# Everything is wrapped in rescue: a failure here never stops the game.
-#===============================================================================
+#   dex.json       stats, abilities, evolutions, learnsets and TMs. Built once, a few
+#                  species per frame, then cached.
+#   hunt.json      encounters per species, game loads (= soft resets), shinies and odds
+#   nuzlocke.json  the run of the loaded save: areas, gifts, deaths
+#   track.dat      our own memory. The save file is never touched.
 module DualScreenTrack
   DIR          = DualScreenExport::DIR
   DEX_FILE     = DIR + "/dex.json"
@@ -46,9 +39,6 @@ module DualScreenTrack
   def in_cheat=(v); @in_cheat = v; end
   def in_cheat; @in_cheat; end
 
-  #-----------------------------------------------------------------------------
-  # Own memory (track.dat)
-  #-----------------------------------------------------------------------------
   def data
     return @data if @data
     @data = (File.open(DATA_FILE, "rb") { |f| Marshal.load(f) } rescue nil) if File.exist?(DATA_FILE)
@@ -71,9 +61,6 @@ module DualScreenTrack
     log_error(e)
   end
 
-  #-----------------------------------------------------------------------------
-  # Shiny hunt
-  #-----------------------------------------------------------------------------
   def shiny_odds(species_list)
     nb = {}
     if (Settings::NUMBER_BATTLED_BOOSTS_SHINY_ODDS rescue false)
@@ -103,7 +90,7 @@ module DualScreenTrack
     @hunt_sent = true
   end
 
-  # Fire Ash's fast-forward (BetterFastForward): back to 1x when a shiny shows up
+  # fast-forward back to 1x when a shiny shows up
   def speed_to_normal
     return false if !$GameSpeed || $GameSpeed <= 1
     $GameSpeed = 1
@@ -112,10 +99,8 @@ module DualScreenTrack
     true
   end
 
-  #-----------------------------------------------------------------------------
-  # Nuzlocke: areas are town map squares (a town with its buildings, a route,
-  # a cave with all its floors), like the region guide.
-  #-----------------------------------------------------------------------------
+  # An area is a town map square, so a town with its buildings or a cave with all its
+  # floors. Same as in the region guide.
   def save_key
     ($Trainer.name.to_s + "-" + ($Trainer.id rescue $Trainer.public_ID rescue 0).to_s) rescue ""
   end
@@ -201,9 +186,6 @@ module DualScreenTrack
     { "on" => true, "start" => now, "areas" => {}, "dead" => [], "mons" => {} }
   end
 
-  #-----------------------------------------------------------------------------
-  # Events
-  #-----------------------------------------------------------------------------
   def battle_start(battle)
     @battle = nil
     return if !$Trainer || !(battle.wildBattle? rescue false)
@@ -292,7 +274,7 @@ module DualScreenTrack
     log_error(e)
   end
 
-  # Party HP check: a Pokémon at 0 HP has fainted (also outside battles)
+  # 0 HP = fainted, also outside battles
   def check_party
     return false if !nuz_run
     found = false
@@ -300,7 +282,7 @@ module DualScreenTrack
     found
   end
 
-  # Gift Pokémon (pbAddPokemon & co.): the area's catch if it is the first
+  # a gift counts as the area's catch if it's the first
   def gift_before
     ($Trainer.party || []).map(&:object_id) rescue []
   end
@@ -334,9 +316,9 @@ module DualScreenTrack
     log_error(e)
   end
 
-  # Commands from the app (cmd.json, see DualScreenCheats.run). nil = not ours.
-  #   {"op":"nuzlocke","on":true|false}   start / pause tracking for this save
-  #   {"op":"nuzlocke","reset":true}      forget this save's run, start anew
+  # commands from the app, nil = not ours
+  #   {"op":"nuzlocke","on":true|false}   start or pause for this save
+  #   {"op":"nuzlocke","reset":true}      start over
   def command(cmd)
     return nil if cmd["op"] != "nuzlocke"
     key = save_key
@@ -356,9 +338,6 @@ module DualScreenTrack
     msg
   end
 
-  #-----------------------------------------------------------------------------
-  # dex.json
-  #-----------------------------------------------------------------------------
   def dex_sig
     n = (GameData::Species::DATA.size rescue 0)
     m = (GameData::Move::DATA.size rescue 0)
@@ -406,7 +385,7 @@ module DualScreenTrack
     h
   end
 
-  # A few species per call; writes dex.json at the end. Returns true when done.
+  # a few species per call, true when it's done
   def dex_step
     if !@dex
       sig = dex_sig
@@ -446,7 +425,6 @@ module DualScreenTrack
     true
   end
 
-  #-----------------------------------------------------------------------------
   def update
     return if !$Trainer || !$game_map
     @frame += 1
@@ -470,9 +448,6 @@ module DualScreenTrack
   end
 end
 
-#===============================================================================
-# Hooks
-#===============================================================================
 class Scene_Map
   alias __dstrack_update update unless method_defined?(:__dstrack_update)
   def update
@@ -481,7 +456,7 @@ class Scene_Map
   end
 end
 
-# Wild battles: count encounters / check for shinies at the start, results at the end
+# count and check for shinies at the start, look at the result at the end
 DualScreenHooks.register("PokeBattle_Battle", :pbStartBattle) do |battle, orig, args, blk|
   DualScreenTrack.battle_start(battle)
   ret = battle.send(orig, *args, &blk)
@@ -500,7 +475,6 @@ DualScreenHooks.register("PokeBattle_Battler", :pbFaint) do |battler, orig, args
   ret
 end
 
-# Gift Pokémon
 [:pbAddPokemon, :pbAddPokemonSilent, :pbAddToParty, :pbAddToPartySilent, :pbAddForeignPokemon].each do |m|
   begin
     next if !Object.private_method_defined?(m) && !Object.method_defined?(m)
@@ -520,7 +494,7 @@ end
   end
 end
 
-# Every loaded save counts as a soft reset for the hunt counter
+# every loaded save counts as a soft reset
 module Game
   class << self
     if method_defined?(:load) && !method_defined?(:__dstrack_load)
@@ -534,7 +508,7 @@ module Game
   end
 end
 
-# Our commands; Pokémon added by cheats are not Nuzlocke gifts
+# also: Pokémon from cheats aren't Nuzlocke gifts
 if defined?(DualScreenCheats)
   module DualScreenCheats
     class << self

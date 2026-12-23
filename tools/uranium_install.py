@@ -5,7 +5,8 @@ usage: uranium_install.py <Uranium game folder> [--extracted DIR] [--plugin FILE
 What it does:
   1. Unpacks Uranium.rgssad (RGSSAD v1, decrypted here; or copies an already
      extracted folder given with --extracted) into loose files (Data/...).
-  2. Injects game/uranium/DualScreenCompanion.rb as section "DualScreenCompanion"
+  2. Injects game/uranium/DualScreenCompanion.rb and the files in game/shared as
+     section "DualScreenCompanion"
      right before "Main" in Data/Scripts.rxdata (always starting from the
      pristine Scripts.rxdata of the archive when the archive is still there).
   3. Moves the archive out of the game root into _companion_backup/<time>/,
@@ -28,6 +29,7 @@ from inject_script import name_of, dump
 SECTION = "DualScreenCompanion"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_PLUGIN = os.path.join(REPO, "game", "uranium", "DualScreenCompanion.rb")
+SHARED = [os.path.join(REPO, "game", "shared", f) for f in ("DualScreenRebattle.rb", "DualScreenItems.rb")]
 ARCHIVE_EXT = (".rgssad", ".rgss2a", ".rgss3a")
 
 
@@ -90,12 +92,12 @@ def main():
     game = os.path.abspath(a.game)
     if not os.path.isdir(game):
         sys.exit("game folder not found: " + game)
-    code = open(a.plugin, "rb").read()
+    code = b"\n".join(open(f, "rb").read() for f in [a.plugin] + SHARED)
     archives = [f for f in os.listdir(game) if f.lower().endswith(ARCHIVE_EXT) and os.path.isfile(os.path.join(game, f))]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     backup = os.path.join(game, "_companion_backup", stamp)
 
-    # 1. archive contents
+    # unpack the archive
     files = {}
     if a.extracted:
         files = dict(folder_files(os.path.abspath(a.extracted)))
@@ -129,7 +131,7 @@ def main():
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src, dst)
 
-    # 2. loose files (back up anything that would change)
+    # loose files, with a backup of anything that changes
     written = 0
     for rel, data in files.items():
         dst = os.path.join(game, rel)
@@ -142,20 +144,20 @@ def main():
         open(dst, "wb").write(data)
         written += 1
     print("wrote", written, "loose files")
-    # the pristine archive copy is kept in the backup as well
+    # also keep the original from the archive
     os.makedirs(os.path.join(backup, "Data"), exist_ok=True)
     open(os.path.join(backup, "Data", "Scripts.original.rxdata"), "wb").write(pristine)
     backup_file("Data/Scripts.rxdata")
     os.makedirs(os.path.dirname(loose_scripts), exist_ok=True)
     open(loose_scripts, "wb").write(patched)
 
-    # 3. archive out of the way (it would shadow the loose files)
+    # move the archive away, otherwise it wins from the loose files
     for arc in archives:
         os.makedirs(backup, exist_ok=True)
         shutil.move(os.path.join(game, arc), os.path.join(backup, arc + ".bak"))
         print("moved", arc, "->", os.path.relpath(os.path.join(backup, arc + ".bak"), game))
 
-    # 4. verify by re-reading
+    # read everything back to check
     check = load(open(loose_scripts, "rb"))
     names = [name_of(e) for e in check]
     i = names.index(SECTION)

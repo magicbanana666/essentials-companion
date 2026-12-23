@@ -1,15 +1,10 @@
-#===============================================================================
-# WideScreen (Fire Ash, Essentials v19.1)
-# Overworld is rendered at 16:9 (682x384) so you see more of the map instead of
-# stretching. Menus (bag, party, summary, PC, shops, title/load screen) switch
-# back to 4:3 while the screen is faded to black, so no UI ends up misplaced.
+# 16:9 for Fire Ash (Essentials v19.1). The overworld runs at 682x384 so you see more of
+# the map, nothing is stretched. Menus go back to 4:3 while the screen is black.
 #
-# Battles use "pillar mode": the screen stays 16:9, the battle itself is drawn
-# exactly as designed (512x384) in the centre, and the sides are filled with a
-# blurred, darkened copy of the battle background (like emulator bezels).
+# Battles stay at 512x384 in the middle ("pillar mode"), with a blurred copy of the
+# background on the sides.
 #
-# Disable without touching scripts: create the file  DualScreen/no_widescreen
-#===============================================================================
+# To turn it off, create an empty file DualScreen/no_widescreen
 module WideScreen
   WIDE_W   = 682
   NORMAL_W = Settings::SCREEN_WIDTH    # 512
@@ -34,7 +29,7 @@ module WideScreen
   rescue
   end
 
-  # The real screen width (Graphics.width is faked to 512 in pillar mode)
+  # real width, Graphics.width says 512 in pillar mode
   def real_width
     Graphics.respond_to?(:__ws_width) ? Graphics.__ws_width : Graphics.width
   end
@@ -43,13 +38,12 @@ module WideScreen
     (real_width - NORMAL_W) / 2
   end
 
-  # true while game code should believe the screen is 512 wide and viewports get centred
+  # true = the game thinks the screen is 512 wide and viewports get centred
   def pillar?
     @pillar && @suspend == 0
   end
 
-  # Only Graphics.width reads 512 (no viewport shifting), e.g. to build a
-  # transition that hard-codes an 8-column layout
+  # only fakes Graphics.width, for transitions with a fixed 8 columns
   def narrow_width?
     @narrow_width.to_i > 0
   end
@@ -65,7 +59,7 @@ module WideScreen
     enabled? && @depth == 0 && $scene.is_a?(Scene_Map)
   end
 
-  # Switch the internal resolution; keeps the camera on the same spot.
+  # changes the resolution, the camera stays where it was
   def apply(w)
     old_w = real_width
     return if old_w == w
@@ -88,8 +82,8 @@ module WideScreen
     @enabled = false
   end
 
-  # CustomTilemap shows its buffer starting at 1/4 of the buffer width, so the
-  # buffer must be at least 4/3 of the screen width (+ a margin for scrolling).
+  # CustomTilemap starts showing its buffer at 1/4 of the width, so it has to be at
+  # least 4/3 of the screen, plus some room for scrolling
   def needed_buffer(w, h)
     [((w * 4) / 3.0).ceil + 96, ((h * 4) / 3.0).ceil + 96]
   end
@@ -98,8 +92,8 @@ module WideScreen
     apply(want_wide? ? WIDE_W : NORMAL_W)
   end
 
-  # Run a block at 4:3 (menus; screen is black then). Inside a battle (pillar
-  # mode) nothing changes: the battle's own menus are already centred.
+  # runs a block at 4:3, the screen is black then. Does nothing in a battle, its menus
+  # are centred already.
   def narrow
     return yield if @pillar
     @depth += 1
@@ -112,7 +106,7 @@ module WideScreen
     end
   end
 
-  # Run a block with real Graphics.width / unshifted viewports
+  # runs a block with the real width
   def suspend
     @suspend += 1
     yield
@@ -120,7 +114,6 @@ module WideScreen
     @suspend -= 1
   end
 
-  # Battle wrapper
   def pillar(&block)
     return narrow(&block) if !enabled?
     pillar_on(&block)
@@ -138,8 +131,7 @@ module WideScreen
     update if @depth == 0
   end
 
-  # Side fill: the battle background scaled to cover the whole 16:9 screen,
-  # blurred and darkened, behind the centred battle.
+  # sides of the screen: the battle background, blurred and darkened
   def make_fill(src)
     dispose_fill
     return if !src || src.disposed? || offset <= 0
@@ -159,15 +151,13 @@ module WideScreen
       zoom = [real_width.to_f / src.width, HEIGHT.to_f / src.height].max
       base_x = (real_width - src.width * zoom) / 2
       base_y = (HEIGHT - src.height * zoom) / 2
-      # soft dark gradient towards the battle
       eb = Bitmap.new(off, HEIGHT)
       16.times do |i|
         eb.fill_rect(off - 1 - i, 0, 1, HEIGHT, Color.new(0, 0, 0, 170 - i * 10))
       end
       parts = []
-      # Two viewports that only cover the side bars. Same z as the battle
-      # (99999) and created after the intro's black overlay, so they are drawn
-      # above that overlay without ever covering the battle itself.
+      # Two viewports for just the side bars. Same z as the battle (99999) but made after
+      # the intro's black overlay, so they end up above it.
       [[0, false], [off + NORMAL_W, true]].each do |vx, right|
         vp = Viewport.new(vx, 0, off, HEIGHT)
         vp.z = 99999
@@ -190,8 +180,8 @@ module WideScreen
     log(e)
   end
 
-  # Screens that open without a fade (Poké Mart): keep the overworld wide, draw
-  # the screen centred at 4:3 and dim the map on both sides.
+  # for screens that open without a fade (Poké Mart): map stays wide and gets dimmed,
+  # the shop sits in the middle at 4:3
   def centered(&block)
     return yield if !enabled? || @pillar || @depth > 0 || real_width <= NORMAL_W
     pillar_on do
@@ -230,9 +220,7 @@ module WideScreen
   end
 end
 
-#-------------------------------------------------------------------------------
-# Pillar mode plumbing: fake Graphics.width, centre new viewports
-#-------------------------------------------------------------------------------
+# fake Graphics.width and centre new viewports
 module Graphics
   class << self
     alias __ws_width width unless method_defined?(:__ws_width)
@@ -242,10 +230,9 @@ module Graphics
   end
 end
 
-# Trainer battle intro "ThreeBallDown" (indoors, daytime) orders its black
-# tiles with a fixed 8-entry table per row. At 682 px wide it gets 10 columns
-# -> nil -> "TypeError: coerce must return [x, y]". Build it at 512 wide and
-# add the missing columns on the right ourselves.
+# The ThreeBallDown intro (indoors, daytime) has a fixed table of 8 columns. At 682
+# wide it needs 10, gets nil and crashes with "coerce must return [x, y]". So build it
+# at 512 and add the missing columns here.
 if defined?(Transitions::ThreeBallDown)
   class Transitions::ThreeBallDown
     alias __ws_initialize initialize unless method_defined?(:__ws_initialize)
@@ -302,17 +289,13 @@ class Viewport
   end
 end
 
-#-------------------------------------------------------------------------------
-# Safety net for animated screen transitions (battle intros etc.): if one fails
-# to build or to animate, log it and fall back to a plain fade instead of
-# crashing the game. (The game itself already does this for image transitions.)
-#-------------------------------------------------------------------------------
+# If a battle intro breaks, log it and use a normal fade instead of crashing. The game
+# already does this for image transitions.
 module WideScreen
   class << self
     attr_reader :tracked_viewports
 
-    # Collects the viewports created inside the block, so a transition that
-    # failed halfway can be cleaned off the screen.
+    # remember the viewports made in here, so a half finished transition can be cleaned up
     def track_viewports
       outer = @tracked_viewports
       @tracked_viewports = []
@@ -376,9 +359,7 @@ if defined?(Transitions)
   end
 end
 
-#-------------------------------------------------------------------------------
-# Menus / sub-screens: everything opened through a fade runs at 4:3
-#-------------------------------------------------------------------------------
+# everything that opens through a fade runs at 4:3
 alias __ws_pbFadeOutIn pbFadeOutIn unless defined?(__ws_pbFadeOutIn)
 def pbFadeOutIn(*args, &block)
   __ws_pbFadeOutIn(*args) { WideScreen.narrow { block.call if block } }
@@ -389,14 +370,13 @@ def pbFadeOutInWithUpdate(*args, &block)
   __ws_pbFadeOutInWithUpdate(*args) { WideScreen.narrow { block.call if block } }
 end
 
-# Battles: the intro transition plays wide, the battle itself in pillar mode
+# the intro plays wide, the battle itself in pillar mode
 alias __ws_pbBattleAnimation pbBattleAnimation unless defined?(__ws_pbBattleAnimation)
 def pbBattleAnimation(*args, &block)
   __ws_pbBattleAnimation(*args) { WideScreen.pillar { block.call if block } }
 end
 
-# The map spritesets are rebuilt at the end of a battle: do that with the real
-# screen size, not the faked battle one.
+# the map is rebuilt when a battle ends, that needs the real width
 alias __ws_pbSceneStandby pbSceneStandby unless defined?(__ws_pbSceneStandby)
 def pbSceneStandby
   $scene.disposeSpritesets if $scene && $scene.is_a?(Scene_Map)
@@ -415,8 +395,8 @@ class PokeBattle_Scene
   end
 end
 
-# Poké Mart: Buy/Sell open without a fade and lay out against Graphics.width,
-# so at 682 wide the item list and text box ended up off the shop background.
+# Buy and Sell use Graphics.width and open without a fade, so at 682 the list and text
+# box were next to the shop background
 if defined?(PokemonMartScreen)
   class PokemonMartScreen
     alias __ws_pbBuyScreen pbBuyScreen unless method_defined?(:__ws_pbBuyScreen)
@@ -431,8 +411,7 @@ if defined?(PokemonMartScreen)
   end
 end
 
-# While a centred screen is open the overworld behind it is still drawn and
-# updated: it must keep using the real (wide) screen size, not the faked 512.
+# the map behind a centred screen still gets drawn, with the real width
 alias __ws_pbUpdateSceneMap pbUpdateSceneMap unless defined?(__ws_pbUpdateSceneMap)
 def pbUpdateSceneMap(*args)
   WideScreen.suspend { __ws_pbUpdateSceneMap(*args) }
@@ -450,13 +429,9 @@ class Spriteset_Map
   end
 end
 
-#-------------------------------------------------------------------------------
-# Room mask: Fire Ash packs many identical interiors (marts, centres, houses)
-# side by side on one big map, separated by 8 columns of a black filler tile.
-# At 4:3 you never see the neighbouring room; at 16:9 you would. The room the
-# player is in is found by a flood fill over non-filler tiles, and everything
-# left/right of it is covered with black (only while the screen is wide).
-#-------------------------------------------------------------------------------
+# Fire Ash puts lots of identical rooms (marts, centres, houses) next to each other on
+# one big map with 8 black columns in between. In 16:9 you'd see the neighbours. So look
+# for the room the player is in with a flood fill and cover the rest in black.
 module WideScreen
   module RoomMask
     @map_id = nil
@@ -466,8 +441,7 @@ module WideScreen
 
     module_function
 
-    # The most common plain tile (layer 0 only) if it covers a big part of the
-    # map and is (nearly) black in the tileset image; nil otherwise.
+    # the most common tile (layer 0 only), if there's enough of it and it's almost black
     def find_filler(d)
       return nil if outdoor_map?
       xs, ys = d.xsize, d.ysize
@@ -495,10 +469,9 @@ module WideScreen
           return nil if c.red + c.green + c.blue > 45
         end
       end
-      # JoiPlay can't read pixels of very tall tilesets (get_pixel comes back
-      # transparent, e.g. the green grass of Viridian City). Then only accept
-      # the tile if it really splits the map like the packed interiors do:
-      # it fills a whole column somewhere.
+      # JoiPlay can't read very tall tilesets, every pixel comes back transparent (the grass
+      # in Viridian City did that). Then the tile only counts if it fills a whole column
+      # somewhere, like between the packed rooms.
       return nil if !readable && !full_column?(d, id)
       id
     end
@@ -636,9 +609,6 @@ class Spriteset_Map
   end
 end
 
-#-------------------------------------------------------------------------------
-# Overworld
-#-------------------------------------------------------------------------------
 class Scene_Map
   alias __ws_update update unless method_defined?(:__ws_update)
   def update
@@ -647,8 +617,7 @@ class Scene_Map
   end
 end
 
-# Give every tilemap a drawing buffer big enough for the wide screen from the
-# start (before anything is drawn into it).
+# tilemaps need a big enough buffer from the start
 class CustomTilemap
   alias __ws_initialize initialize unless method_defined?(:__ws_initialize)
   def initialize(*args)
@@ -670,7 +639,7 @@ class CustomTilemap
   end
 end
 
-# Title / load screen are 4:3
+# title and load screen are 4:3
 class Scene_Intro
   alias __ws_main main unless method_defined?(:__ws_main)
   def main
@@ -679,7 +648,7 @@ class Scene_Intro
   end
 end
 
-# Event pictures were placed for a 512 wide screen: centre them.
+# event pictures were placed for 512, so centre them
 class Sprite_Picture
   alias __ws_update update unless method_defined?(:__ws_update)
   def update

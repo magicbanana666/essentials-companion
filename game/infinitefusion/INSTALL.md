@@ -27,10 +27,12 @@ So the plugin must live in **its own folder** whose name sorts after `998_Experi
 
    (`998_ZZ_...` sorts after `998_Experimental` because `Z` > `E`, and before `999_Main`.)
 
-2. Copy `game/infinitefusion/DualScreenCompanion.rb` into it:
+2. Copy `game/infinitefusion/DualScreenCompanion.rb` and the two files in `game/shared` into it:
 
    ```
    Data/Scripts/998_ZZ_DualScreen/DualScreenCompanion.rb
+   Data/Scripts/998_ZZ_DualScreen/DualScreenItems.rb
+   Data/Scripts/998_ZZ_DualScreen/DualScreenRebattle.rb
    ```
 
 3. Start the game (JoiPlay or PC). No changes to `Scripts.rxdata` are needed.

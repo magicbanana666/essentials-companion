@@ -1,9 +1,9 @@
-# Builds EssentialsCompanion.apk without Gradle (aapt2 + javac + d8 + apksigner).
+# Builds EssentialsCompanion.apk without Gradle.
 #
-# Needs: JDK 17+ and an Android SDK with "build-tools;34.0.0" and "platforms;android-34".
-#   -Sdk  defaults to $env:ANDROID_HOME, then $env:ANDROID_SDK_ROOT
-#   -Jdk  defaults to $env:JAVA_HOME (java/javac/keytool on PATH also work)
-# A local signing key (companion.keystore, git-ignored) is created on the first build.
+# You need JDK 17+ and an Android SDK with "build-tools;34.0.0" and "platforms;android-34".
+#   -Sdk  default: $env:ANDROID_HOME, then $env:ANDROID_SDK_ROOT
+#   -Jdk  default: $env:JAVA_HOME (or whatever is on PATH)
+# The first build makes a signing key, companion.keystore. It's git-ignored.
 param(
   [string]$Sdk = $(if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }),
   [string]$Jdk = $env:JAVA_HOME,
@@ -32,7 +32,7 @@ $classes = Get-ChildItem "$out\classes" -Recurse -Filter *.class | ForEach-Objec
 & "$bt\d8.bat" --min-api 30 --lib $jar --output "$out\dex" $classes
 if ($LASTEXITCODE) { throw 'd8 failed' }
 
-# add classes.dex to the APK (Python's zipfile writes entries Android's asset manager reads reliably)
+# Python's zipfile writes entries that Android can always read
 py -I -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1],'a',zipfile.ZIP_DEFLATED); z.write(sys.argv[2],'classes.dex'); z.close()" "$out\base.apk" "$out\dex\classes.dex"
 if ($LASTEXITCODE) { throw 'adding classes.dex failed (needs Python 3 as "py")' }
 

@@ -1,13 +1,9 @@
-#===============================================================================
-# Dual Screen Export (Fire Ash Companion)
-# Writes the current game state to DualScreen/state.json (and the static
-# world data to DualScreen/static.json) so a companion app on a second screen
-# can show the region map, route encounters and party.
-# Everything is wrapped in rescue blocks: a failure here never stops the game.
-#===============================================================================
+# Writes what's going on in the game to DualScreen/state.json, and the maps and
+# encounters to static.json, for the app on the second screen.
+# Errors go to error.txt so the game keeps running.
 module DualScreenExport
-  # FIREASH_DS_DIR: set by the PC companion launcher so the live files land outside
-  # the (OneDrive-synced) game folder. Unset (JoiPlay/Thor) -> "DualScreen".
+  # set by the PC launcher to keep these files out of the OneDrive folder,
+  # not set in JoiPlay
   DIR          = ((d = ENV["FIREASH_DS_DIR"].to_s.strip).empty? ? "DualScreen" : d.tr("\\", "/")) rescue "DualScreen"
   STATE_FILE   = DIR + "/state.json"
   STATIC_FILE  = DIR + "/static.json"
@@ -21,9 +17,7 @@ module DualScreenExport
 
   module_function
 
-  #-----------------------------------------------------------------------------
-  # Minimal JSON writer (mkxp has no json extension)
-  #-----------------------------------------------------------------------------
+  # small JSON writer, mkxp has none
   def json(obj)
     case obj
     when nil then "null"
@@ -55,7 +49,6 @@ module DualScreenExport
     "\"" + out + "\""
   end
 
-  #-----------------------------------------------------------------------------
   def write_file(path, text)
     Dir.mkdir(DIR) rescue nil
     tmp = path + ".tmp"
@@ -78,9 +71,6 @@ module DualScreenExport
   rescue
   end
 
-  #-----------------------------------------------------------------------------
-  # Helpers
-  #-----------------------------------------------------------------------------
   def species_info(sp)
     data = GameData::Species.get(sp)
     icon = GameData::Species.icon_filename(data.species, data.form) rescue nil
@@ -140,9 +130,7 @@ module DualScreenExport
     { "region" => pos[0], "x" => x, "y" => y }
   end
 
-  #-----------------------------------------------------------------------------
-  # Static data: region maps, map positions, all encounters (once per session)
-  #-----------------------------------------------------------------------------
+  # maps and encounters, once per session
   def export_static
     regions = []
     (pbLoadTownMapData || []).each_with_index do |r, i|
@@ -193,9 +181,6 @@ module DualScreenExport
     @static_done = true
   end
 
-  #-----------------------------------------------------------------------------
-  # Dynamic state
-  #-----------------------------------------------------------------------------
   def active_types
     enc = $PokemonEncounters
     return [] if !enc
@@ -302,7 +287,7 @@ module DualScreenExport
     ($Trainer.party || []).map { |pkmn| mon_info(pkmn) }
   end
 
-  # Everything the companion shows about one Pokémon (party, PC box)
+  # all the info about one Pokémon (party and PC)
   def mon_info(pkmn)
     {
       "moves"   => (pkmn.moves || []).map { |m| move_info(m) },
@@ -334,9 +319,8 @@ module DualScreenExport
     }
   end
 
-  # How each Pokémon can evolve and whether it is ready now. Only the side
-  # effect free checks (level-up / item use) are run; trade, battle and event
-  # evolutions are only described.
+  # How it can evolve and whether it can right now. Only runs the checks that don't
+  # change anything (level-up, items). Trades and events are just described.
   def evo_info(pkmn)
     return [] if !pkmn || pkmn.egg? || (pkmn.shadowPokemon? rescue false)
     ret = []
@@ -416,6 +400,8 @@ module DualScreenExport
     write_file(STATE_FILE, json({
       "t"        => Time.now.to_f,
       "battle"   => battle_info(battle),
+      "rebattle" => (defined?(DualScreenRebattle) ? DualScreenRebattle.state : nil),
+      "bag_use"  => (defined?(DualScreenItems) ? DualScreenItems.state : nil),
       "bag"      => bag_info,
       "map"      => {
         "id"   => map_id,
@@ -434,8 +420,7 @@ module DualScreenExport
     }))
   end
 
-  # Trainer card data for the Home tab. playtime = seconds (same formula as the
-  # game's trainer card); repel = steps left on the active Repel (0 = none).
+  # for the Home tab. playtime is in seconds, repel is the number of steps left
   def player_info
     {
       "name"   => $Trainer.name,
@@ -448,11 +433,9 @@ module DualScreenExport
     }
   end
 
-  #-----------------------------------------------------------------------------
-  # Frames the player has been standing still. Disk writes to shared storage
-  # (FUSE on Android) can stall the game, so they only happen when the player
-  # has stood still for a moment, never on the single frame between two steps
-  # while a direction is held.
+  # Frames the player has been standing still. Writing files is slow on Android and
+  # makes the game stutter, so only do it after standing still for a bit. The single
+  # frame between two steps doesn't count.
   IDLE_FRAMES = 8
   @still = 0
 
@@ -463,7 +446,7 @@ module DualScreenExport
     @idle_fc = Graphics.frame_count
   end
 
-  # Also idle when the map is not being updated (battle, menus run their own loop)
+  # battles and menus have their own loop, so the map isn't updated then
   def idle?
     @still >= IDLE_FRAMES || Graphics.frame_count - (@idle_fc || 0) > 3
   end
@@ -498,19 +481,15 @@ module DualScreenExport
   end
 end
 
-#===============================================================================
-# Hooks that survive plugins.
-# Essentials loads PluginScripts.rxdata *after* Scripts.rxdata, and plugins
-# (e.g. ZUD, v19.1 Hotfixes) redefine some battle/encounter methods, which
-# would silently remove a normal alias-based hook. Hooks registered here are
-# installed immediately and re-installed after PluginManager.runPlugins.
-#===============================================================================
+# Plugins load after Scripts.rxdata, and some (ZUD, the v19.1 hotfixes) redefine
+# methods we hook, which would throw a normal alias away. So hooks go through here
+# and get installed again after runPlugins.
 module DualScreenHooks
   @hooks = []        # [class name, method, body]
   @installed = {}    # [class name, method] => UnboundMethod of our wrapper
   @n = 0
 
-  # body receives (object, original method name, args, block)
+  # the block gets (object, original method name, args, block)
   def self.register(klass_name, meth, &body)
     @hooks.push([klass_name, meth, body])
     install
@@ -538,10 +517,8 @@ module DualScreenHooks
   end
 end
 
-# Icon paths never change while the game runs, but every lookup costs several
-# file checks on Android storage (pbResolveBitmap). With full PC boxes / bags that
-# was hundreds of file operations per cursor stop: the game hung and button presses
-# were lost. Cache them (after ZUD's redefinition: hooks are re-installed after plugins).
+# Icon paths don't change, but looking one up takes several file checks. With full
+# boxes that was so slow on Android that the game hung and missed button presses.
 module DualScreenIconCache
   @cache = {}
   def self.get(key)
@@ -568,7 +545,7 @@ module PluginManager
   end
 end
 
-# Battle: export at the start of every round (command phase) and when it ends.
+# export every round and when the battle ends
 DualScreenHooks.register("PokeBattle_Battle", :pbCommandPhase) do |battle, orig, args, blk|
   DualScreenExport.battle_update(battle)
   battle.send(orig, *args, &blk)
@@ -576,9 +553,8 @@ end
 
 DualScreenHooks.register("PokeBattle_Battle", :pbEndOfBattle) do |battle, orig, args, blk|
   ret = battle.send(orig, *args, &blk)
-  # Write "no battle" right away (still on the battle screen, so no walking stutter);
-  # waiting for the idle export kept the finished battle on the companion while the
-  # player walked on.
+  # write "no battle" right away, otherwise the app keeps showing the old battle until
+  # the player stands still
   DualScreenExport.battle_update(nil)
   ret
 end
@@ -594,11 +570,9 @@ end
 
 Events.onMapChange += proc { |_sender, _e| DualScreenExport.force }
 
-# Heartbeat: DualScreen/alive.txt is refreshed every 2 seconds from every
-# screen (title, overworld, menus, battles). The companion app's watcher uses it
-# (4 s window) to know that Fire Ash (and not another JoiPlay game) is running,
-# only to decide when to show the overlay. Skipped while walking on the map:
-# the overlay is already up then, and the write would cause a hitch.
+# alive.txt is refreshed every 2 seconds so the app knows Fire Ash is running and not
+# another JoiPlay game (it allows 4 s). Skipped while walking, the app is already up
+# then and the write would stutter.
 module DualScreenExport
   @alive_at = 0.0
   def self.heartbeat
@@ -623,9 +597,8 @@ module Graphics
   end
 end
 
-# Signal "Fire Ash is starting" right away (the companion auto-start waits for this).
-# Also remove data from the previous session so the companion doesn't show a
-# stale team/badges on the title screen, and drop unprocessed cheat commands.
+# The app waits for boot.txt to start. Old state and commands are removed, otherwise
+# it shows the previous team on the title screen.
 begin
   Dir.mkdir(DualScreenExport::DIR) rescue nil
   ["state.json", "cmd.json", "cmd_result.json", "perf.json", "pc.json"].each do |f|
@@ -636,12 +609,8 @@ begin
 rescue
 end
 
-#===============================================================================
-# Pokémon Storage (PC): while the box screen is open, DualScreen/pc.json holds
-# the current box and the Pokémon under the cursor (or held), so the companion
-# can show a PC view with stats and evolution info. Written a few frames after
-# the cursor stops (not on every step while scrolling); {"open":false} on close.
-#===============================================================================
+# While the PC box is open, pc.json has the current box and the Pokémon under the
+# cursor. Written once the cursor rests. {"open":false} when you leave.
 module DualScreenPC
   FILE  = DualScreenExport::DIR + "/pc.json"
   DELAY = 6   # frames the cursor must rest before writing
@@ -676,9 +645,8 @@ module DualScreenPC
 
   def open?; !@scene.nil?; end
 
-  # The game's own dialogs and animations inside the box screen (command menu,
-  # messages, box slides) also call scene.update: companion commands must not run
-  # there (e.g. a sort while the Move/Release menu points at a slot).
+  # The box screen's own menus and animations also call scene.update. Don't run app
+  # commands there, sorting while the Move menu points at a slot would go wrong.
   def busy_enter; @busy = (@busy || 0) + 1; end
   def busy_leave; @busy = [(@busy || 1) - 1, 0].max; end
   def invalidate; @mons_key = nil; end
@@ -736,8 +704,7 @@ module DualScreenPC
     }
   end
 
-  # The 30 box entries only change when the box or its contents change: reuse them
-  # on plain cursor moves (only the Pokémon under the cursor is built each time).
+  # the 30 entries stay the same while the cursor moves, so reuse them
   def box_minis(storage, box)
     slots = (0...storage.maxPokemon(box)).map { |i| storage[box, i] }
     key = [box] + slots.map { |p| p && [p.object_id, p.species, (p.form rescue 0), p.level, (p.shiny? rescue false)] }
@@ -750,8 +717,7 @@ module DualScreenPC
     DualScreenExport.write_file(FILE, DualScreenExport.json(obj))
   end
 
-  # "Use <stone>" from the companion while the box is open: run it right here
-  # (see DualScreenCheats.process_commands), then refresh the box screen.
+  # item evolutions and sorting from the app while the box is open
   def poll_commands(scene)
     return if @in_cmd || !defined?(DualScreenCheats) || (@busy || 0) > 0
     @cmd_frame = (@cmd_frame || 0) + 1
@@ -826,25 +792,20 @@ module Graphics
   end
 end
 
-#===============================================================================
-# Battle insight for the companion's Battle tab (feature "battleinfo"):
-# foe ability/item/stat stages/nature/IVs/EV yield, field state, the trainer's
-# team, catch chance per ball, damage ranges per move (both ways) and priority/
-# speed. Runs once per command phase (battle_info is only called from the
-# pbCommandPhase hook). Strictly read-only: damage comes from the game's own
-# pbCalcDamage inside a sandbox (forced min/max roll, no crits, messages sent to
-# a null scene, battler/field/side state restored afterwards). Anything that
-# raises is left out of the export.
-#===============================================================================
+# Everything for the Battle tab: foe details, field, trainer's team, catch chances,
+# damage both ways, who goes first. Runs once per round.
+# Damage comes from the game's own pbCalcDamage, with a fixed roll, no crits and a
+# scene that does nothing. Everything it touches is put back afterwards. What fails
+# is left out.
 module DualScreenBattle
   STAT_KEYS  = [:HP, :ATTACK, :DEFENSE, :SPECIAL_ATTACK, :SPECIAL_DEFENSE, :SPEED]
   STAGE_KEYS = [:ATTACK, :DEFENSE, :SPECIAL_ATTACK, :SPECIAL_DEFENSE, :SPEED, :ACCURACY, :EVASION]
-  # pbCalcDamage owners whose code is known to be side-effect free
+  # classes whose pbCalcDamage doesn't change anything
   SAFE_CALC  = ["PokeBattle_Move", "PokeBattle_FixedDamageMove"]
   ULTRA_BEASTS = [:NIHILEGO, :BUZZWOLE, :PHEROMOSA, :XURKITREE, :CELESTEELA,
                   :KARTANA, :GUZZLORD, :POIPOLE, :NAGANADEL, :STAKATAKA, :BLACEPHALON]
-  # move type => abilities that make the target immune (handled by
-  # pbSuccessCheckAgainstTarget in the game, which has side effects)
+  # abilities that block a move type. The game checks this in
+  # pbSuccessCheckAgainstTarget, but that one has side effects.
   IMMUNE_ABILITIES = {
     :ELECTRIC => [:VOLTABSORB, :LIGHTNINGROD, :MOTORDRIVE],
     :WATER    => [:WATERABSORB, :STORMDRAIN, :DRYSKIN],
@@ -853,7 +814,7 @@ module DualScreenBattle
   }
   SIDE_EFFECTS = [:Reflect, :LightScreen, :AuroraVeil, :Tailwind, :Spikes, :ToxicSpikes, :StealthRock, :StickyWeb]
 
-  # Swallows messages/animations of code run in the sandbox
+  # swallows messages and animations
   class NullScene
     def method_missing(*_args); nil; end
     def respond_to_missing?(*_args); true; end
@@ -864,8 +825,8 @@ module DualScreenBattle
 
   def self.roll; @roll; end
 
-  # Damage is only computed when our pbRandom/pbIsCritical? hooks are in place
-  # (otherwise the calculation would consume the battle's random numbers).
+  # without our pbRandom and pbIsCritical? hooks this would use up the battle's own
+  # random numbers
   def self.hooked?(battle = nil)
     inst = DualScreenHooks.instance_variable_get(:@installed) || {}
     ok = [["PokeBattle_Battle", :pbRandom], ["PokeBattle_Move", :pbIsCritical?]].all? do |k, m|
@@ -889,7 +850,6 @@ module DualScreenBattle
     nil
   end
 
-  #-----------------------------------------------------------------------------
   def self.enrich(battle, ret)
     battlers = ((battle.battlers rescue nil) || battle.instance_variable_get(:@battlers) || []).compact
     by_idx = {}
@@ -924,9 +884,6 @@ module DualScreenBattle
     ret
   end
 
-  #-----------------------------------------------------------------------------
-  # Foe / own battler details
-  #-----------------------------------------------------------------------------
   def self.mon_extra(b, foe)
     pkmn = (b.pokemon rescue nil)
     h = {}
@@ -995,10 +952,7 @@ module DualScreenBattle
     { "names" => names, "team" => team }
   end
 
-  #-----------------------------------------------------------------------------
-  # Catch chance (port of PokeBattle_Battle#pbCaptureCalc, v19.1): the chance
-  # that the ball catches the foe right now, critical captures included.
-  #-----------------------------------------------------------------------------
+  # Same formula as pbCaptureCalc in v19.1, critical captures included.
   def self.catch_chances(battle, b)
     bag = $PokemonBag
     return [] if !bag || !b
@@ -1060,9 +1014,7 @@ module DualScreenBattle
     (total * 1000).round / 10.0
   end
 
-  #-----------------------------------------------------------------------------
-  # Damage / priority through the real pipeline, in a sandbox
-  #-----------------------------------------------------------------------------
+  # run the game's own damage code without changing the battle
   def self.snapshot(obj)
     obj.instance_variables.map { |v| [v, obj.instance_variable_get(v)] }
   end
@@ -1125,7 +1077,7 @@ module DualScreenBattle
     false
   end
 
-  # Number of targets a spread move hits (for the 0.75x spread modifier)
+  # for the 0.75x of spread moves
   def self.num_targets(battle, user, move, foes)
     t = move.pbTarget(user)
     return 1 if t.num_targets <= 1
@@ -1134,7 +1086,7 @@ module DualScreenBattle
     [n, 1].max
   end
 
-  # {"min"=>, "max"=>, "hits"=>[lo,hi]?, "immune"=>true?} or nil if unknown
+  # {"min", "max", "hits" => [lo, hi], "immune"}, nil if unknown
   def self.damage(battle, user, target, move, ntargets)
     return nil if !move || move.statusMove?
     owner = move.method(:pbCalcDamage).owner.name rescue nil
@@ -1177,8 +1129,7 @@ module DualScreenBattle
     h
   end
 
-  # A foe's move: basics, priority, damage vs our active Pokémon and type
-  # effectiveness vs every party member (for switch-in suggestions)
+  # a foe's move, also against the rest of your party (for switching)
   def self.move_entry(battle, b, m, mine)
     e = DualScreenExport.move_info(m, m.pp, (m.total_pp rescue nil))
     e.delete("desc")
@@ -1196,7 +1147,7 @@ module DualScreenBattle
   end
 end
 
-# Forced damage roll / no crits while DualScreenBattle computes damage
+# fixed roll and no crits, only while we calculate damage
 DualScreenHooks.register("PokeBattle_Battle", :pbRandom) do |battle, orig, args, blk|
   r = DualScreenBattle.roll
   if r.nil?

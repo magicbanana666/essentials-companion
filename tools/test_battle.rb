@@ -1,5 +1,5 @@
-# Stub test for the battle insight export (DualScreenBattle in DualScreenExport.rb).
-# Run with:  java -jar jruby-complete.jar tools/test_battle.rb   (or MRI ruby)
+# Tests the battle info in DualScreenExport.rb with a fake game.
+# java -jar jruby-complete.jar tools/test_battle.rb   (normal ruby works too)
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
@@ -9,7 +9,7 @@ def check(name, cond)
   puts "ok  #{name}"
 end
 
-#--- minimal Essentials stubs ---------------------------------------------------
+# stubs
 class Scene_Map; def update; end; end
 class EventHandler; def +(p); self; end; end
 module Events; def self.onMapChange; @h ||= EventHandler.new; end; def self.onMapChange=(v); end; end
@@ -140,7 +140,7 @@ $PokemonBag = Struct.new(:pockets).new([nil, [[:POTION, 2]], [[:POKEBALL, 5], [:
 
 load File.join(GAME, "DualScreenExport.rb")
 
-#--- 1. degrades gracefully: battlers with only what the old battle_info needs --------
+# battlers with only the basics still work
 class Bare; def pbTypes(*a); [:NORMAL]; end; def species; :X; end; def name; "X"; end; def totalhp; 1; end; def status; nil; end; def index; 1; end; def opposes?(*a); true; end; def fainted?; false; end; def level; 5; end; def hp; 1; end; def moves; []; end; end
 bare_battle = Object.new
 bare_battle.instance_variable_set(:@battlers, [Bare.new])
@@ -149,10 +149,10 @@ check("bare battle exports basics", r.is_a?(Hash) && r["foes"].size == 1 && r["v
 check("bare battle: no catch list crash", r["foes"][0].key?("catch") ? r["foes"][0]["catch"].nil? || r["foes"][0]["catch"].is_a?(Array) : true)
 check("enrich survives a nil battle", (DualScreenBattle.enrich(Object.new, { "foes" => [], "mine" => [] }) rescue :raised) != :raised)
 
-#--- 2. hooks in place -------------------------------------------------------------
+# hooks are there
 check("pbRandom/pbIsCritical? hooked", DualScreenBattle.hooked?)
 
-#--- 3. a wild single battle ---------------------------------------------------------
+# a wild battle
 thunder = PokeBattle_Move.new(:THUNDERBOLT, :ELECTRIC, 100, 1)
 growl   = PokeBattle_Move.new(:GROWL, :NORMAL, 0, 2)
 mine = Battler.new(0, "Pika", [:ELECTRIC], [thunder, growl])
@@ -183,7 +183,7 @@ expect = ((q * p + (1 - q) * p**4) * 1000).round / 10.0
 check("catch chance formula (#{c[2]['pct']}%)", c[2]["pct"] == expect)
 check("no trainer in wild battle", r["trainer"].nil?)
 
-#--- 4. immunity and trainer team ------------------------------------------------------
+# immunity and trainer team
 foe2 = Battler.new(1, "Geo", [:GROUND], [], 80)
 battle2 = PokeBattle_Battle.new([Battler.new(0, "Pika", [:ELECTRIC], [thunder]), foe2], Struct.new(:full_name).new("Hiker Bob"))
 r2 = DualScreenExport.battle_info(battle2)
@@ -192,7 +192,7 @@ t = r2["trainer"]
 check("trainer team", t["names"] == ["Hiker Bob"] && t["team"].size == 2 && t["team"][0]["active"] && t["team"][1]["fainted"])
 check("no catch in trainer battle", !r2["foes"][0].key?("catch"))
 
-#--- 5. a raising move is left out, the rest still exported --------------------------------
+# a move that raises is left out, the rest stays
 class OwnCalcMove < PokeBattle_Move; def pbCalcDamage(*a); raise "never called"; end; end
 class RaiseMove < PokeBattle_Move
   def pbCalcDamage(u, t, n = 1); u.effects[PBEffects::Boost] = 7; u.battle.pbRandom(16); raise "boom"; end

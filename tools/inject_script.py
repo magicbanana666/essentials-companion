@@ -43,7 +43,6 @@ def main():
         data.insert(main_idx, entry)
         print(f"inserted '{section}' at index {main_idx}")
     open(dst, "wb").write(dump(data))
-    # verify
     check = load(open(dst, "rb"))
     names = [name_of(e) for e in check]
     for section, rb in pairs:

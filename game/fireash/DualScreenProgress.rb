@@ -1,19 +1,13 @@
-#===============================================================================
-# Dual Screen Progress (Essentials Companion: region guide)
-# Knows, for every map, which trainers, items, gifts, static encounters and
-# move tutors there are (read once from the map files, then cached), and tells
-# the companion which of them are still open right now, judged the same way the
-# game picks an event page: switches, variables and self switches.
+# Region guide: which trainers, items, gifts, static encounters and tutors are on each
+# map, and which are still open. The maps are read once and cached. After that it
+# picks event pages like the game does, by switches, variables and self switches.
 #
-#   DualScreen/progress_index.json  what exists per map (written once)
-#   DualScreen/progress.json        what is open now + visited maps (on change)
+#   progress_index.json  what there is per map (written once)
+#   progress.json        what's open now + visited maps
 #
-# An event whose open page needs a story switch or variable is "gated": when it
-# opens on a map you have already been to, the companion tells you to go back.
-# Written for Fire Ash (Essentials v19) but uses only RMXP data and has
-# fallbacks for older Essentials, so it can be dropped into other games.
-# Everything is wrapped in rescue blocks: a failure here never stops the game.
-#===============================================================================
+# If an open page needs a story switch or variable it's "gated". When one opens on a map
+# you've already been to, the app tells you to go back.
+# Made for Fire Ash (v19), but older Essentials should work too.
 module DualScreenProgress
   DIR         = (defined?(DualScreenExport::DIR) ? DualScreenExport::DIR : "DualScreen")
   INDEX_FILE  = DIR + "/progress_index.json"
@@ -22,7 +16,7 @@ module DualScreenProgress
   VERSION     = 1
   BUDGET      = 0.006      # seconds of map reading per frame while indexing
   CHECK_EVERY = 45         # frames between progress checks once indexed
-  # Battle facilities, lotteries and shops: repeatable, not something "to do"
+  # battle facilities, lotteries and shops can be repeated, so they're nothing "to do"
   SKIP_EVENT  = /gauntlet|mayhem|frontier|lottery|vendor|challenge|tower\s*(npc|battle)|trade/i
   KIND_ORDER  = ["trainer", "static", "gift", "tutor", "giftitem", "item", "hidden"]
 
@@ -52,9 +46,7 @@ module DualScreenProgress
     DualScreenExport.write_file(path, text)
   end
 
-  #-----------------------------------------------------------------------------
-  # Names (GameData in v19+, PB* constants in older Essentials, symbol as last resort)
-  #-----------------------------------------------------------------------------
+  # GameData in v19+, PB* constants before that
   def pretty(sym)
     sym.to_s.sub(/_\d+$/, "").split("_").map { |w| w.capitalize }.join(" ")
   end
@@ -90,10 +82,7 @@ module DualScreenProgress
     nil
   end
 
-  #-----------------------------------------------------------------------------
-  # Script parsing
-  #-----------------------------------------------------------------------------
-  # Splits "a, f(b, c), \"d,e\"" into top-level arguments.
+  # splits "a, f(b, c), \"d,e\"" into its arguments
   def split_args(str)
     args = []; cur = ""; depth = 0; quote = nil
     str.each_char do |ch|
@@ -119,7 +108,7 @@ module DualScreenProgress
 
   CONST = '(?:PB\w+::|:)(\w+)'
 
-  # Returns [kind, label, extra] for the first thing of interest in a script, or nil.
+  # [kind, label, extra] for the first interesting thing in a script, or nil
   def scan_script(s, event_name)
     if (m = s.match(/(?:pbTrainerBattle|pbDoubleTrainerBattle|TrainerBattle\.start)\s*\((.*)/m))
       a = split_args(m[1])
@@ -153,7 +142,7 @@ module DualScreenProgress
     nil
   end
 
-  # The best find on one event page: [kind, label, extra] or nil.
+  # same, for a whole event page
   def scan_page(list, event_name)
     finds = []
     buf = nil
@@ -174,8 +163,8 @@ module DualScreenProgress
     finds.min_by { |f| KIND_ORDER.index(f[0]) || 99 }
   end
 
-  # Something that can only happen once (uses a self switch, a story switch or
-  # variable, or erases itself). Shops, tutors and the like do none of these.
+  # Can this only happen once? Then it sets a self switch, story switch or variable, or
+  # erases itself. Shops and tutors don't.
   def one_shot?(ev)
     ev.pages.any? do |pg|
       pg.condition.self_switch_valid ||
@@ -214,9 +203,7 @@ module DualScreenProgress
     e
   end
 
-  #-----------------------------------------------------------------------------
-  # Map positions (inherit from the parent map like the town map does)
-  #-----------------------------------------------------------------------------
+  # maps without a position use their parent's, like the town map
   def own_pos(id)
     md = (GameData::MapMetadata.try_get(id) rescue nil)
     return md.town_map_position if md && md.town_map_position
@@ -236,9 +223,7 @@ module DualScreenProgress
     (pbGetMapNameFromId(id) rescue nil) || (infos[id] ? infos[id].name : id.to_s)
   end
 
-  #-----------------------------------------------------------------------------
-  # Index building: a few maps per frame, then cached
-  #-----------------------------------------------------------------------------
+  # a few maps per frame, then cached
   def cache_key
     [VERSION, (File.size("Data/MapInfos.rxdata") rescue 0), (File.mtime("Data/MapInfos.rxdata").to_i rescue 0),
      (File.size("Data/Scripts.rxdata") rescue 0), (System.game_title rescue "")]
@@ -295,9 +280,7 @@ module DualScreenProgress
     write_file(INDEX_FILE, json({ "version" => VERSION, "generated" => Time.now.to_i, "maps" => out }))
   end
 
-  #-----------------------------------------------------------------------------
-  # Live state: which page would be active now
-  #-----------------------------------------------------------------------------
+  # which page is active now
   def switch_on?(id)
     name = ($data_system.switches[id] rescue nil).to_s
     if name[/\As:/]

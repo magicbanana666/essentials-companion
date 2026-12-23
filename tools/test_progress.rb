@@ -1,10 +1,10 @@
-# Stub test for DualScreenProgress (region guide) outside the game.
-# Run with:  java -jar jruby.jar tools/test_progress.rb   (or MRI ruby)
+# Tests the region guide data with a fake game.
+# java -jar jruby.jar tools/test_progress.rb   (normal ruby works too)
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
-# --- minimal RMXP data classes
+# bare RMXP classes
 module RPG
   class MapInfo; attr_accessor :name, :parent_id; def initialize(n, p = 0); @name = n; @parent_id = p; end; end
   class Map; attr_accessor :events; end
@@ -77,7 +77,7 @@ $game_switches[9] = true                           # story: Mewtwo appears
 p2 = prog
 raise "after #{p2}" unless p2[:open] == "2,3,4" && p2[:gated] == '"1":[3]'
 
-# cached: a second start reads the cache instead of the maps
+# the second start uses the cache
 DATA.delete("Data/Map001.rxdata")
 DualScreenProgress.instance_variable_set(:@queue, nil)
 DualScreenProgress.instance_variable_set(:@built, false)

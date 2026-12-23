@@ -1,5 +1,5 @@
-# Stub test for game/fireash/WideScreen.rb (no game needed):
-#   java -jar jruby.jar tools/test_widescreen.rb
+# Tests WideScreen.rb with a fake game.
+# java -jar jruby.jar tools/test_widescreen.rb
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
@@ -81,7 +81,7 @@ class PokemonMartScreen
   end
 end
 
-# Real ThreeBallDown transition from the extracted game scripts (not in git)
+# the real ThreeBallDown from the game scripts (not in git)
 TRANS_SRC = File.join(GAME, "../src/scripts/0098_Transitions.rb")
 if File.exist?(TRANS_SRC)
   src = File.read(TRANS_SRC)
@@ -98,7 +98,7 @@ if File.exist?(TRANS_SRC)
   module RPG; module Cache; def self.transition(n); n == "black_square" ? Bitmap.new(64, 64) : Bitmap.new(32, 32); end; end; end
   def Graphics.snap_to_bitmap; Bitmap.new(@w, 384); end
 end
-# Transition safety net: a transition that fails to build / to animate
+# transitions that break while building or playing
 module DualScreenExport; DIR = "DualScreen" unless const_defined?(:DIR); end
 module Transitions
   class Broken
@@ -147,16 +147,16 @@ check "sell returns original value", PokemonMartScreen.new.pbSellScreen == :sold
 check "sell (bag) at 512", $sell_gw == 512
 check "still wide after selling", Graphics.width == 682 && WideScreen.instance_variable_get(:@depth) == 0
 
-# A mart opened from inside a menu (already 4:3) changes nothing
+# a mart opened from a menu (already 4:3) changes nothing
 pbFadeOutIn { PokemonMartScreen.new.pbBuyScreen; check "nested mart inside menu stays 512", $mart_gw == 512 && $mart_vp.rect.x == 0 }
 check "wide again after menu", Graphics.width == 682
 
-# exceptions inside the mart still restore everything
+# errors in the mart still put everything back
 class PokemonMartScreen; def boom; WideScreen.centered { raise "x" }; end; end
 begin; PokemonMartScreen.new.boom; rescue RuntimeError; end
 check "state restored after exception", !WideScreen.pillar? && WideScreen.instance_variable_get(:@depth) == 0 && Graphics.width == 682
 
-# --- room mask: map like Fire Ash's mart map (rooms 11 wide, 8 black filler columns between)
+# room mask, map like Fire Ash's marts: rooms 11 wide, 8 black columns between
 $tile_color = PxColor.new(0, 0, 0, 255)
 t = Table.new(60, 20, 3)
 60.times { |x| 20.times { |y| t[x, y, 0] = 409 } }
@@ -172,13 +172,13 @@ left = 19 * 32 - (24 * 32 + 16 - 341)
 check "left mask covers up to room start", sp[0].visible && (sp[0].zoom_x * 16).round == left
 check "right mask starts at room end", sp[1].visible && sp[1].x == 30 * 32 - (24 * 32 + 16 - 341)
 check "right mask reaches screen edge", (sp[1].x + sp[1].zoom_x * 16).round == 682
-# outdoor-like: same layout but the common tile is bright grass -> no mask
+# same map but the common tile is bright grass: no mask
 $tile_color = PxColor.new(80, 160, 60, 255)
 $game_map.map_id = 5
 WideScreen::RoomMask.update
 check "no mask on maps without a black filler", !sp[0].visible && !sp[1].visible
-# Viridian City bug: JoiPlay reads the (tall) tileset as transparent, grass is
-# the most common tile, player on a 1-wide path of another tile -> no mask
+# Viridian City bug: tall tileset reads as transparent, grass is the most common tile
+# and the player is on a path 1 wide. No mask.
 $tile_color = PxColor.new(0, 0, 0, 0)
 v = Table.new(60, 50, 3)
 60.times { |x| 50.times { |y| v[x, y, 0] = 387 } }
@@ -188,12 +188,12 @@ $game_map.data = v; $game_map.map_id = 43
 $game_player.x = 30; $game_player.y = 20
 WideScreen::RoomMask.update
 check "unreadable tileset, no full filler column -> no mask (Viridian)", !sp[0].visible && !sp[1].visible
-# same packed-interior map with unreadable pixels still gets its mask
+# packed rooms with unreadable pixels still get their mask
 $game_map.data = t; $game_map.map_id = 973
 $game_player.x = 24; $game_player.y = 6
 WideScreen::RoomMask.update
 check "unreadable tileset, packed interiors -> mask still works", sp[0].visible && sp[1].visible
-# tiny "room" (2 wide) is never masked
+# a room 2 wide is never masked
 $tile_color = PxColor.new(0, 0, 0, 255)
 s2 = Table.new(40, 20, 3)
 40.times { |x| 20.times { |y| s2[x, y, 0] = 409 } }
@@ -202,7 +202,7 @@ $game_map.data = s2; $game_map.map_id = 974
 $game_player.x = 10; $game_player.y = 5
 WideScreen::RoomMask.update
 check "2-wide strip is not a room", !sp[0].visible && !sp[1].visible
-# outdoor map (metadata) never masked, even with a black filler
+# outdoor maps are never masked, even with black tiles
 module GameData; class MapMetadata
   Struct.new("MdStub", :outdoor_map)
   def self.try_get(id); id == 975 ? Struct::MdStub.new(true) : nil; end
@@ -215,7 +215,7 @@ $game_map.map_id = 976
 WideScreen::RoomMask.update
 check "indoor map with metadata -> mask", sp[0].visible && sp[1].visible
 $game_player.x = 24; $game_player.y = 6
-# 4:3 -> no mask
+# no mask at 4:3
 $tile_color = PxColor.new(0, 0, 0, 255); $game_map.map_id = 972
 WideScreen.apply(512)
 WideScreen::RoomMask.update

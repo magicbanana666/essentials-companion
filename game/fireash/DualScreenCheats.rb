@@ -1,10 +1,6 @@
-#===============================================================================
-# Dual Screen Cheats / PokeEditor backend (Fire Ash Companion)
-# The companion app writes DualScreen/cmd.json; this plugin picks it up while
-# you are on the overworld, applies it and writes DualScreen/cmd_result.json.
-# Also exports DualScreen/editor.json (species/moves/items/natures lists) and
-# DualScreen/perf.json (measured FPS).
-#===============================================================================
+# Cheats and the PokeEditor. The app writes DualScreen/cmd.json, we run it on the
+# overworld and answer in cmd_result.json. Also writes editor.json (the lists for the
+# editor) and perf.json (fps).
 module DualScreenCheats
   CMD_FILE    = DualScreenExport::DIR + "/cmd.json"
   RESULT_FILE = DualScreenExport::DIR + "/cmd_result.json"
@@ -24,9 +20,7 @@ module DualScreenCheats
 
   module_function
 
-  #-----------------------------------------------------------------------------
-  # Tiny JSON parser (objects, arrays, strings, numbers, true/false/null)
-  #-----------------------------------------------------------------------------
+  # small JSON parser, mkxp has none
   def parse_json(str)
     @s = str; @i = 0
     v = j_value
@@ -92,9 +86,7 @@ module DualScreenCheats
     out
   end
 
-  #-----------------------------------------------------------------------------
-  # Editor data (once per session)
-  #-----------------------------------------------------------------------------
+  # lists for the editor, once per session
   def export_editor
     species = []
     GameData::Species.each do |sp|
@@ -129,7 +121,7 @@ module DualScreenCheats
     @editor_done = true
   end
 
-  # Extra per-Pokémon fields for the editor (merged into party_info)
+  # extra fields for the editor, end up in party_info
   def editor_fields(pkmn)
     abil = (pkmn.getAbilityList rescue []).map do |a|
       { "id" => a[0].to_s, "name" => (GameData::Ability.get(a[0]).name rescue a[0].to_s), "index" => a[1] }
@@ -158,9 +150,6 @@ module DualScreenCheats
     }.merge(field_fields(pkmn))
   end
 
-  #-----------------------------------------------------------------------------
-  # Commands
-  #-----------------------------------------------------------------------------
   def sym(v)
     return nil if v.nil? || v.to_s.empty?
     v.to_s.to_sym
@@ -272,9 +261,8 @@ module DualScreenCheats
     end
   end
 
-  # Sort every PC box: all boxed Pokémon are collected, sorted and put back
-  # from box 1, slot 1 onwards (party untouched, eggs last).
-  #   by: "number" (Pokédex number) or "type" (primary type, then number)
+  # Sorts everything in the PC, starting at box 1. Eggs go last, the party stays put.
+  # by: "number" or "type" (first type, then number)
   def sort_boxes(by, reverse)
     st = $PokemonStorage
     raise "No PC storage" if !st
@@ -305,7 +293,7 @@ module DualScreenCheats
     "Sorted #{mons.length} Pokémon by #{by == "type" ? "type" : "Pokédex number"}#{reverse ? " (reversed)" : ""} into box 1#{last_box > 1 ? "–#{last_box}" : ""}"
   end
 
-  # Party first, then every PC box (personalID is unique per Pokémon)
+  # party first, then the boxes
   def find_pokemon(pid)
     ($Trainer.party || []).each { |p| return p if p && p.personalID == pid }
     st = $PokemonStorage
@@ -317,10 +305,9 @@ module DualScreenCheats
     nil
   end
 
-  # Stand-in for the party screen when the game's item code is run from the
-  # companion: messages go to the normal message box, refreshes are no-ops.
-  # Inside the PC, messages use the box screen's own message box and the box
-  # sprites are rebuilt afterwards.
+  # Fake party screen for when the game's item code runs from the app. Messages go to
+  # the normal message box, or to the box screen's own one inside the PC (its sprites
+  # get rebuilt afterwards).
   class ItemScene
     def initialize(pc = nil); @pc = pc; end
     def pbDisplay(msg); @pc ? @pc.pbDisplay(msg) : pbMessage(msg); end
@@ -331,8 +318,7 @@ module DualScreenCheats
     def method_missing(*_args); nil; end
   end
 
-  # Commands that open the game's own scenes (evolution) wait until no event or
-  # message is running.
+  # evolutions open a scene, so wait for events and messages to finish
   def busy?
     ($game_system.map_interpreter.running? rescue false) ||
       ($game_temp.message_window_showing rescue false) ||
@@ -341,7 +327,7 @@ module DualScreenCheats
 
   PC_OPS = ["use_evo_item", "sort_boxes"]   # may run while the PC box is open
 
-  # Moves cmd.json aside and returns what it held (nil if there was none).
+  # moves cmd.json out of the way and returns what was in it (nil = nothing)
   def take_cmd_file(_unused)
     work = CMD_FILE + ".work"
     File.rename(CMD_FILE, work)
@@ -353,16 +339,16 @@ module DualScreenCheats
     nil
   end
 
-  # pc_scene: called from the open PC box screen. Only item evolutions run
-  # there; anything else stays in cmd.json until you are back on the map.
-  # Returns true when commands were processed.
+  # pc_scene is set when called from the open PC box. Only item evolutions and sorting
+  # run there, the rest stays in cmd.json until you're back on the map.
+  # true = something was processed
   def process_commands(pc_scene = nil)
     return false if !File.exist?(CMD_FILE)
     text = File.open(CMD_FILE, "rb") { |f| f.read }
     data = parse_json(text.dup.force_encoding("UTF-8")) rescue nil
     cmds = (data.is_a?(Array) ? data : [data]).compact
-    # Opening the PC / item storage again while the box screen is open would reopen
-    # it right after you leave: answer those, never queue them.
+    # "open PC" while it's already open would reopen it as soon as you leave, so answer
+    # it now instead of queueing it
     pc_open = pc_scene || (defined?(DualScreenPC) && DualScreenPC.open?)
     if pc_open && cmds.any? { |c| c.is_a?(Hash) && ["pc_open", "pc_items"].include?(c["op"]) }
       dropped = cmds.select { |c| c.is_a?(Hash) && ["pc_open", "pc_items"].include?(c["op"]) }
@@ -380,8 +366,7 @@ module DualScreenCheats
     elsif (text.include?("use_evo_item") || cmds.any? { |c| c.is_a?(Hash) && UI_OPS.include?(c["op"]) }) && busy?
       return false
     end
-    # Take the file away first (rename), then read it again: commands the app added
-    # in the meantime are kept instead of being deleted unread.
+    # rename first, then read again: the app may have added commands in the meantime
     newer = take_cmd_file(nil)
     if newer && newer != text
       data = parse_json(newer.dup.force_encoding("UTF-8")) rescue nil
@@ -393,7 +378,7 @@ module DualScreenCheats
     done = {}
     cmds.each do |c|
       next if !c.is_a?(Hash)
-      # a double tap queues the same command twice
+      # double tap = same command twice
       key = c["op"] == "use_evo_item" ? [c["op"], c["pid"], c["item"]] : (UI_OPS.include?(c["op"]) ? [c["op"], c["pid"], c["item"]] : nil)
       if key
         next if done[key]
@@ -415,17 +400,14 @@ module DualScreenCheats
     @pc_scene = nil
   end
 
-  #-----------------------------------------------------------------------------
   def update
     @frame += 1
-    # FPS meter
     now = (System.uptime rescue Time.now.to_f)
-    # Rendered frames come from Graphics.frame_count; logic ticks from our own
-    # counter (Fire Ash's fast-forward runs several logic ticks per drawn frame).
+    # fast-forward runs several logic ticks per drawn frame, so count both
     @fps_t ||= now
     @fps_fc ||= Graphics.frame_count
     @fps_frames += 1
-    # slowest frame (ms) since the last perf.json, also while walking
+    # slowest frame in ms, also while walking
     if @last_tick
       gap = (now - @last_tick) * 1000.0
       @worst = gap if gap > (@worst || 0) && gap < 5000
@@ -461,7 +443,6 @@ class Scene_Map
   end
 end
 
-# "Next wild Pokémon" cheat: replace the species / make it shiny
 DualScreenHooks.register("PokemonEncounters", :choose_wild_pokemon) do |enc, orig, args, blk|
   ret = enc.send(orig, *args, &blk)
   sp = DualScreenCheats.force_species
@@ -476,7 +457,6 @@ def pbGenerateWildPokemon(*args)
   pkmn
 end
 
-# merge editor fields into exported party data
 module DualScreenExport
   class << self
     alias __cheats_party_info party_info unless method_defined?(:__cheats_party_info)
@@ -491,17 +471,12 @@ module DualScreenExport
   end
 end
 
-#===============================================================================
-# Field / quality-of-life actions from the companion (Fire Ash)
-#   wild pin, PC anywhere, Pokémon Center services, use/give items, trade
-#   evolutions without a partner, quick hatch, new/shiny wild alert banner and
-#   an optional level cap.
-# DualScreen/field.json tells the app the current pin / cap / alert settings
-# and carries the last wild alert (mirrored as a toast in the app).
-#===============================================================================
+# Everything the app can do in the field: wild pin, PC anywhere, Pokémon Center stuff,
+# items, trade evolutions without a partner, hatching, wild alerts and the level cap.
+# field.json holds the settings and the last wild alert.
 module DualScreenCheats
   FIELD_FILE = DualScreenExport::DIR + "/field.json"
-  # commands that open game screens/messages: they wait until no event runs
+  # these open a screen or message, so they wait until no event runs
   UI_OPS = ["pc_open", "pc_items", "relearn", "teach_tm", "use_item", "give_item", "take_item",
             "trade_evolve", "hatch", "nickname"]
   TIME_SUFFIXES = ["Day", "Night", "Morning", "Afternoon", "Evening"]
@@ -522,7 +497,6 @@ module DualScreenCheats
 
   module_function
 
-  # restore the settings saved in field.json (level cap, alert toggle)
   def load_field
     @field_loaded = true
     return if !File.exist?(FIELD_FILE)
@@ -544,7 +518,7 @@ module DualScreenCheats
     DualScreenExport.log_error(e)
   end
 
-  # every 20 frames on the overworld: first write, auto-clear the pin after a map change
+  # every 20 frames on the overworld, also drops the pin after a map change
   def field_tick
     load_field if !@field_loaded
     if @pin && $game_map && $game_map.map_id != @pin["map"]
@@ -554,9 +528,7 @@ module DualScreenCheats
     write_field if !@field_written
   end
 
-  #-----------------------------------------------------------------------------
-  # Wild pin: the next encounters with that method on this map are that species
-  #-----------------------------------------------------------------------------
+  # the next encounters with that method on this map become the pinned species
   def enc_base(t)
     t = t.to_s
     TIME_SUFFIXES.each { |s| return t[0, t.length - s.length] if t.length > s.length && t.end_with?(s) }
@@ -575,9 +547,6 @@ module DualScreenCheats
     ret
   end
 
-  #-----------------------------------------------------------------------------
-  # Item / Pokémon info for the app
-  #-----------------------------------------------------------------------------
   def item_use_info(it)
     h = { "fu" => (it.field_use rescue 0), "hold" => (it.can_hold? rescue false) }
     h["out"] = true if (ItemHandlers.hasOutHandler(it.id) rescue false)
@@ -586,7 +555,7 @@ module DualScreenCheats
     h
   end
 
-  # bag TMs/HMs this Pokémon can learn (and doesn't know yet) + relearn flag
+  # TMs from the bag it can still learn
   def field_fields(pkmn)
     return {} if !pkmn || (pkmn.egg? rescue true)
     ok = []
@@ -611,7 +580,6 @@ module DualScreenCheats
     []
   end
 
-  #-----------------------------------------------------------------------------
   def party_mon(pid)
     i = ($Trainer.party || []).index { |p| p && p.personalID == pid.to_i }
     raise "Only for Pokémon in your party" if !i
@@ -625,8 +593,8 @@ module DualScreenCheats
     GameData::Item.get(item)
   end
 
-  # Runs the game's own item code inside the real party screen, so the
-  # messages, number choosers and move pickers look like using it from the bag.
+  # Uses the game's own item code in the real party screen, so it looks the same as
+  # using the item from the bag.
   def with_party_screen(idx, help)
     ret = nil
     pbFadeOutIn {
@@ -652,9 +620,7 @@ module DualScreenCheats
     }
   end
 
-  #-----------------------------------------------------------------------------
-  # Commands (nil = not a field command)
-  #-----------------------------------------------------------------------------
+  # nil = not one of ours
   def field_run(op, cmd)
     case op
     when "wild_pin"
@@ -749,7 +715,7 @@ module DualScreenCheats
       raise "Pokémon not found" if !pk
       raise "Eggs can't evolve" if pk.egg?
       newsp = (pk.check_evolution_on_trade(pk) rescue nil)
-      # "trade for <species>": nobody to trade with, so the partner counts as given
+      # trade for a certain species: just pretend the partner is there
       if !newsp && !(pk.hasItem?(:EVERSTONE) rescue false)
         ev = (pk.species_data.get_evolutions(true) rescue []).find { |e| e[1] == :TradeSpecies && !e[3] }
         newsp = ev[0] if ev
@@ -773,6 +739,12 @@ module DualScreenCheats
       @enc_off = !cmd["on"]
       write_field
       @enc_off ? "Wild encounters off" : "Wild encounters on"
+    when "rebattle", "grow"
+      raise "The rebattle plugin is not installed" if !defined?(DualScreenRebattle)
+      DualScreenRebattle.command(cmd)
+    when "battle_use", "bag_use", "bag_give", "bag_take"
+      raise "The bag plugin is not installed" if !defined?(DualScreenItems)
+      DualScreenItems.command(cmd)
     when "field_alert"
       @alert_on = !!cmd["on"]
       write_field
@@ -782,9 +754,7 @@ module DualScreenCheats
     end
   end
 
-  #-----------------------------------------------------------------------------
-  # Level cap: called around pbGainExpOne
-  #-----------------------------------------------------------------------------
+  # called around pbGainExpOne
   def capped_exp(battle, orig, args, blk)
     cap = @level_cap
     pkmn = (battle.pbParty(0)[args[0]] rescue nil) if cap
@@ -801,9 +771,7 @@ module DualScreenCheats
     end
   end
 
-  #-----------------------------------------------------------------------------
-  # Wild alert: a banner on the game screen at battle start (no message box)
-  #-----------------------------------------------------------------------------
+  # banner at the start of a wild battle, no message box
   def wild_alert(battle)
     return if !@alert_on || !(battle.wildBattle? rescue false)
     foes = (battle.pbParty(1) rescue []).compact
@@ -827,7 +795,7 @@ module DualScreenCheats
   end
 end
 
-# Small non-blocking banner sprite at the top of the screen (~3 s)
+# banner at the top of the screen, about 3 seconds
 module DualScreenBanner
   H = 34
   DURATION = 3.0
@@ -901,7 +869,7 @@ DualScreenHooks.register("PokeBattle_Battle", :pbGainExpOne) do |battle, orig, a
   DualScreenCheats.capped_exp(battle, orig, args, blk)
 end
 
-# the level cap clamps the EXP total while pbGainExpOne runs
+# the cap limits the EXP total while pbGainExpOne runs
 if defined?(GameData::GrowthRate)
   class GameData::GrowthRate
     alias __dscap_add_exp add_exp unless method_defined?(:__dscap_add_exp)
@@ -914,8 +882,8 @@ if defined?(GameData::GrowthRate)
   end
 end
 
-# "Wild encounters off": only encounters from walking / surfing. Fishing, Rock Smash,
-# Headbutt, trainers and story battles don't come through here as a step.
+# Only stops encounters from walking and surfing. Fishing, Rock Smash, Headbutt and
+# story battles don't pass through here.
 DualScreenHooks.register("PokemonEncounters", :encounter_triggered?) do |enc, orig, args, blk|
   by_step = args.length < 3 || args[2]
   (by_step && DualScreenCheats.enc_off) ? false : enc.send(orig, *args, &blk)

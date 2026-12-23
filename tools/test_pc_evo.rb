@@ -1,12 +1,12 @@
-# Stub test for the evolution info (Team) and the PC box export (pc.json):
-#   java -jar jruby.jar tools/test_pc_evo.rb
+# Tests the evolution info and pc.json.
+# java -jar jruby.jar tools/test_pc_evo.rb
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
 
-# ---- minimal game stubs --------------------------------------------------------
+# stubs
 class Scene_Map; def update; end; end
 class EventHandler; def +(p); self; end; end
 module Events; def self.onMapChange; @h ||= EventHandler.new; end; def self.onMapChange=(v); end; end
@@ -85,7 +85,7 @@ end
 load File.join(GAME, "DualScreenExport.rb")
 def read_pc; File.exist?("DualScreen/pc.json") ? File.read("DualScreen/pc.json") : ""; end
 
-# ---- evolution info ------------------------------------------------------------
+# evolution info
 e = DualScreenExport.evo_info(Pokemon.new(:CHARMANDER, 15))
 check "level evo described", e.length == 1 && e[0]["method"] == "Level" && e[0]["param"] == 16 && e[0]["when"] == "levelup"
 check "level evo not ready below level", e[0]["ready"] == false
@@ -102,7 +102,7 @@ check "no evolutions -> empty", DualScreenExport.evo_info(Pokemon.new(:TAUROS, 3
 m = DualScreenExport.mon_info(Pokemon.new(:CHARMANDER, 16, 70, :EVERSTONE))
 check "mon_info has evo + everstone", m["evo"].length == 1 && m["everstone"] == true
 
-# ---- PC box export -------------------------------------------------------------
+# PC box export
 storage = Storage.new
 screen = StorageScreen.new; screen.instance_variable_set(:@storage, storage)
 scene = PokemonStorageScene.new
@@ -132,7 +132,7 @@ check "original close runs", scene.log.last == :close
 check "closed -> open:false right away", read_pc.include?('"open":false')
 10.times { Graphics.update }
 check "nothing written after close", read_pc.include?('"open":false')
-# ---- "Use <stone>" command from the companion ---------------------------------------
+# use a stone from the app
 class PokeBattle_Battle; def pbCommandPhase; end; def pbEndOfBattle; end; end
 class PokemonEncounters; def choose_wild_pokemon(*a); nil; end; end
 def pbGenerateWildPokemon(*a); nil; end
@@ -175,7 +175,7 @@ check "command kept while an event is running", File.exist?(DualScreenCheats::CM
 $game_system.map_interpreter.r = false
 DualScreenCheats.process_commands
 check "command processed once free", !File.exist?(DualScreenCheats::CMD_FILE) && File.read(DualScreenCheats::RESULT_FILE).include?("No Thunder Stone")
-# ---- inside the open PC box ------------------------------------------------------
+# inside the open PC box
 class Bag; def pbHasItem?(i); i == :THUNDERSTONE; end; end
 pika_party.item = nil
 $game_system.map_interpreter.r = false
@@ -191,7 +191,7 @@ check "item evolution runs inside the PC", !File.exist?(DualScreenCheats::CMD_FI
 check "double tap used the stone only once", $used == [[:THUNDERSTONE, 111]]
 check "box screen refreshed", pcs.log.include?(:hard_refresh)
 check "pc scene released afterwards", DualScreenCheats.instance_variable_get(:@pc_scene).nil?
-# ---- sort all boxes --------------------------------------------------------------
+# sort all boxes
 SortMon = Struct.new(:name, :num, :type1, :level, :egg) do
   def species_data; Struct.new(:id_number).new(num); end
   def form; 0; end
@@ -227,7 +227,7 @@ check "sort by type then number", names.() == %w[Pidgey Charmander Squirtle Bulb
 check "nothing lost", st.all.compact.length == 6 && st.all.length == 12
 empty = MultiStorage.new(2, 3); $PokemonStorage = empty
 check "empty boxes refused", (DualScreenCheats.run({ "op" => "sort_boxes", "by" => "number" }) rescue $!.message) == "Your boxes are empty"
-# inside the PC: refused while holding a Pokémon, runs + refreshes otherwise
+# in the PC: refused while holding a Pokémon, otherwise runs and refreshes
 $PokemonStorage = st
 screen.held = SortMon.new("Held", 99, :FIRE, 1)
 pcs2 = PokemonStorageScene.new; pcs2.pbStartBox(screen, 0)
@@ -238,9 +238,9 @@ screen.held = nil
 File.write(DualScreenCheats::CMD_FILE, '[{"op":"sort_boxes","by":"number"}]')
 25.times { pcs2.update }
 check "sort runs inside the PC", names.().first == "Bulbasaur12" && pcs2.log.include?(:hard_refresh)
-# ---- review fixes (2026-12-21) ----------------------------------------------------
+# bugs that were fixed on 2026-12-21
 check "icon cache hooked on the class method", GameData::Species.singleton_class.private_instance_methods(false).concat(GameData::Species.singleton_class.instance_methods(false)).any? { |m| m.to_s.start_with?("__dshook_icon_filename") } && GameData::Species.icon_filename(:PIKACHU).equal?(GameData::Species.icon_filename(:PIKACHU))
-# no commands while the game's own PC dialogs / box slides run
+# no commands while the PC's own menus or box slides run
 DualScreenPC.busy_enter
 File.write(DualScreenCheats::CMD_FILE, '[{"op":"sort_boxes","by":"type"}]')
 25.times { pcs2.update }
@@ -248,14 +248,14 @@ check "no command while a PC menu is open", File.exist?(DualScreenCheats::CMD_FI
 DualScreenPC.busy_leave
 25.times { pcs2.update }
 check "command runs once the menu is closed", !File.exist?(DualScreenCheats::CMD_FILE)
-# "PC" tapped again while the box is open: answered, not queued (would reopen it)
+# "PC" again while it's open: answer it, don't queue it
 File.write(DualScreenCheats::CMD_FILE, '[{"op":"pc_open","id":"a"},{"op":"pc_open","id":"b"}]')
 25.times { pcs2.update }
 check "pc_open while PC open is dropped", !File.exist?(DualScreenCheats::CMD_FILE) && File.read(DualScreenCheats::RESULT_FILE).include?("already open")
 File.write(DualScreenCheats::CMD_FILE, '[{"op":"pc_open"},{"op":"sort_boxes","by":"number"}]')
 25.times { pcs2.update }
 check "other PC command still runs", !File.exist?(DualScreenCheats::CMD_FILE) && names.().first == "Bulbasaur12"
-# box entries reused on plain cursor moves
+# cursor moves reuse the box entries
 a = DualScreenPC.box_minis(st, 0); b = DualScreenPC.box_minis(st, 0)
 check "box entries cached", a.equal?(b)
 st[0, 2] = SortMon.new("Mew", 151, :NORMAL, 5)

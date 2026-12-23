@@ -19,17 +19,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The companion UI: a WebView that serves the bundled page (https://app.local/app/...)
- * and the game folder (https://app.local/game/...). Used both by MainActivity and by
- * the overlay window that GameWatcherService shows on the second screen.
+ * The page itself: a WebView with the app (https://app.local/app/...) and the game folder
+ * (https://app.local/game/...). Used by MainActivity and by the overlay.
  */
 public final class CompanionWeb {
     public static final String HOST = "app.local";
     public static final String JOIPLAY_ROOT = "/storage/emulated/0/JoiPlay";
-    /** Used only until a game with the companion plugin has run once. */
+    /** Only used until a game with the plugin has run once. */
     public static final String DEFAULT_GAME_DIR = JOIPLAY_ROOT + "/Pokemon Fire Ash 3.7";
 
-    /** Lets the page ask for keyboard focus while you type in a text field. */
+    /** The page asks for the keyboard with this. */
     public interface Host { void setFocusable(boolean focusable); }
 
     private CompanionWeb() { }
@@ -38,7 +37,7 @@ public final class CompanionWeb {
         return prefs(ctx).getString("gameDir", DEFAULT_GAME_DIR);
     }
 
-    /** JoiPlay game folders that contain the companion plugin's DualScreen folder. */
+    /** Games in the JoiPlay folder that have a DualScreen folder. */
     static File[] companionGames() {
         File[] kids = new File(JOIPLAY_ROOT).listFiles();
         if (kids == null) return new File[0];
@@ -47,15 +46,15 @@ public final class CompanionWeb {
         return out.toArray(new File[0]);
     }
 
-    /** Time the plugin of this game last showed a sign of life (alive.txt / boot.txt), 0 if never. */
+    /** Last sign of life of this game (alive.txt or boot.txt), 0 if there was none. */
     static long lastSeen(File game) {
         File ds = new File(game, "DualScreen");
         return Math.max(new File(ds, "alive.txt").lastModified(), new File(ds, "boot.txt").lastModified());
     }
 
     /**
-     * The game whose plugin is running now (heartbeat newer than freshMs, or booted
-     * after notBefore), else null. With several candidates the newest wins.
+     * The game that's running now: a heartbeat newer than freshMs or started after notBefore.
+     * The newest wins, null if there is none.
      */
     static File runningGame(long freshMs, long notBefore) {
         long now = System.currentTimeMillis();
@@ -72,14 +71,14 @@ public final class CompanionWeb {
         return best;
     }
 
-    /** The most recently played companion game (for opening the app outside the game). */
+    /** The game you played last, for when no game is running. */
     static File lastPlayedGame() {
         File best = null; long bestT = 0;
         for (File g : companionGames()) { long t = lastSeen(g); if (t > bestT) { bestT = t; best = g; } }
         return best;
     }
 
-    /** Switches the companion to this game unless the user pinned a folder in the settings. */
+    /** Switch to this game, unless a folder was picked in the settings. */
     static void useGame(Context ctx, File game) {
         if (game == null || prefs(ctx).getBoolean("gameDirPinned", false)) return;
         prefs(ctx).edit().putString("gameDir", game.getAbsolutePath()).apply();
@@ -89,7 +88,7 @@ public final class CompanionWeb {
         return ctx.getSharedPreferences("cfg", Context.MODE_PRIVATE);
     }
 
-    /** The second (bottom) screen, or null on a one-screen device. */
+    /** The bottom screen, or null if there's only one. */
     static android.view.Display secondDisplay(Context ctx) {
         android.hardware.display.DisplayManager dm =
                 (android.hardware.display.DisplayManager) ctx.getSystemService(Context.DISPLAY_SERVICE);
@@ -102,26 +101,26 @@ public final class CompanionWeb {
 
     static final String MODE_DUAL = "dual", MODE_SINGLE = "single";
 
-    /** The chosen screen mode; without a choice "dual" when a second screen exists, else "single". */
+    /** The chosen mode. Nothing chosen: "dual" with two screens, else "single". */
     static String screenMode(Context ctx) {
         String m = prefs(ctx).getString("screenMode", null);
         if (MODE_DUAL.equals(m) || MODE_SINGLE.equals(m)) return m;
         return secondDisplay(ctx) != null ? MODE_DUAL : MODE_SINGLE;
     }
 
-    /** What is actually used: "dual" falls back to single when the second screen is missing. */
+    /** The mode we really use, "dual" needs a second screen. */
     static boolean singleScreen(Context ctx) {
         return MODE_SINGLE.equals(screenMode(ctx)) || secondDisplay(ctx) == null;
     }
 
-    /** Width of the slide-in panel in single-screen mode, in percent of the screen width. */
+    /** Panel width in % of the screen (single mode). */
     static int panelWidth(Context ctx) {
         return clampPanelWidth(prefs(ctx).getInt("panelWidth", 45));
     }
 
     static int clampPanelWidth(int p) { return Math.max(25, Math.min(100, p)); }
 
-    /** Saves the screen mode ("dual"/"single") and re-places a shown companion right away. */
+    /** Saves the mode and moves the companion right away. */
     static void setScreenMode(Context ctx, String mode) {
         if (!MODE_DUAL.equals(mode) && !MODE_SINGLE.equals(mode)) return;
         if (mode.equals(prefs(ctx).getString("screenMode", null))) return;
@@ -139,6 +138,7 @@ public final class CompanionWeb {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setUseWideViewPort(true);   // the page sets its own width (steadySize in index.html)
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
@@ -228,7 +228,7 @@ public final class CompanionWeb {
         @JavascriptInterface
         public String getGameDir() { return gameDir(ctx); }
 
-        /** Last-modified time (ms) of a file in the game folder, 0 if missing: lets the page skip unchanged files. */
+        /** Last change of a game file in ms, 0 if it's missing. Lets the page skip files that didn't change. */
         @JavascriptInterface
         public long mtime(String rel) {
             if (rel == null || rel.contains("..")) return 0;
@@ -244,7 +244,7 @@ public final class CompanionWeb {
         @JavascriptInterface
         public void setGameDir(String dir) { prefs(ctx).edit().putString("gameDir", dir).putBoolean("gameDirPinned", true).apply(); }
 
-        /** Back to automatic: follow whichever supported game is running. */
+        /** Follow whichever game is running again. */
         @JavascriptInterface
         public void setGameDirAuto() {
             prefs(ctx).edit().putBoolean("gameDirPinned", false).apply();
@@ -261,25 +261,25 @@ public final class CompanionWeb {
         @JavascriptInterface
         public void setFocusable(boolean focusable) { if (host != null) host.setFocusable(focusable); }
 
-        /** "dual" (companion on the second screen) or "single" (floating button + slide-in panel on the game screen). */
+        /** "dual" = on the second screen, "single" = button and panel on the game screen. */
         @JavascriptInterface
         public String getScreenMode() { return screenMode(ctx); }
 
-        /** Saves the mode and re-places the companion right away. */
+        /** Saves the mode and moves the companion right away. */
         @JavascriptInterface
         public void setScreenMode(String mode) { CompanionWeb.setScreenMode(ctx, mode); }
 
         @JavascriptInterface
         public boolean hasSecondDisplay() { return secondDisplay(ctx) != null; }
 
-        /** Single-screen panel width in percent of the screen width (25-100). */
+        /** Panel width in % (25-100). */
         @JavascriptInterface
         public int getPanelWidth() { return panelWidth(ctx); }
 
         @JavascriptInterface
         public void setPanelWidth(int percent) { CompanionWeb.setPanelWidth(ctx, percent); }
 
-        /** Single-screen mode: holding SELECT on the controller toggles the panel. */
+        /** Holding SELECT opens and closes the panel. */
         @JavascriptInterface
         public boolean getSelectToggle() { return prefs(ctx).getBoolean("selectToggle", true); }
 
@@ -289,11 +289,11 @@ public final class CompanionWeb {
             GameWatcherService.settingsChanged(false);
         }
 
-        /** Single-screen mode: slide the panel away (e.g. from a close button in the page). */
+        /** Closes the panel, for a button in the page. */
         @JavascriptInterface
         public void hidePanel() { GameWatcherService.closePanel(); }
 
-        /** Queue commands for the game: merges with a pending cmd.json that was not picked up yet. */
+        /** Send commands to the game. If cmd.json is still waiting there, add them to it. */
         @JavascriptInterface
         public boolean sendCommands(String jsonArray) {
             synchronized (CompanionWeb.class) {

@@ -1,19 +1,12 @@
-#===============================================================================
-# Dual Screen Companion - Pokémon Infinite Fusion port
+# Companion plugin for Infinite Fusion 6.x (Essentials v19 fork). Same thing as the
+# Fire Ash plugins, but in one file: game state for the app, cheats and the PokeEditor.
 #
-# One file with the export (state.json / static.json / pc.json, heartbeat
-# alive.txt / boot.txt) and the cheats / PokeEditor backend (cmd.json ->
-# cmd_result.json, editor.json, perf.json) of the Fire Ash companion plugins,
-# adapted to Infinite Fusion 6.x (Essentials v19 fork, $Trainer, fused species).
+# The JSON is the same as Fire Ash's, with "game_id", "game" and "features" added, and
+# "fusion": {"head", "body"} for fused Pokémon.
 #
-# Same JSON schema as the Fire Ash plugins, plus in state.json and static.json:
-#   "game_id": "infinitefusion", "features": [...], "game": "Pokémon Infinite Fusion"
-# and, for fused Pokémon/species, "fusion": {"head": {...}, "body": {...}}.
-#
-# Install: Data/Scripts/998_ZZ_DualScreen/DualScreenCompanion.rb (see INSTALL.md)
-# Everything is wrapped in rescue blocks: a failure here never stops the game.
-# Only writes inside the game's DualScreen/ folder. No network access.
-#===============================================================================
+# Install as Data/Scripts/998_ZZ_DualScreen/DualScreenCompanion.rb, see INSTALL.md.
+# Only writes in the game's DualScreen folder and never goes online.
+# Errors go to error.txt so the game keeps running.
 module DualScreenExport
   DIR          = "DualScreen"
   STATE_FILE   = DIR + "/state.json"
@@ -24,11 +17,10 @@ module DualScreenExport
   GAME_ID   = "infinitefusion"
   HOENN     = ((Settings::GAME_ID rescue nil) == :IF_HOENN)
   GAME_NAME = HOENN ? "Pokémon Infinite Fusion: Hoenn" : "Pokémon Infinite Fusion"
-  # Feature keys the companion may show for this game (guide/badges/widescreen
-  # are Fire Ash only).
+  # tabs the app may show (guide, badges and widescreen are Fire Ash only)
   FEATURES  = ["route", "map", "team", "bag", "battle", "pc", "cheats", "editor"]
 
-  # Base encounter types (IF adds Land1-4, TallGrass and Puddle grass variants)
+  # IF adds Land1-4, TallGrass and Puddle variants
   BASE_ENC_TYPES = [:Land, :Land1, :Land2, :Land3, :Land4, :TallGrass, :Puddle, :Cave, :Water]
 
   @frame        = 0
@@ -40,9 +32,7 @@ module DualScreenExport
 
   module_function
 
-  #-----------------------------------------------------------------------------
-  # Minimal JSON writer (mkxp has no json extension)
-  #-----------------------------------------------------------------------------
+  # small JSON writer, mkxp has none
   def json(obj)
     case obj
     when nil then "null"
@@ -75,7 +65,6 @@ module DualScreenExport
     "\"" + out + "\""
   end
 
-  #-----------------------------------------------------------------------------
   def write_file(path, text)
     Dir.mkdir(DIR) rescue nil
     tmp = path + ".tmp"
@@ -102,9 +91,6 @@ module DualScreenExport
     e.is_a?(SystemExit) || e.class.name == "Reset"
   end
 
-  #-----------------------------------------------------------------------------
-  # Infinite Fusion species helpers
-  #-----------------------------------------------------------------------------
   def nb_pokemon
     Settings::NB_POKEMON
   rescue
@@ -125,7 +111,7 @@ module DualScreenExport
     @dna_icon ||= ((pbResolveBitmap("Graphics/Icons/iconDNA") rescue nil) || "Graphics/Icons/iconDNA.png")
   end
 
-  # Graphics/Pokemon/Icons[ shiny]/<SPECIES>[_form].png of a base species
+  # icon file of a base species
   def base_icon(sp, form = nil, shiny = false)
     form = nil if form == 0
     ret = (GameData::Species.icon_filename(sp, form, 0, shiny) rescue nil)
@@ -133,8 +119,7 @@ module DualScreenExport
     ret
   end
 
-  # Icon of any species data. A fused species has no icon file of its own (the
-  # game draws head + body at runtime), so the head's icon is used.
+  # fusions have no icon file, the game draws them, so use the head's icon
   def species_icon(data, form = nil, shiny = false)
     return dna_icon if triple_data?(data)
     return base_icon(data.head_pokemon.species, form, shiny) if fused_data?(data)
@@ -194,7 +179,7 @@ module DualScreenExport
     @species_cache[key] = h
   end
 
-  # Icon of a Pokémon (eggs, fused, triple fused, normal)
+  # icon of a Pokémon (also eggs and triple fusions)
   def pokemon_icon(pkmn, data = nil)
     return (GameData::Species.icon_filename_from_pokemon(pkmn) rescue nil) if pkmn.egg?
     data ||= pkmn.species_data
@@ -214,17 +199,14 @@ module DualScreenExport
                 !!(pkmn.head_shiny rescue false), !!(pkmn.body_shiny rescue false))
   end
 
-  #-----------------------------------------------------------------------------
-  # Encounters (IF switches between normal / remix ("modern") / randomized
-  # tables with game switches, like PokemonEncounters#getEncounterMode)
-  #-----------------------------------------------------------------------------
+  # IF has normal, remix ("modern") and randomized tables, picked with game switches.
+  # See PokemonEncounters#getEncounterMode.
   def encounter_mode
     enc = $PokemonEncounters || (PokemonEncounters.new rescue nil)
     (enc.getEncounterMode rescue nil) || GameData::Encounter
   end
 
-  # map id => encounter data of the active mode for the given version, falling
-  # back to the normal tables like PokemonEncounters#setup does
+  # encounters of the current mode per map, or the normal ones if there are none
   def encounter_data_by_map(version)
     result = {}
     [GameData::Encounter, encounter_mode].uniq.each do |mode|
@@ -266,12 +248,9 @@ module DualScreenExport
     ret
   end
 
-  #-----------------------------------------------------------------------------
-  # Town map. IF has one region (index 0); the shown image depends on
-  # Settings::GAME_ID / postgame (see BetterRegionMap). Most maps have a
-  # MapMetadata town_map_position; otherwise the game itself looks for a town
-  # map point whose map id (point[4]) is the map, else the last visited town.
-  #-----------------------------------------------------------------------------
+  # There's one region, but the picture depends on the game (Kanto/Hoenn) and postgame,
+  # see BetterRegionMap. Maps without a town map position: the game looks for a point
+  # with that map id (point[4]), else it uses the last visited town.
   def town_points
     (pbLoadTownMapData[0][2] rescue nil) || []
   end
@@ -319,7 +298,7 @@ module DualScreenExport
     "Graphics/Pictures/" + r[1].to_s
   end
 
-  # Pixel size of a PNG (header only), nil if unknown
+  # size of a PNG, only reads the header
   def png_size(path)
     head = File.open(path, "rb") { |f| f.read(24) }
     return nil if !head || head.length < 24 || head[1, 3] != "PNG"
@@ -328,9 +307,7 @@ module DualScreenExport
     nil
   end
 
-  #-----------------------------------------------------------------------------
-  # Static data: region map, map positions, all encounters (per save / mode)
-  #-----------------------------------------------------------------------------
+  # maps and encounters, per save and mode
   def static_key
     [($Trainer.object_id rescue 0), encounter_mode.name, ($PokemonGlobal.encounter_version rescue 0),
      (isPostgame? rescue false)]
@@ -362,7 +339,7 @@ module DualScreenExport
         "size" => md.town_map_size
       }
     end
-    # maps without metadata position but with a town map point
+    # maps that are only on the town map as a point
     town_points.each do |p|
       next if !p[4] || maps[p[4].to_s]
       maps[p[4].to_s] = { "name" => (pbGetMapNameFromId(p[4]) rescue p[2].to_s), "pos" => [0, p[0], p[1]], "size" => nil }
@@ -400,9 +377,6 @@ module DualScreenExport
     @static_done = true
   end
 
-  #-----------------------------------------------------------------------------
-  # Dynamic state
-  #-----------------------------------------------------------------------------
   def active_types
     enc = $PokemonEncounters
     return [] if !enc
@@ -536,7 +510,7 @@ module DualScreenExport
     nil
   end
 
-  # Everything the companion shows about one Pokémon (party, PC box)
+  # all the info about one Pokémon (party and PC)
   def mon_info(pkmn)
     data = (pkmn.species_data rescue nil)
     h = {
@@ -565,10 +539,8 @@ module DualScreenExport
     h
   end
 
-  # How each Pokémon can evolve and whether it is ready now. Only the side
-  # effect free checks (level-up / item use) are run; trade and other
-  # evolutions are only described. For a fused Pokémon IF lists both the head
-  # and the body evolutions (as fused targets).
+  # How it can evolve and whether it can right now. Only runs the checks that don't
+  # change anything (level-up, items). A fusion has the evolutions of both halves.
   def evo_info(pkmn, data = nil)
     return [] if !pkmn || pkmn.egg? || (pkmn.shadowPokemon? rescue false)
     data ||= pkmn.species_data
@@ -618,8 +590,7 @@ module DualScreenExport
     ret
   end
 
-  # [dex number, species id] of every base species (fusions are not listed:
-  # 582 x 582 of them)
+  # [dex number, id] of the base species. Not the fusions, that's 582 x 582.
   def base_species
     return @base_species if @base_species
     nb = nb_pokemon
@@ -632,9 +603,8 @@ module DualScreenExport
     @base_species = list
   end
 
-  # IF keeps seen/owned of base species in arrays indexed by dex number. Read
-  # them directly: Pokedex#seen_count/owned_count walk the 582x582 fusion
-  # arrays and are too slow to call every few frames.
+  # Read the arrays directly. seen_count and owned_count go through all fusions, way too
+  # slow to do every few frames.
   def dex_arrays
     dex = $Trainer.pokedex
     [dex.instance_variable_get(:@seen_standard), dex.instance_variable_get(:@owned_standard)]
@@ -677,6 +647,8 @@ module DualScreenExport
       "game_id"  => GAME_ID,
       "features" => FEATURES,
       "battle"   => battle_info(battle),
+      "rebattle" => (defined?(DualScreenRebattle) ? DualScreenRebattle.state : nil),
+      "bag_use"  => (defined?(DualScreenItems) ? DualScreenItems.state : nil),
       "bag"      => bag_info,
       "map"      => {
         "id"   => map_id,
@@ -701,10 +673,8 @@ module DualScreenExport
     }))
   end
 
-  #-----------------------------------------------------------------------------
-  # Frames the player has been standing still. Disk writes to shared storage
-  # (FUSE on Android) can stall the game, so they only happen when the player
-  # has stood still for a moment.
+  # Frames the player has been standing still. Writing files is slow on Android and
+  # makes the game stutter, so only do it after standing still for a bit.
   IDLE_FRAMES = 8
   @still = 0
 
@@ -715,7 +685,7 @@ module DualScreenExport
     @idle_fc = Graphics.frame_count
   end
 
-  # Also idle when the map is not being updated (battle, menus run their own loop)
+  # battles and menus have their own loop, so the map isn't updated then
   def idle?
     @still >= IDLE_FRAMES || Graphics.frame_count - (@idle_fc || 0) > 3
   end
@@ -755,16 +725,14 @@ module DualScreenExport
   end
 end
 
-#===============================================================================
-# Hooks that survive plugins (same as the Fire Ash plugin): hooks registered
-# here are installed immediately and re-installed after PluginManager.runPlugins.
-#===============================================================================
+# Plugins can redefine methods we hook, so the hooks are installed again after
+# runPlugins. Same as in the Fire Ash plugin.
 module DualScreenHooks
   @hooks = []        # [class name, method, body]
   @installed = {}    # [class name, method] => UnboundMethod of our wrapper
   @n = 0
 
-  # body receives (object, original method name, args, block)
+  # the block gets (object, original method name, args, block)
   def self.register(klass_name, meth, &body)
     @hooks.push([klass_name, meth, body])
     install
@@ -806,7 +774,7 @@ if defined?(PluginManager)
   end
 end
 
-# Battle: export at the start of every round (command phase) and when it ends.
+# export every round and when the battle ends
 DualScreenHooks.register("PokeBattle_Battle", :pbCommandPhase) do |battle, orig, args, blk|
   DualScreenExport.battle_update(battle)
   battle.send(orig, *args, &blk)
@@ -818,11 +786,8 @@ DualScreenHooks.register("PokeBattle_Battle", :pbEndOfBattle) do |battle, orig, 
   ret
 end
 
-#===============================================================================
-# Pokémon Storage (PC): while the box screen is open, DualScreen/pc.json holds
-# the current box and the Pokémon under the cursor (or held). Written a few
-# frames after the cursor stops; {"open":false} on close.
-#===============================================================================
+# While the PC box is open, pc.json has the current box and the Pokémon under the
+# cursor. Written once the cursor rests. {"open":false} when you leave.
 module DualScreenPC
   FILE  = DualScreenExport::DIR + "/pc.json"
   DELAY = 6   # frames the cursor must rest before writing
@@ -913,8 +878,7 @@ module DualScreenPC
     DualScreenExport.write_file(FILE, DualScreenExport.json(obj))
   end
 
-  # "Use <stone>" / "Sort boxes" from the companion while the box is open: run
-  # it right here (see DualScreenCheats.process_commands), then refresh.
+  # item evolutions and sorting from the app while the box is open
   def poll_commands(scene)
     return if @in_cmd
     @cmd_frame = (@cmd_frame || 0) + 1
@@ -962,11 +926,8 @@ if defined?(PokemonStorageScene)
   end
 end
 
-#===============================================================================
-# Cheats / PokeEditor backend. The companion app writes DualScreen/cmd.json;
-# it is picked up while you are on the overworld, applied, and the result is
-# written to DualScreen/cmd_result.json.
-#===============================================================================
+# Cheats and the PokeEditor. The app writes cmd.json, we run it on the overworld and
+# answer in cmd_result.json.
 module DualScreenCheats
   CMD_FILE    = DualScreenExport::DIR + "/cmd.json"
   RESULT_FILE = DualScreenExport::DIR + "/cmd_result.json"
@@ -986,9 +947,7 @@ module DualScreenCheats
 
   module_function
 
-  #-----------------------------------------------------------------------------
-  # Tiny JSON parser (objects, arrays, strings, numbers, true/false/null)
-  #-----------------------------------------------------------------------------
+  # small JSON parser
   def parse_json(str)
     @s = str; @i = 0
     j_value
@@ -1053,10 +1012,8 @@ module DualScreenCheats
     out
   end
 
-  #-----------------------------------------------------------------------------
-  # Editor data (once per session). Base species only; a fused Pokémon's
-  # "sid" (e.g. "B12H34") is not in this list.
-  #-----------------------------------------------------------------------------
+  # Lists for the editor, once per session. Base species only, so a fusion's "sid"
+  # (like "B12H34") isn't in there.
   def export_editor
     species = []
     nb = DualScreenExport.nb_pokemon
@@ -1094,7 +1051,7 @@ module DualScreenCheats
     @editor_done = true
   end
 
-  # Extra per-Pokémon fields for the editor (merged into party / PC data)
+  # extra fields for the editor
   def editor_fields(pkmn)
     abil = (pkmn.getAbilityList rescue []).map do |a|
       { "id" => a[0].to_s, "name" => (GameData::Ability.get(a[0]).name rescue a[0].to_s), "index" => a[1] }
@@ -1123,16 +1080,13 @@ module DualScreenCheats
     }
   end
 
-  #-----------------------------------------------------------------------------
-  # Commands
-  #-----------------------------------------------------------------------------
   def sym(v)
     return nil if v.nil? || v.to_s.empty?
     v.to_s.to_sym
   end
 
-  # GameData::Species.get/exists? in IF return PIKACHU for unknown ids, so
-  # check the data table (base species) or the fusion id format "B<body>H<head>".
+  # get and exists? give PIKACHU for unknown ids in IF, so look in the data itself or
+  # check for "B<body>H<head>"
   def valid_species?(s)
     return false if s.nil?
     return true if GameData::Species::DATA.has_key?(s)
@@ -1153,8 +1107,8 @@ module DualScreenCheats
     [[v.to_i, 1].max, max_level].min
   end
 
-  # IF's fast-forward (052_InfiniteFusion/System/Spped Up.rb): $GameSpeed is an
-  # index into SPEEDUP_STAGES and is only used in "Toggle" speed-up mode.
+  # IF's own fast-forward ("Spped Up.rb"): $GameSpeed is an index into SPEEDUP_STAGES
+  # and only works with "Toggle" on.
   def speed_stages
     defined?(SPEEDUP_STAGES) ? SPEEDUP_STAGES : [1]
   end
@@ -1182,6 +1136,12 @@ module DualScreenCheats
   def run(cmd)
     op = cmd["op"]
     case op
+    when "rebattle", "grow"
+      raise "The rebattle plugin is not installed" if !defined?(DualScreenRebattle)
+      DualScreenRebattle.command(cmd)
+    when "battle_use", "bag_use", "bag_give", "bag_take"
+      raise "The bag plugin is not installed" if !defined?(DualScreenItems)
+      DualScreenItems.command(cmd)
     when "money"
       $Trainer.money = cmd["value"].to_i
       "Money set to #{$Trainer.money}"
@@ -1284,10 +1244,9 @@ module DualScreenCheats
     defined?(StorageTransferBox) && box.is_a?(StorageTransferBox)
   end
 
-  # Sort every PC box: all boxed Pokémon are collected, sorted and put back
-  # from box 1, slot 1 onwards (party untouched, eggs last). IF's Transfer Box
-  # (shared between save files) is left alone.
-  #   by: "number" (Pokédex number) or "type" (primary type, then number)
+  # Sorts everything in the PC, starting at box 1. Eggs go last, the party stays put, and
+  # so does the Transfer Box (saves share that one).
+  # by: "number" or "type" (first type, then number)
   def sort_boxes(by, reverse)
     st = $PokemonStorage
     raise "No PC storage" if !st
@@ -1304,7 +1263,7 @@ module DualScreenCheats
     raise "Your boxes are empty" if mons.empty?
     order = {}
     mons.each_with_index { |p, k| order[p.object_id] = k }
-    # fused: sort by head, then body
+    # fusions: by head, then body
     num = proc do |p|
       d = (p.species_data rescue nil)
       if d && DualScreenExport.fused_data?(d)
@@ -1329,7 +1288,7 @@ module DualScreenCheats
     "Sorted #{mons.length} Pokémon by #{by == "type" ? "type" : "Pokédex number"}#{reverse ? " (reversed)" : ""} into box 1#{last_box > 1 ? "–#{last_box}" : ""}"
   end
 
-  # Party first, then every PC box (personalID is unique per Pokémon)
+  # party first, then the boxes
   def find_pokemon(pid)
     ($Trainer.party || []).each { |p| return p if p && p.personalID == pid }
     st = $PokemonStorage
@@ -1341,8 +1300,7 @@ module DualScreenCheats
     nil
   end
 
-  # Stand-in for the party screen when the game's item code is run from the
-  # companion: messages go to the normal message box, refreshes are no-ops.
+  # fake party screen for when the game's item code runs from the app
   class ItemScene
     def initialize(pc = nil); @pc = pc; end
     def pbDisplay(msg); @pc ? @pc.pbDisplay(msg) : pbMessage(msg); end
@@ -1354,8 +1312,7 @@ module DualScreenCheats
     def method_missing(*_args); nil; end
   end
 
-  # Commands that open the game's own scenes (evolution) wait until no event or
-  # message is running.
+  # evolutions open a scene, so wait for events and messages to finish
   def busy?
     (pbMapInterpreterRunning? rescue false) ||
       ($game_temp.message_window_showing rescue false) ||
@@ -1364,9 +1321,9 @@ module DualScreenCheats
 
   PC_OPS = ["use_evo_item", "sort_boxes"]   # may run while the PC box is open
 
-  # pc_scene: called from the open PC box screen. Only item evolutions and box
-  # sorting run there; anything else stays in cmd.json until you are back on
-  # the map. Returns true when commands were processed.
+  # pc_scene is set when called from the open PC box. Only item evolutions and sorting
+  # run there, the rest stays in cmd.json until you're back on the map.
+  # true = something was processed
   def process_commands(pc_scene = nil)
     return false if !File.exist?(CMD_FILE)
     text = File.open(CMD_FILE, "rb") { |f| f.read }
@@ -1404,7 +1361,6 @@ module DualScreenCheats
     @pc_scene = nil
   end
 
-  #-----------------------------------------------------------------------------
   def update
     @frame += 1
     now = (System.uptime rescue Time.now.to_f)
@@ -1437,7 +1393,6 @@ module DualScreenCheats
   end
 end
 
-# "Next wild Pokémon" cheat: replace the species / make it shiny
 DualScreenHooks.register("PokemonEncounters", :choose_wild_pokemon) do |enc, orig, args, blk|
   ret = enc.send(orig, *args, &blk)
   sp = DualScreenCheats.force_species
@@ -1457,9 +1412,7 @@ if defined?(pbGenerateWildPokemon) && !defined?(__dscheats_pbGenerateWildPokemon
   end
 end
 
-#===============================================================================
-# Overworld: export + commands on every map frame; also on map change.
-#===============================================================================
+# export and commands, every map frame and after a map change
 class Scene_Map
   alias __dualscreen_update update unless method_defined?(:__dualscreen_update)
   def update(*args)
@@ -1480,12 +1433,8 @@ begin
 rescue
 end
 
-#===============================================================================
-# Heartbeat: DualScreen/alive.txt is refreshed every 2 seconds from every
-# screen (title, overworld, menus, battles); the companion app uses it to know
-# the game is running. Skipped while walking on the map. The PC box export is
-# flushed from the same hook.
-#===============================================================================
+# alive.txt is refreshed every 2 seconds so the app knows the game is running. Not
+# while walking. The PC box is written from here too.
 module DualScreenExport
   @alive_at = 0.0
   def self.heartbeat
@@ -1511,9 +1460,8 @@ module Graphics
   end
 end
 
-# Signal "the game is starting" right away (the companion auto-start waits for
-# this). Remove data from the previous session so the companion doesn't show a
-# stale team on the title screen, and drop unprocessed cheat commands.
+# The app waits for boot.txt to start. Old state and commands are removed, otherwise
+# it shows the previous team on the title screen.
 begin
   Dir.mkdir(DualScreenExport::DIR) rescue nil
   ["state.json", "cmd.json", "cmd_result.json", "perf.json", "pc.json"].each do |f|
@@ -1523,16 +1471,11 @@ begin
   File.open(DualScreenExport::DIR + "/boot.txt", "wb") { |f| f.write(Time.now.to_i.to_s) }
 rescue
 end
-#===============================================================================
-# JoiPlay controls fix for Pokémon Infinite Fusion (Kanto and Hoenn)
-#
-# On first start Infinite Fusion copies Data/keybindings.mkxp1 into the game
-# folder as its controller layout. In JoiPlay on handhelds such as the AYN Thor
-# that layout swaps the d-pad's left and right and moves the confirm button.
-# With this block the game skips that copy, so mkxp's default controls are used,
-# the same ones Pokémon Fire Ash uses. Delete the already copied
-# ".keybindings.mkxp1" in the game folder once after installing this.
-#===============================================================================
+# Controls fix for JoiPlay (Kanto and Hoenn). On first start IF copies
+# Data/keybindings.mkxp1 to the game folder. On the AYN Thor and similar that swaps left
+# and right on the d-pad and moves the confirm button. This skips the copy, so you get
+# mkxp's default controls, same as in Fire Ash.
+# If ".keybindings.mkxp1" is already in the game folder, delete it once.
 class PokemonLoadScreen
   def copyKeybindings
   end
