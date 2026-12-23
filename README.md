@@ -15,7 +15,7 @@ Supported games:
 > Fan project. Not affiliated with Nintendo, Game Freak, The Pokémon Company or the teams behind these games.
 > **No game files are included** - you need your own copy of each game.
 
-This project started as [Fire Ash Companion](https://github.com/magicbanana666/fire-ash-companion); its history is included here.
+This project started as Fire Ash Companion; its history is included here.
 
 ## Features
 
