@@ -230,6 +230,155 @@ module Graphics
   end
 end
 
+# The pictures of the battle intros and of the Fly animation are made for a screen 512
+# wide, so at 682 the right side stayed uncovered. While one of those plays, the picture
+# cache hands out copies that fit the real width.
+module WideScreen
+  STRETCH = /\A(?:black_half|black_curve|black_wedge_\d|water_\d|vsFlash)\z/i
+
+  class << self
+    def wide_pictures(kind)
+      old_kind, old_made = @pic_kind, @pic_made
+      @pic_kind, @pic_made = kind, []
+      yield
+    ensure
+      free_wide_pictures
+      @pic_kind, @pic_made = old_kind, old_made
+    end
+
+    # also called when the intro is over and the battle starts
+    def free_wide_pictures
+      (@pic_made || []).each { |b| b.dispose if !b.disposed? }
+      @pic_made = []
+      @pic_kind = nil
+    rescue Exception => e
+      raise e if fatal?(e)
+      log(e)
+    end
+
+    def widen(kind, filename, src)
+      return src if @pic_kind != kind || !src || pillar? || narrow_width? || real_width <= NORMAL_W
+      name = File.basename(filename.to_s, ".*")
+      ret = kind == :fly ? widen_fly(name, src) : widen_intro(name, src)
+      return src if !ret
+      @pic_made.push(ret)
+      src.dispose     # gives back the reference the cache counted for us
+      ret
+    rescue Exception => e
+      raise e if fatal?(e)
+      log(e)
+      src
+    end
+
+    def widen_intro(name, src)
+      w, h = src.width, src.height
+      case name
+      when STRETCH
+        stretched(src, (w * real_width / NORMAL_W.to_f).ceil)
+      when /\Ablack_square\z/i
+        cols = (real_width / w.to_f).ceil     # 11 columns of 62 instead of 10.7 of 64
+        stretched(src, (real_width / cols.to_f).ceil)
+      when /\AvsBar_/i                        # a repeating pattern
+        b = Bitmap.new(w * 2, h)
+        2.times { |i| b.blt(i * w, 0, src, Rect.new(0, 0, w, h)) }
+        b
+      when /\AvsTrainer_/i                    # in the middle of its half
+        half = real_width / 2
+        return nil if w >= half
+        b = Bitmap.new(half, h)
+        b.blt((half - w) / 2, 0, src, Rect.new(0, 0, w, h))
+        b
+      end
+    end
+
+    # the ball stays round in the middle, only the stripes get longer
+    def widen_fly(name, src)
+      return nil if name !~ /\AhiddenMovebg\z/i
+      w, h = src.width, src.height
+      side = (real_width - w + 1) / 2
+      return nil if side <= 0
+      b = Bitmap.new(real_width, h)
+      b.stretch_blt(Rect.new(0, 0, side, h), src, Rect.new(0, 0, 16, h))
+      b.stretch_blt(Rect.new(real_width - side, 0, side, h), src, Rect.new(w - 16, 0, 16, h))
+      b.blt((real_width - w) / 2, 0, src, Rect.new(0, 0, w, h))
+      b
+    end
+
+    def stretched(src, w)
+      b = Bitmap.new(w, src.height)
+      b.stretch_blt(Rect.new(0, 0, w, src.height), src, Rect.new(0, 0, src.width, src.height))
+      b
+    end
+
+    # For a map change inside a fade (Fly, Dig, Dive...): build the new map at the full
+    # width. At 512 its rain, snow and darkness only covered the left part.
+    def full_width
+      return yield if !enabled? || @pillar || @depth == 0
+      depth = @depth
+      begin
+        @depth = 0
+        apply(WIDE_W)
+        yield
+      ensure
+        @depth = depth
+      end
+    end
+  end
+end
+
+module RPG
+  module Cache
+    class << self
+      if method_defined?(:transition)
+        alias __ws_transition transition unless method_defined?(:__ws_transition)
+        def transition(filename, *args)
+          WideScreen.widen(:intro, filename, __ws_transition(filename, *args))
+        end
+      end
+      if method_defined?(:picture)
+        alias __ws_picture picture unless method_defined?(:__ws_picture)
+        def picture(filename, *args)
+          WideScreen.widen(:fly, filename, __ws_picture(filename, *args))
+        end
+      end
+    end
+  end
+end
+
+# These two time their squares for 48 of them. With more squares the last ones came too
+# late and the screen never got completely black.
+if defined?(Transitions)
+  [:SnakeSquares, :DiagonalBubble].each do |c|
+    next if !Transitions.const_defined?(c)
+    Transitions.const_get(c).class_eval do
+      alias_method :__ws_initialize, :initialize unless private_method_defined?(:__ws_initialize)
+      def initialize(numframes, *args)
+        __ws_initialize(numframes, *args)
+        return if @disposed || !@frame || Graphics.width <= WideScreen::NORMAL_W
+        last = @frame.compact.max.to_f
+        want = numframes * (is_a?(Transitions::SnakeSquares) ? 0.77 : 0.68)   # as at 512
+        @frame.map! { |f| f * want / last } if last > want
+      end
+    end
+  end
+end
+
+if defined?(pbHiddenMoveAnimation)
+  alias __ws_pbHiddenMoveAnimation pbHiddenMoveAnimation unless defined?(__ws_pbHiddenMoveAnimation)
+  def pbHiddenMoveAnimation(*args)
+    WideScreen.wide_pictures(:fly) { __ws_pbHiddenMoveAnimation(*args) }
+  end
+end
+
+class Scene_Map
+  if method_defined?(:transfer_player)
+    alias __ws_transfer_player transfer_player unless method_defined?(:__ws_transfer_player)
+    def transfer_player(*args)
+      WideScreen.full_width { __ws_transfer_player(*args) }
+    end
+  end
+end
+
 # The ThreeBallDown intro (indoors, daytime) has a fixed table of 8 columns. At 682
 # wide it needs 10, gets nil and crashes with "coerce must return [x, y]". So build it
 # at 512 and add the missing columns here.
@@ -373,7 +522,12 @@ end
 # the intro plays wide, the battle itself in pillar mode
 alias __ws_pbBattleAnimation pbBattleAnimation unless defined?(__ws_pbBattleAnimation)
 def pbBattleAnimation(*args, &block)
-  __ws_pbBattleAnimation(*args) { WideScreen.pillar { block.call if block } }
+  WideScreen.wide_pictures(:intro) do
+    __ws_pbBattleAnimation(*args) do
+      WideScreen.free_wide_pictures
+      WideScreen.pillar { block.call if block }
+    end
+  end
 end
 
 # the map is rebuilt when a battle ends, that needs the real width

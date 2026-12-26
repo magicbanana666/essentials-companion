@@ -332,7 +332,8 @@ const steadySize = (() => {
   .card, .detail, .foe, .breg { background: linear-gradient(180deg, #25213a, #1e1b2e); border-color: rgba(255,255,255,.06); border-radius: 14px; }
 
   /* Guide 2.0 */
-  #v-guide { --gfs: 14px; padding-bottom: 0; }
+  /* same bottom padding as .view: without it the last lines and the chapter buttons end up behind the tab bar */
+  #v-guide { --gfs: 14px; }
   .guidebar .fs { display: flex; gap: 4px; }
   .guidebar .fs button { width: 38px; }
   .gp { font-size: var(--gfs); }
@@ -348,7 +349,7 @@ const steadySize = (() => {
   .gi img { width: 22px; height: 22px; vertical-align: -6px; image-rendering: pixelated; margin-right: 1px; }
   .gm { white-space: nowrap; color: #e9e3f7; font-weight: 700; }
   .gm .ball, .gm .seen { width: 9px; height: 9px; margin-right: 3px; vertical-align: 0; }
-  .gnav { position: sticky; bottom: 0; margin: 10px -12px 0; padding: 8px 12px 10px; background: linear-gradient(180deg, rgba(21,19,31,0), var(--bg) 35%); }
+  .gnav { position: sticky; bottom: -18px; margin: 10px -12px 0; padding: 8px 12px 10px; background: linear-gradient(180deg, rgba(21,19,31,0), var(--bg) 35%); }
   .gnav button { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 49%; }
   details.ggen { background: var(--panel); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; margin-bottom: 6px; padding: 4px 10px 8px; }
   details.ggen summary { cursor: pointer; padding: 6px 0; font-weight: 700; display: flex; gap: 8px; align-items: center; }
@@ -565,6 +566,11 @@ const steadySize = (() => {
   .rg-todo .tag.new { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 6px; margin-left: 4px; color: #1a1426; background: var(--accent2); }
   .rg-todo .dir { font-size: 12px; color: var(--good); white-space: nowrap; font-weight: 700; }
   .rg-more { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .gtabs { display: flex; gap: 6px; margin: 0 0 8px; }
+  .gtabs .btn { flex: 1; padding: 8px 4px; white-space: nowrap; }
+  .mi-loc { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; margin: 0 0 8px; }
+  .mi-loc > .h { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .mi-loc > .h b { flex: 1; min-width: 0; font-size: 15px; }
   nav button { position: relative; }
   nav button .dot { position: absolute; top: 3px; left: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); box-shadow: 0 0 0 2px var(--panel); }
 
@@ -598,7 +604,7 @@ const steadySize = (() => {
 
   /* windows */
   body.classic :is(.mon, .card, .detail, .foe, .breg, .boxcard, .it, .gtr, .gres, .gwild, .gmart, details.ggen, .settings label, .popt,
-    .gsec, .rg-here, .rg-loc, .rg-al, .ghead) {
+    .gsec, .rg-here, .rg-loc, .mi-loc, .rg-al, .ghead) {
     background: var(--winfill); border: 2px solid var(--ink); border-radius: 9px; box-shadow: var(--win); color: var(--text); }
   body.classic :is(.mon, .it, .popt, .gtr) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d3d7df, 0 2px 0 rgba(0,0,0,.22); }
   body.classic .gsec { padding: 10px 12px 0; }
@@ -611,7 +617,7 @@ const steadySize = (() => {
   body.classic .rg-here { border-color: #2c6e3e; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #b6dcc0, 0 3px 0 rgba(0,0,0,.25); }
 
   /* text with a soft in-game drop shadow */
-  body.classic :is(.mon .nm, .it span, .card h4, .detail .head b, .breg .bh b, .boxcard .bh b, .pchead .nm, .gtr .t, .popt .n, .rg-loc > summary .n, .rg-todo .l) {
+  body.classic :is(.mon .nm, .it span, .card h4, .detail .head b, .breg .bh b, .boxcard .bh b, .pchead .nm, .gtr .t, .popt .n, .rg-loc > summary .n, .mi-loc > .h b, .rg-todo .l) {
     color: var(--text); text-shadow: 1px 1px 0 var(--shadowtxt); }
   body.classic .card h4 { color: #c84818; }
   body.classic :is(.gp, .gsnip, .evo .ev .req, .gm) { color: #34343c; }
@@ -620,7 +626,7 @@ const steadySize = (() => {
   body.classic .stats > span, body.classic .pcstats > span:not(.ie) { color: var(--text); }
 
   /* text that sits straight on the teal background */
-  body.classic :is(.view > .sub2, #gbody > .sub2, .legend, .empty, .pcnote, #rgbody > .rg-sub, #v-cheats > p, .maptop .rname, .sheet-title, .sidecol .sub2) {
+  body.classic :is(.view > .sub2, #gbody > .sub2, .legend, .empty, .pcnote, #rgbody > .rg-sub, #mibody > :is(.rg-sub, .rg-more), #v-cheats > p, .maptop .rname, .sheet-title, .sidecol .sub2) {
     color: #fff; text-shadow: 1px 1px 0 #1f5a55, 2px 2px 0 rgba(0,0,0,.15); }
   body.classic h3 { color: #fff; text-shadow: 2px 2px 0 #1f5a55; }
   body.classic h3 :is(.chip, .now, .tp) { text-shadow: none; }
@@ -726,7 +732,7 @@ const steadySize = (() => {
   body.classic.pix .pk .nm { font-size: 21px; font-weight: 400; }
   body.classic.pix .pk .nm span { font-size: 16px; font-weight: 400; }
   body.classic.pix .mon .pct, body.classic.pix .it b { font-size: 17px; font-weight: 400; }
-  body.classic.pix .rg-loc > summary .n { font-size: 19px; font-weight: 400; }
+  body.classic.pix :is(.rg-loc > summary .n, .mi-loc > .h b) { font-size: 19px; font-weight: 400; }
   body.classic.pix .rg-loc > summary .c, body.classic.pix .rg-sub { font-size: 14px; }
   body.classic.pix .rg-here > .h h2 { font-size: 23px; font-weight: 400; }
   body.classic.pix .card h4 { font-size: 19px; font-weight: 400; }
@@ -2078,9 +2084,10 @@ function sectionHtml(s, secs, q) {
 }
 async function renderGuide() {
   const el = document.getElementById('v-guide');
-  if (guideDoc === -1 && gameId() && !has('progress')) guideDoc = 0;
-  if (guideDoc !== -1 && gameId() && !has('guide')) guideDoc = -1;
+  if (guideDoc < 0 && gameId() && !has('progress')) guideDoc = 0;
+  if (guideDoc >= 0 && gameId() && !has('guide')) guideDoc = -1;
   if (guideDoc === -1) { renderRegion(); return; }
+  if (guideDoc === -2) { renderMissed(); return; }
   if (!el.querySelector('.guidebar[data-mode="walk"]')) {
     el.innerHTML = `<div class="guidebar" data-mode="walk"><button class="btn" id="gdoc" style="flex:0 0 30%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(GUIDE_DOCS[guideDoc][0])} ▾</button>
       <input id="gq" type="search" placeholder="Search all guides…"><button class="btn" id="ghere" title="Current location">⌖</button><button class="btn" id="gidx">☰</button>
@@ -2143,11 +2150,16 @@ async function renderGuide() {
 }
 
 function openGuidePicker() {
-  const items = (!gameId() || has('progress') ? [{ id: '-1', label: 'Region guide', sub: 'What you can still do here, and where to go back to' }] : [])
+  const items = (!gameId() || has('progress') ? [{ id: '-1', label: 'Region guide', sub: 'What you can still do here, and where to go back to' },
+      { id: '-2', label: 'Missed important', sub: 'TMs, key items, mega stones and Pokémon you walked past' }] : [])
     .concat(!gameId() || has('guide') ? GUIDE_DOCS.map((d, i) => ({ id: String(i), label: d[0], sub: d[1].split('/').pop() })) : []);
   openPicker({ title: 'all guides', guide: true, current: String(guideDoc), items,
-    onPick: o => { guideDoc = Number(o.id); localStorage.setItem('guideDoc', guideDoc);
-      guideOpen = null; guideAuto = true; const el = document.getElementById('v-guide'); el.innerHTML = ''; el._html = null; renderGuide(); } });
+    onPick: o => showGuideDoc(Number(o.id)) });
+}
+function showGuideDoc(doc) {
+  guideDoc = doc; localStorage.setItem('guideDoc', doc);
+  guideOpen = null; guideAuto = true;
+  const el = document.getElementById('v-guide'); el.innerHTML = ''; el._html = null; el.scrollTop = 0; renderGuide();
 }
 // Open the walkthrough chapter for a place; with a hint (e.g. "Mewtwo") prefer the chapter that mentions it.
 async function openWalkthrough(place, hint) {
@@ -2188,6 +2200,7 @@ async function pollProgress() {
         if (p.open && (!PINDEX || Date.now() - lastPIndexTry > 30000)) await loadPIndex();
         checkAlerts();
         if (view === 'guide' && guideDoc === -1) renderRegion();
+        if (view === 'guide' && guideDoc === -2) renderMissed();
       }
     } catch (e) { }
   }
@@ -2371,6 +2384,7 @@ function renderRegion() {
       <button class="btn" data-show="${esc(loc.key)}">Show</button>${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-hint="${esc(hint)}">Guide</button>` : ''}
       <button class="btn" data-dismiss="${esc(loc.key)}">✕</button></div>`;
   }).join('')}</div>`;
+  html = guideTabs() + html;
   html += `<div class="rg-filters">${Object.entries(RG_KINDS).map(([k, l]) => `<button data-kind="${k}" class="${regionKinds === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   // where you are
   if (here && region === here.region) {
@@ -2379,7 +2393,7 @@ function renderRegion() {
       ${locBody(here, newKeys)}</div>`;
   }
   // the rest of the region
-  const locs = Object.values(LOCS).filter(l => l.region === region && l.key !== here?.key).map(l => ({ l, c: locCounts(l), v: locVisited(l, vis) }));
+  const locs = Object.values(LOCS).filter(l => l.region === region && l.key !== here?.key && l.maps.some(id => PINDEX.maps[id].ev.length)).map(l => ({ l, c: locCounts(l), v: locVisited(l, vis) }));
   const row = ({ l, c }) => {
     const isNew = l.maps.some(id => openOf(id).some(e => newKeys.has(id + ':' + e)));
     const open = regionOpen.has(l.key);
@@ -2412,11 +2426,97 @@ function bindRegion(body) {
     regionSel = l.region; regionOpen.add(l.key); renderRegion();
     document.querySelector(`#v-guide details[data-loc="${CSS.escape(l.key)}"]`)?.scrollIntoView({ block: 'start' });
   });
+  bindGuideTabs(body);
   body.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = () => dismissAlerts(b.dataset.dismiss));
   bindRegionButtons(body);
 }
 function bindRegionButtons(root) {
   root.querySelectorAll('[data-walk]').forEach(b => b.onclick = () => openWalkthrough(b.dataset.walk, b.dataset.hint));
+}
+
+/* Missed important
+ * TMs, key items, mega stones and rare items (the "im" list of progress_index.json) plus gift and
+ * static Pokémon that are still open in places you have already been to. */
+const MI_KINDS = { all: 'All', tm: 'TMs', key: 'Key items', mega: 'Mega stones', rare: 'Rare', mon: 'Pokémon' };
+let miKind = localStorage.getItem('miKind') || 'all';
+if (!MI_KINDS[miKind]) miKind = 'all';
+// rows: { loc, id (map), e, been (map entered), have (one in the bag already) }
+function missedList() {
+  const vis = visitedSet(), cur = STATE?.map?.id, have = new Set(PROG.imp?.have || []), miss = [], gone = [], seen = new Set();
+  const add = (list, id, e, cat) => {
+    const loc = MAP_LOC[id];
+    if (!loc || !e || !locVisited(loc, vis)) return;
+    const k = loc.key + '|' + (e.it || e.l);
+    if (seen.has(k)) return;
+    seen.add(k);
+    list.push({ loc, id: Number(id), e, cat, been: vis.has(Number(id)) || Number(id) === cur, have: !!e.it && have.has(e.it) });
+  };
+  // entered maps first, so a double keeps the row you can find easiest
+  const byBeen = o => Object.entries(o || {}).sort((a, b) => vis.has(Number(b[0])) - vis.has(Number(a[0])));
+  for (const [id, l] of byBeen(PROG.imp?.open)) for (const i of l) { const e = PINDEX.maps[id]?.im?.[i]; add(miss, id, e, e?.c); }
+  for (const [id, l] of byBeen(PROG.open)) for (const n of l) { const e = evOf(id, n); if (e && kindGroup(e.k) === 'mon') add(miss, id, e, 'mon'); }
+  // only for things you'd still have in the bag, the rest may have been used or sold
+  for (const [id, l] of byBeen(PROG.imp?.gone)) for (const i of l) {
+    const e = PINDEX.maps[id]?.im?.[i];
+    if (e && (e.c === 'tm' || e.c === 'key') && !have.has(e.it) && vis.has(Number(id))) add(gone, id, e, e.c);
+  }
+  return { miss: miss.filter(m => !(m.have && (m.cat === 'tm' || m.cat === 'key'))), extra: miss.filter(m => m.have && (m.cat === 'tm' || m.cat === 'key')), gone };
+}
+function guideTabs() {
+  if (!PINDEX || !PROG?.imp) return '';
+  const n = missedList().miss.length;
+  return `<div class="gtabs"><button class="btn${guideDoc === -1 ? ' primary' : ''}" data-gtab="-1">Region guide</button>
+    <button class="btn${guideDoc === -2 ? ' primary' : ''}" data-gtab="-2">Missed important${n ? ` (${n})` : ''}</button>
+    ${!gameId() || has('guide') ? '<button class="btn" data-gtab="0">Walkthrough</button>' : ''}</div>`;
+}
+function bindGuideTabs(body) {
+  body.querySelectorAll('[data-gtab]').forEach(b => b.onclick = () => { if (Number(b.dataset.gtab) !== guideDoc) showGuideDoc(Number(b.dataset.gtab)); });
+}
+function missedRow({ id, e, been, cat }) {
+  let ic = '';
+  if (e.sp) { const sp = speciesInfo(e.sp); if (sp.icon) ic = `<div class="icon s32" style="background-image:url('${img(sp.icon)}')"></div>`; }
+  else if (e.it && ITEMS_BY_ID?.[e.it]?.icon) ic = `<img src="${img(ITEMS_BY_ID[e.it].icon)}" onerror="this.remove()">`;
+  if (!ic) ic = `<span class="k">${cat === 'mon' ? 'PKMN' : 'ITEM'}</span>`;
+  const how = e.vs ? 'Win the battle to get it' : KIND_SUB[e.k] || '';
+  const map = PINDEX.maps[id].n, here = STATE?.map?.id === id;
+  return `<div class="rg-todo"><div class="ic"${e.sp ? ` data-dex="${esc(e.sp)}"` : ''}>${ic}</div><div class="tx"><span class="l">${esc(e.l)}</span>
+    <div class="s">${esc(map)}${been ? '' : ' (not entered yet)'} · ${esc(how)} · ${e.x},${e.y}</div></div>${here ? `<span class="dir">${arrowTo(e)}</span>` : ''}</div>`;
+}
+function missedGroups(rows) {
+  const here = curLoc(), by = new Map();
+  for (const r of rows) (by.get(r.loc.key) || by.set(r.loc.key, { loc: r.loc, rows: [] }).get(r.loc.key)).rows.push(r);
+  const rank = l => l.key === here?.key ? 0 : l.region === here?.region ? 1 : 2;
+  return [...by.values()].sort((a, b) => rank(a.loc) - rank(b.loc) || a.loc.region - b.loc.region || a.loc.name.localeCompare(b.loc.name))
+    .map(({ loc, rows }) => `<div class="mi-loc"><div class="h"><b>${esc(loc.name)}</b>${loc.key === here?.key ? '<span class="chip on">you are here</span>' : loc.region !== here?.region ? `<span class="chip">${esc(regionName(loc.region))}</span>` : ''}
+      ${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-hint="${esc(rows[0].e.l.split(' ')[0])}">Guide</button>` : ''}</div>
+      ${rows.sort((a, b) => b.been - a.been).map(missedRow).join('')}</div>`).join('');
+}
+function renderMissed() {
+  const el = document.getElementById('v-guide');
+  if (!el.querySelector('.guidebar[data-mode="missed"]')) {
+    el.innerHTML = `<div class="guidebar" data-mode="missed"><button class="btn" id="gdoc" style="flex:1;text-align:left">Missed important ▾</button></div><div id="mibody"></div>`;
+    el.querySelector('#gdoc').onclick = openGuidePicker;
+  }
+  const body = el.querySelector('#mibody');
+  searchRun++;
+  if (!PROG) { setHTML(body, `<div class="empty">Waiting for ${esc(gameName())}…</div>`); return; }
+  if (!PROG.open || !PINDEX) { setHTML(body, `<div class="empty">Reading the game's maps… ${PROG.building ?? 0}%<br><small>Only the first time, while you stand still.</small></div>`); return; }
+  if (!PROG.imp) { setHTML(body, '<div class="empty">Restart the game once: this needs the new game script.</div>'); return; }
+  buildLocs();
+  const all = missedList(), pick = l => l.filter(r => miKind === 'all' || r.cat === miKind);
+  const miss = pick(all.miss), extra = pick(all.extra), gone = pick(all.gone);
+  let html = guideTabs() + `<div class="rg-filters">${Object.entries(MI_KINDS).map(([k, l]) => {
+    const n = k === 'all' ? all.miss.length : all.miss.filter(r => r.cat === k).length;
+    return `<button data-mikind="${k}" class="${miKind === k ? 'on' : ''}">${l}${n ? ' ' + n : ''}</button>`;
+  }).join('')}</div>`;
+  html += miss.length ? `<div class="rg-sub">Still to get where you have been (${miss.length})</div>` + missedGroups(miss)
+    : '<div class="empty">Nothing missed so far.</div>';
+  if (gone.length) html += `<div class="rg-sub">Probably too late (${gone.length})</div><div class="rg-more">Not in your bag, and the story has moved on there.</div>` + missedGroups(gone);
+  if (extra.length) html += `<div class="rg-sub">You have it already, but it's still there (${extra.length})</div>` + missedGroups(extra);
+  if (setHTML(body, html)) {
+    bindGuideTabs(body); bindRegionButtons(body);
+    body.querySelectorAll('[data-mikind]').forEach(b => b.onclick = () => { miKind = b.dataset.mikind; localStorage.setItem('miKind', miKind); renderMissed(); });
+  }
 }
 
 /* Badges */
@@ -2703,7 +2803,7 @@ let CH = { item: null, qty: 1, add: null, addLv: 50, addShiny: false, enc: null,
 const GROUPS = [
   { id: 'balls', n: true, label: '🔴 All balls' }, { id: 'medicine', n: true, label: '💊 All medicine' },
   { id: 'berries', n: true, label: '🍒 All berries' }, { id: 'battle', n: true, label: '⚔ All battle items' },
-  { id: 'tms', label: '💿 All TMs, HMs & TRs' }, { id: 'key', label: '🔑 Useful key items' }
+  { id: 'tms', label: '💿 All TMs (TM01–TM135)' }, { id: 'key', label: '🔑 Useful key items' }
 ];
 let CH_GQTY = 10;
 const giveBtn = g => `<button class="btn primary" data-group="${g.id}" style="flex:1 1 40%;padding:10px 6px">${g.label}${g.n ? ` ×<span class="gq">${CH_GQTY}</span>` : ''}</button>`;
@@ -2737,6 +2837,7 @@ function renderCheats() {
       <div class="rowc" style="margin-top:8px">${GROUPS.filter(g => g.n && FIELD.groups.includes(g.id)).map(giveBtn).join('')}</div>
       <div class="sub2" style="margin:10px 0 0">One of each, only what you don't have yet:</div>
       <div class="rowc" style="margin-top:6px">${GROUPS.filter(g => !g.n && FIELD.groups.includes(g.id)).map(giveBtn).join('')}</div>
+      ${FIELD.clean_tms ? `<div class="rowc" style="margin-top:6px"><button class="btn" id="ch-cleantms" style="flex:1;padding:10px 6px">Remove HMs and TRs (Fire Ash doesn't use them)</button></div>` : ''}
       <div class="sub2" style="margin-top:6px">Story items (tickets, passes, Silph Scope...) are left out, they could upset the story.</div></div>` : ''}
     <div class="card"><h4>✨ Next wild Pokémon</h4>
       <button class="pickbtn" id="ch-enc">${enc ? `<div class="icon s32" style="background-image:url('${img(enc.icon)}')"></div><span>${esc(enc.name)}</span>` : '<span class="ph">Normal encounters</span>'}</button>
@@ -2771,6 +2872,7 @@ function renderCheats() {
   for (const [id, op] of [['ch-rebattle', 'rebattle'], ['ch-grow', 'grow']]) if ($(id)) $(id).onchange = e => { STATE.rebattle[op === 'grow' ? 'grow' : 'on'] = e.target.checked; send({ op, on: e.target.checked }); renderCheats(); };
   el.querySelectorAll('[data-gqty]').forEach(b => b.onclick = () => { setGiveQty(b.dataset.gqty); $('ch-gqty').value = CH_GQTY; });
   if ($('ch-gqty')) { $('ch-gqty').oninput = e => setGiveQty(e.target.value); $('ch-gqty').onchange = e => e.target.value = CH_GQTY; }
+  if ($('ch-cleantms')) $('ch-cleantms').onclick = () => send({ op: 'clean_tms' });
   el.querySelectorAll('[data-group]').forEach(b => b.onclick = () => send({ op: 'give_group', group: b.dataset.group, qty: CH_GQTY }));
   if ($('ch-catch')) $('ch-catch').onchange = e => catchToggle(e.target.checked);
   $('ch-item').onclick = () => openPicker({ title: 'items', items: itemOptions(), current: CH.item, onPick: o => { CH.item = o.id; renderCheats(); } });

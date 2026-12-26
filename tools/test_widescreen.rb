@@ -20,7 +20,10 @@ end
 class Bitmap
   attr_reader :width, :height
   def initialize(w = 1, h = 1); @width, @height = w, h; end
+  attr_accessor :name
   def fill_rect(*a); end
+  def blt(*a); ($blts ||= []) << a; end
+  def stretch_blt(r, src, s); @name ||= src.name; end
   def get_pixel(x, y); $tile_color; end
   def disposed?; false; end
   def dispose; end
@@ -56,14 +59,15 @@ class Spriteset_Map
   def update; $map_width_seen = Graphics.width; end
 end
 class Spriteset_Global; @@viewport2 = Viewport.new(0, 0, 512, 384); end
-class Scene_Map; def update; end; end
+class Scene_Map; def update; end; def transfer_player(*a); $transfer_w = Graphics.width; end; end
 class Scene_Intro; def main; end; end
 class Sprite_Picture; def update; end; end
 class CustomTilemap; def initialize(*a); end; end
 class PokeBattle_Scene; def pbCreateBackdropSprites; end; end
 def pbFadeOutIn(*a); yield; end
 def pbFadeOutInWithUpdate(*a); yield; end
-def pbBattleAnimation(*a); yield; end
+def pbBattleAnimation(*a); $intro.call if $intro; yield; end
+def pbHiddenMoveAnimation(*a); $fly_bg = RPG::Cache.picture("hiddenMovebg"); $fly_w = $fly_bg.width; true; end
 def pbSceneStandby; yield; end
 def pbUpdateSceneMap; $ss.update; end
 def pbScrollMap(*a); $scroll_width = Graphics.width; end
@@ -82,20 +86,31 @@ class PokemonMartScreen
 end
 
 # the real ThreeBallDown from the game scripts (not in git)
-TRANS_SRC = File.join(GAME, "../src/scripts/0098_Transitions.rb")
+TRANS_SRC = ENV["FA_TRANSITIONS"] || File.join(GAME, "../src/scripts/0098_Transitions.rb")
 if File.exist?(TRANS_SRC)
-  src = File.read(TRANS_SRC)
-  body = src[/^  class ThreeBallDown\s.*?(?=^  #====)/m]
+  src = File.read(TRANS_SRC).gsub("\r\n", "\n")
+  body = %w[SnakeSquares DiagonalBubble RisingSplash TwoBallPass SpinBallSplit ThreeBallDown BallDown WavyThreeBallUp WavySpinBall FourBallBurst].map { |c|
+    src[/^  class #{c}\s.*?^  end$/m] }.join("\n")
   module Transitions; end
   Transitions.module_eval(body)
   class Sprite
     attr_accessor :ox, :oy
     attr_writer :angle
+    attr_accessor :opacity
+    def src_rect; @src_rect ||= Rect.new; end
+    attr_writer :src_rect
     def angle; @angle || 0; end
     def zoom_x; @zoom_x || 1.0; end
     def zoom_y; @zoom_y || 1.0; end
   end
-  module RPG; module Cache; def self.transition(n); n == "black_square" ? Bitmap.new(64, 64) : Bitmap.new(32, 32); end; end; end
+  module RPG; module Cache; 
+    SIZES = { "black_square" => [64, 64], "ball_small" => [128, 128], "ball_large" => [256, 256], "black_half" => [512, 192],
+              "black_curve" => [512, 96], "water_1" => [640, 640], "water_2" => [512, 640], "vsFlash" => [512, 384],
+              "vsBar_RIVAL1" => [256, 128], "vsTrainer_RIVAL1" => [278, 128],
+              "black_wedge_1" => [384, 192], "black_wedge_2" => [256, 512], "black_wedge_3" => [384, 192], "black_wedge_4" => [256, 512] }
+    def self.transition(n); b = Bitmap.new(*SIZES[n]); b.name = n; b; end
+    def self.picture(n); Bitmap.new(512, 160); end
+  end; end
   def Graphics.snap_to_bitmap; Bitmap.new(@w, 384); end
 end
 # transitions that break while building or playing
@@ -235,6 +250,51 @@ if defined?(Transitions::ThreeBallDown)
   check "ThreeBallDown still fine at 512", Transitions::ThreeBallDown.new(50).instance_variable_get(:@blacksprites).length == 48
   WideScreen.apply(682)
 end
+if defined?(Transitions::SnakeSquares)
+  # how much of the width the black parts cover in the last frame
+  cover = lambda do |t|
+    sp = %w[@sprites @blacksprites @blacksprite].map { |v| t.instance_variable_get(v) }.flatten.compact
+    sp = sp.select { |s| s.bitmap.name.to_s =~ /black/ && s.visible != false }
+    full = sp.map { |s| x = (s.x || 0) - (s.ox || 0) * s.zoom_x; [x, x + s.bitmap.width * s.zoom_x] }.sort
+    reach = 0.0
+    full.each { |a, b| reach = [reach, b].max if a <= reach + (reach == 0 ? Graphics.width * 0.03 : 1.5) }   # WavySpinBall ends at 96%
+    reach
+  end
+  build = { "SnakeSquares" => [], "DiagonalBubble" => [3], "RisingSplash" => [], "TwoBallPass" => [], "SpinBallSplit" => [],
+            "BallDown" => [], "WavyThreeBallUp" => [], "WavySpinBall" => [], "FourBallBurst" => [] }
+  [512, 682].each do |w|
+    build.each do |c, args|
+      WideScreen.apply(w)
+      got = nil
+      $intro = lambda do
+        t = Transitions.const_get(c).new(50, *args)
+        50.times { t.update }
+        got = cover.call(t)
+        t.update
+        raise "#{c} did not end" if !t.disposed?
+      end
+      pbBattleAnimation { }
+      check "#{c} covers #{w} (#{got.round})", got >= w * 0.97
+    end
+  end
+  raw = Transitions::BallDown.new(50)
+  50.times { raw.update }
+  check "without the wide pictures the right side stays open", cover.call(raw) == 512
+  $intro = lambda { $pics = %w[vsFlash vsBar_RIVAL1 vsTrainer_RIVAL1].map { |n| RPG::Cache.transition(n) } }
+  WideScreen.apply(682)
+  pbBattleAnimation { $in_battle = RPG::Cache.transition("vsFlash").width }
+  check "VS intro pictures fit", $pics.map(&:width) == [682, 512, 341]
+  check "pictures are only changed during the intro", $in_battle == 512 && RPG::Cache.transition("vsFlash").width == 512
+  $intro = nil
+end
+pbHiddenMoveAnimation(1)
+check "Fly bar is as wide as the screen", $fly_w == 682
+check "other pictures stay as they are", RPG::Cache.picture("hiddenMovebg").width == 512
+pbFadeOutIn { $scene.transfer_player; $after_w = Graphics.width }
+check "a map change in a fade is built at full width", $transfer_w == 682 && $after_w == 682
+check "still wide and balanced afterwards", Graphics.width == 682 && WideScreen.instance_variable_get(:@depth) == 0
+pbFadeOutIn { $menu_w = Graphics.width }
+check "menus still 4:3", $menu_w == 512
 check "broken transition build -> no crash, plain fade", Graphics.judge_special_transition(10, "broken") == false
 check "broken transition's viewport cleaned up", $broken_vp.disposed?
 check "broken transition logged", File.read("DualScreen/widescreen_error.txt").include?("boom")

@@ -334,7 +334,7 @@ check "catch_all off", run.({ "op" => "catch_all", "on" => false }) == "Normal c
 # whole groups of items
 GItem = Struct.new(:id, :pocket)
 class GameData::Item
-  LIST = [[:POTION, 2], [:ETHER, 2], [:POKEBALL, 3], [:SAFARIBALL, 3], [:TM01, 4], [:HM03, 4], [:ORANBERRY, 5], [:XATTACK, 7],
+  LIST = [[:POTION, 2], [:ETHER, 2], [:POKEBALL, 3], [:SAFARIBALL, 3], [:TM01, 4], [:TM02, 4], [:HM03, 4], [:TR05, 4], [:ORANBERRY, 5], [:XATTACK, 7],
           [:BICYCLE, 8], [:SHINYCHARM, 8], [:FIRIUMZ, 8], [:SILPHSCOPE, 8], [:SECRETPOTION, 8], [:GSBALL, 8]].map { |a| GItem.new(*a) }
   def self.each; LIST.each { |i| yield i }; end
 end
@@ -343,6 +343,7 @@ class GBag
   def initialize(h); @h = Hash.new(0).merge(h); end
   def pbQuantity(i); @h[i]; end
   def pbStoreItem(i, q); @h[i] += q; true; end
+  def pbDeleteItem(i, q); @h[i] -= q; true; end
 end
 give = lambda { |g, q| run.({ "op" => "give_group", "group" => g, "qty" => q }) }
 $PokemonBag = GBag.new({ :POKEBALL => 990, :TM01 => 1 })
@@ -351,9 +352,12 @@ check "only that group", $PokemonBag.h.length == 3
 check "medicine x5", give.("medicine", 5) == "Added 5x of 2 items" && $PokemonBag.h[:ETHER] == 5
 check "silly amounts are limited", give.("berries", 5000) && $PokemonBag.h[:ORANBERRY] == 999
 check "all full", give.("berries", 1) == "Everything is already at the maximum"
-check "TMs: one each, only missing ones", give.("tms", 99) == "Added 1 new items" && $PokemonBag.h[:TM01] == 1 && $PokemonBag.h[:HM03] == 1
+check "TMs: one each, only missing ones", give.("tms", 99) == "Added 1 new items" && $PokemonBag.h[:TM02] == 1 && $PokemonBag.h[:TM01] == 1 && $PokemonBag.h[:HM03] == 0
 check "useful key items without the story ones", give.("key", 99) == "Added 3 new items" && [:SILPHSCOPE, :SECRETPOTION, :GSBALL].all? { |i| $PokemonBag.h[i] == 0 }
 check "key items again: nothing new", give.("key", 1) == "You already have all of them"
+$PokemonBag.h[:HM03] = 1; $PokemonBag.h[:TR05] = 2
+check "HMs and TRs can be cleaned up, TMs stay", run.({ "op" => "clean_tms" }) == "Removed 2 HMs/TRs that Fire Ash doesn't use" && $PokemonBag.h[:HM03] == 0 && $PokemonBag.h[:TR05] == 0 && $PokemonBag.h[:TM02] == 1
+check "nothing left to clean up", run.({ "op" => "clean_tms" }) == "No HMs or TRs in your bag"
 check "unknown group refused", err.({ "op" => "give_group", "group" => "badges" }) == "Unknown group"
-check "the app can see the groups", field.().include?('"groups":["medicine","balls","tms","berries","battle","key"]')
+check "the app can see the groups", field.().include?('"groups":["medicine","balls","tms","berries","battle","key"],"clean_tms":true')
 puts "ALL OK"

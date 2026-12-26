@@ -483,6 +483,9 @@ module DualScreenCheats
 
   # "give everything" buttons: group => pocket number
   GIVE_POCKETS = { "medicine" => 2, "balls" => 3, "tms" => 4, "berries" => 5, "battle" => 7 }
+  # Fire Ash only uses TM01-TM135. The HMs, the TRs and TM00 are leftovers in the item list:
+  # no event or shop has them.
+  UNUSED_MACHINES = /\A(?:HM\d+|TR\d+|TM00)\z/
   # Key items that are handy and that no story event waits for. Tickets, passes, the
   # Silph Scope, Secret Potion, GS Ball... are left out on purpose.
   USEFUL_KEY_ITEMS = [:BICYCLE, :OLDROD, :GOODROD, :SUPERROD, :ITEMFINDER, :DOWSINGMACHINE, :POKERADAR,
@@ -525,7 +528,7 @@ module DualScreenCheats
     DualScreenExport.write_file(FIELD_FILE, DualScreenExport.json({
       "t" => Time.now.to_f, "pin" => @pin, "cap" => @level_cap, "alert_on" => @alert_on, "alert" => @alert,
       "enc_off" => @enc_off, "catch_all" => @catch_all,
-      "groups" => GIVE_POCKETS.keys + ["key"] }))
+      "groups" => GIVE_POCKETS.keys + ["key"], "clean_tms" => true }))
   rescue Exception => e
     raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
     DualScreenExport.log_error(e)
@@ -611,6 +614,7 @@ module DualScreenCheats
     GameData::Item.each do |it|
       if pocket
         next if it.pocket != pocket
+        next if it.id.to_s =~ UNUSED_MACHINES
       else
         next if !USEFUL_KEY_ITEMS.include?(it.id) && it.id.to_s !~ /IUMZ\z/
       end
@@ -621,6 +625,17 @@ module DualScreenCheats
     end
     return (single ? "You already have all of them" : "Everything is already at the maximum") if n == 0
     single ? "Added #{n} new items" : "Added #{qty}x of #{n} items"
+  end
+
+  # takes the unused machines out of the bag again
+  def remove_unused_machines
+    n = 0
+    GameData::Item.each do |it|
+      next if it.id.to_s !~ UNUSED_MACHINES
+      have = $PokemonBag.pbQuantity(it.id)
+      n += 1 if have > 0 && $PokemonBag.pbDeleteItem(it.id, have)
+    end
+    n == 0 ? "No HMs or TRs in your bag" : "Removed #{n} HMs/TRs that Fire Ash doesn't use"
   end
 
   def need_item(id)
@@ -784,6 +799,8 @@ module DualScreenCheats
       @enc_off ? "Wild encounters off" : "Wild encounters on"
     when "give_group"
       give_group(cmd["group"].to_s, cmd["qty"])
+    when "clean_tms"
+      remove_unused_machines
     when "catch_all"
       @catch_all = cmd["on"] ? true : false
       write_field

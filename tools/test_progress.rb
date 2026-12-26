@@ -33,10 +33,24 @@ MAP1.events = {
   3 => ev(3, "Pokemon", [RPG::Event::Page.new([]), RPG::Event::Page.new([cmd(355, "pbWildBattle(:MEWTWO,50)"), cmd(121, 9, 9, 1)], sw: 9)]),
   4 => ev(4, "Move Tutor", [RPG::Event::Page.new([cmd(111, 12, "pbMoveTutorChoose(PBMoves::SNORE)")])]),
   5 => ev(5, "Lottery", [RPG::Event::Page.new([cmd(111, 12, "pbReceiveItem(:MASTERBALL)"), SELF_A])]),
+  7 => ev(7, "Gym Leader", [RPG::Event::Page.new([cmd(111, 12, 'pbTrainerBattle(PBTrainers::LEADER,"Brock",_I("Hm."),false,0)'), cmd(355, "pbReceiveItem(:TM80)"), SELF_A]),
+                            RPG::Event::Page.new([], ss: "A")]),
+  8 => ev(8, "Old man", [RPG::Event::Page.new([cmd(355, "Kernel.pbReceiveItem(PBItems::OLDROD)"), cmd(121, 20, 20, 0)]),
+                         RPG::Event::Page.new([], sw: 20), RPG::Event::Page.new([], sw: 21)]),   # 20 = got it, 21 = story moved on
   6 => ev(6, "Shopkeeper", [RPG::Event::Page.new([cmd(355, "pbReceiveItem(:POTION)")])])   # repeatable: skipped
 }
 DATA = { "Data/MapInfos.rxdata" => { 1 => RPG::MapInfo.new("Viridian City"), 2 => RPG::MapInfo.new("Empty") },
          "Data/Map001.rxdata" => MAP1, "Data/Map002.rxdata" => (m = RPG::Map.new; m.events = {}; m) }
+module GameData
+  class Item
+    X = Struct.new(:id, :name, :pocket, :move) { def is_machine?; pocket == 4; end; def is_key_item?; pocket == 8; end; def is_mega_stone?; false; end }
+    ALL = [X.new(:TM80, "TM80", 4, :ROCKSLIDE), X.new(:OLDROD, "Old Rod", 8, nil), X.new(:POTION, "Potion", 2, nil), X.new(:MASTERBALL, "Master Ball", 3, nil)]
+    def self.try_get(i); ALL.find { |x| x.id == i }; end
+    def self.get(i); try_get(i) or raise "no #{i}"; end
+  end
+end
+class Bag; attr_reader :h; def initialize; @h = Hash.new(0); end; def pbQuantity(i); @h[i]; end; def pockets; [@h.keys]; end; end
+$PokemonBag = Bag.new
 def load_data(f) = DATA.fetch(f)
 def pbGetMapNameFromId(id) = DATA["Data/MapInfos.rxdata"][id].name
 
@@ -60,7 +74,7 @@ raise "not built" unless DualScreenProgress.instance_variable_get(:@built)
 ix = File.read("DualScreen/progress_index.json")
 evs = DualScreenProgress.instance_variable_get(:@maps)[1]["ev"]
 kinds = evs.map { |e| [e["e"], e["k"]] }.to_h
-raise "kinds #{kinds}" unless kinds == { 1 => "trainer", 2 => "item", 3 => "static", 4 => "tutor" }
+raise "kinds #{kinds}" unless kinds == { 1 => "trainer", 2 => "item", 3 => "static", 4 => "tutor", 7 => "trainer", 8 => "giftitem" }
 raise "label" unless ix.include?('"l":"Youngster Joey"') && ix.include?('"l":"Mewtwo Lv 50"') && ix.include?('"l":"Tutor: Snore"')
 
 def prog
@@ -71,16 +85,28 @@ def prog
   { open: s[/"open":\{"1":\[([\d,]*)\]/, 1], gated: s[/"gated":\{([^}]*)\}/, 1], visited: s[/"visited":\[([\d,]*)\]/, 1] }
 end
 p1 = prog
-raise "open #{p1}" unless p1[:open] == "1,2,4" && p1[:gated] == "" && p1[:visited] == "1"
+raise "open #{p1}" unless p1[:open] == "1,2,4,7,8" && p1[:gated] == "" && p1[:visited] == "1"
 $game_self_switches[[1, 1, "A"]] = true          # beat Joey
 $game_switches[9] = true                           # story: Mewtwo appears
 p2 = prog
-raise "after #{p2}" unless p2[:open] == "2,3,4" && p2[:gated] == '"1":[3]'
+raise "after #{p2}" unless p2[:open] == "2,3,4,7,8" && p2[:gated] == '"1":[3]'
+
+def imp; prog; File.read("DualScreen/progress.json")[/"imp":(.*)\}\s*\z/m, 1]; end
+im = DualScreenProgress.instance_variable_get(:@maps)[1]["im"]
+raise "important #{im}" unless im.map { |e| [e["e"], e["it"], e["c"], e["l"], e["vs"]] } == [[7, "TM80", "tm", "TM80 Rockslide", 1], [8, "OLDROD", "key", "Old Rod", nil]]
+raise "both open: #{imp}" unless imp == '{"open":{"1":[0,1]},"gone":{},"have":[]}'
+$PokemonBag.h[:TM80] = 1
+raise "in the bag: #{imp}" unless imp == '{"open":{"1":[0,1]},"gone":{},"have":["TM80"]}'
+$game_self_switches[[1, 7, "A"]] = true; $game_switches[20] = true
+raise "both taken: #{imp}" unless imp == '{"open":{},"gone":{},"have":[]}'
+$game_switches[21] = true; $game_switches[20] = false
+raise "too late: #{imp}" unless imp == '{"open":{},"gone":{"1":[1]},"have":[]}'
+raise "index for the page" unless ix.include?('"im":[{"e":7,') && !ix.include?('"set"')
 
 # the second start uses the cache
 DATA.delete("Data/Map001.rxdata")
 DualScreenProgress.instance_variable_set(:@queue, nil)
 DualScreenProgress.instance_variable_set(:@built, false)
 DualScreenProgress.update
-raise "cache" unless DualScreenProgress.instance_variable_get(:@built) && DualScreenProgress.instance_variable_get(:@maps)[1]["ev"].size == 4
+raise "cache" unless DualScreenProgress.instance_variable_get(:@built) && DualScreenProgress.instance_variable_get(:@maps)[1]["ev"].size == 6
 puts "ALL OK"

@@ -13,7 +13,7 @@ module DualScreenProgress
   INDEX_FILE  = DIR + "/progress_index.json"
   STATE_FILE  = DIR + "/progress.json"
   CACHE_FILE  = DIR + "/progress_cache.dat"
-  VERSION     = 1
+  VERSION     = 2
   BUDGET      = 0.006      # seconds of map reading per frame while indexing
   CHECK_EVERY = 45         # frames between progress checks once indexed
   # battle facilities, lotteries and shops can be repeated, so they're nothing "to do"
@@ -203,6 +203,120 @@ module DualScreenProgress
     e
   end
 
+  # "Missed important": every TM, key item, mega stone and a few rare items, also when
+  # it's the prize of a trainer battle (index_event only keeps the battle then).
+  RARE_ITEMS = %w[MASTERBALL ABILITYCAPSULE ABILITYPATCH BOTTLECAP GOLDBOTTLECAP LUCKYEGG EXPSHARE EXPALL
+                  AMULETCOIN LEFTOVERS]
+  IMP_SKIP   = /lottery|vendor|cashier|prize|gauntlet|mayhem/i
+  GIVES_ITEM = /(pbReceiveItem|pbItemBall|pbStoreItem)\s*\(?\s*(?:PB\w+::|:)(\w+)/
+  BATTLE     = /pbTrainerBattle|pbDoubleTrainerBattle|TrainerBattle\.start/
+
+  # "tm", "key", "mega", "rare" or nil
+  def item_cat(sym)
+    @item_cats ||= {}
+    return @item_cats[sym] if @item_cats.key?(sym)
+    @item_cats[sym] = find_item_cat(sym)
+  end
+
+  def find_item_cat(sym)
+    return nil if sym == "EGG"
+    return "rare" if RARE_ITEMS.include?(sym)
+    if defined?(GameData::Item)
+      it = (GameData::Item.try_get(sym.to_sym) rescue nil)
+      return nil if !it
+      return "tm" if (it.is_machine? rescue false)
+      return "key" if (it.is_key_item? rescue false) || it.pocket == 8
+      return "mega" if (it.is_mega_stone? rescue false)
+      return nil
+    end
+    id = (getConst(PBItems, sym.to_sym) rescue nil)
+    return nil if !id
+    return "tm" if (pbIsMachine?(id) rescue false)
+    return "key" if (pbIsKeyItem?(id) rescue false)
+    return "mega" if (pbIsMegaStone?(id) rescue false)
+    nil
+  end
+
+  def important_name(sym, cat)
+    name = item_name(sym)
+    mv = cat == "tm" ? (GameData::Item.get(sym.to_sym).move rescue nil) : nil
+    mv ? "#{name} #{move_name(mv)}" : name
+  end
+
+  def page_script(list)
+    (list || []).map { |c|
+      if c.code == 355 || c.code == 655 then c.parameters[0].to_s
+      elsif c.code == 111 && c.parameters[0] == 12 then c.parameters[1].to_s
+      end
+    }.compact.join("\n")
+  end
+
+  # one entry per important item this event gives
+  def important_event(ev)
+    return [] if ev.name.to_s =~ IMP_SKIP
+    found = {}
+    ev.pages.each_with_index do |pg, i|
+      text = page_script(pg.list)
+      text.scan(GIVES_ITEM).each do |how, sym|
+        cat = item_cat(sym)
+        next if !cat
+        f = (found[sym] ||= { "cat" => cat, "how" => how, "pages" => [], "vs" => false, "sw" => [], "var" => [] })
+        f["pages"] |= [i]
+        f["vs"] = true if text =~ BATTLE
+        (pg.list || []).each do |c|
+          f["sw"]  |= (c.parameters[0]..c.parameters[1]).to_a if c.code == 121
+          f["var"] |= (c.parameters[0]..c.parameters[1]).to_a if c.code == 122
+        end
+      end
+    end
+    return [] if found.empty?
+    once = one_shot?(ev)
+    found.map { |sym, f|
+      next if !once && f["cat"] != "tm" && f["cat"] != "key"
+      kind = f["how"] != "pbItemBall" ? "giftitem" : (ev.name.to_s =~ /hidden/i ? "hidden" : "item")
+      e = { "e" => ev.id, "k" => kind, "c" => f["cat"], "l" => important_name(sym, f["cat"]), "it" => sym, "x" => ev.x, "y" => ev.y }
+      e["vs"] = 1 if f["vs"]
+      e["pg"] = ev.pages.each_with_index.map { |pg, i| page_cond(pg) + [f["pages"].include?(i) ? 1 : 0] }
+      e["set"] = [f["sw"], f["var"]]
+      e
+    }.compact
+  end
+
+  # :open, :done, :locked, or :gone when the story moved the event past the item
+  def important_status(map_id, e)
+    pages = e["pg"]
+    last = pages.rindex { |p| p[5] == 1 }
+    (pages.length - 1).downto(0) do |i|
+      p = pages[i]
+      next if !page_ok?(map_id, e["e"], p)
+      return :open if p[5] == 1
+      return :done if p[4]
+      return :locked if i < last
+      sw, vars = e["set"]
+      return :done if sw.include?(p[0]) || sw.include?(p[1]) || vars.include?(p[2])
+      # a self switch page further down is on: it was taken before the story moved on
+      return pages.any? { |q| q[4] && $game_self_switches[[map_id, e["e"], q[4]]] } ? :done : :gone
+    end
+    :locked
+  end
+
+  def bag_count(sym)
+    ($PokemonBag.pbQuantity(sym.to_sym) rescue 0).to_i + ($PokemonGlobal.pcItemStorage.pbQuantity(sym.to_sym) rescue 0).to_i
+  end
+
+  def export_important
+    open = {}; gone = {}; have = {}
+    @maps.each do |id, m|
+      (m["im"] || []).each_with_index do |e, i|
+        st = important_status(id, e)
+        (open[id.to_s] ||= []) << i if st == :open
+        (gone[id.to_s] ||= []) << i if st == :gone
+        have[e["it"]] = 1 if (st == :open || st == :gone) && !have[e["it"]] && bag_count(e["it"]) > 0
+      end
+    end
+    { "open" => open, "gone" => gone, "have" => have.keys }
+  end
+
   # maps without a position use their parent's, like the town map
   def own_pos(id)
     md = (GameData::MapMetadata.try_get(id) rescue nil)
@@ -250,12 +364,13 @@ module DualScreenProgress
     while (id = @queue.shift)
       begin
         map = load_data(sprintf("Data/Map%03d.rxdata", id))
-        evs = []
+        evs = []; imp = []
         map.events.keys.sort.each do |k|
           e = (index_event(map.events[k]) rescue nil)
           evs << e if e
+          imp.concat((important_event(map.events[k]) rescue []))
         end
-        @maps[id] = { "n" => map_name(id, @infos), "p" => map_pos(id, @infos), "ev" => evs } if !evs.empty?
+        @maps[id] = { "n" => map_name(id, @infos), "p" => map_pos(id, @infos), "ev" => evs, "im" => imp } if !evs.empty? || !imp.empty?
       rescue Exception => e
         raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
       end
@@ -275,7 +390,8 @@ module DualScreenProgress
     out = {}
     @maps.each do |id, m|
       out[id.to_s] = { "n" => m["n"], "p" => m["p"],
-        "ev" => m["ev"].map { |e| e.reject { |k, _| k == "pg" } } }
+        "ev" => m["ev"].map { |e| e.reject { |k, _| k == "pg" } },
+        "im" => (m["im"] || []).map { |e| e.reject { |k, _| k == "pg" || k == "set" } } }
     end
     write_file(INDEX_FILE, json({ "version" => VERSION, "generated" => Time.now.to_i, "maps" => out }))
   end
@@ -314,7 +430,7 @@ module DualScreenProgress
   def cond_ids
     @cond_ids ||= begin
       sw = {}; vars = {}
-      @maps.each_value { |m| m["ev"].each { |e| e["pg"].each { |p| sw[p[0]] = 1 if p[0]; sw[p[1]] = 1 if p[1]; vars[p[2]] = 1 if p[2] } } }
+      @maps.each_value { |m| (m["ev"] + (m["im"] || [])).each { |e| e["pg"].each { |p| sw[p[0]] = 1 if p[0]; sw[p[1]] = 1 if p[1]; vars[p[2]] = 1 if p[2] } } }
       [sw.keys.sort, vars.keys.sort]
     end
   end
@@ -329,7 +445,8 @@ module DualScreenProgress
     sw, vars = cond_ids
     ss = ($game_self_switches.instance_variable_get(:@data) rescue nil)
     [sw.map { |i| $game_switches[i] ? 1 : 0 }, vars.map { |i| $game_variables[i] }, ss ? ss.hash : 0,
-     ($PokemonGlobal.visitedMaps.count { |x| x } rescue 0), $game_map.map_id].hash
+     ($PokemonGlobal.visitedMaps.count { |x| x } rescue 0), $game_map.map_id,
+     ($PokemonBag.pockets.map { |x| x ? x.length : 0 } rescue 0)].hash
   end
 
   def export
@@ -349,7 +466,8 @@ module DualScreenProgress
     write_file(STATE_FILE, json({
       "t" => Time.now.to_f, "version" => VERSION, "map" => $game_map.map_id,
       "save" => (($Trainer.name.to_s + "-" + ($Trainer.id rescue $Trainer.public_ID rescue 0).to_s) rescue ""),
-      "visited" => visited, "open" => open, "gated" => gated, "locked" => locked, "done" => done
+      "visited" => visited, "open" => open, "gated" => gated, "locked" => locked, "done" => done,
+      "imp" => export_important
     }))
   end
 
