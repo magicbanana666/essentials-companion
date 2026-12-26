@@ -2,6 +2,7 @@
 # java -jar jruby.jar tools/test_progress.rb   (normal ruby works too)
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
+SHARED = File.expand_path("../game/shared", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 # bare RMXP classes
@@ -39,9 +40,32 @@ MAP1.events = {
                          RPG::Event::Page.new([], sw: 20), RPG::Event::Page.new([], sw: 21)]),   # 20 = got it, 21 = story moved on
   6 => ev(6, "Shopkeeper", [RPG::Event::Page.new([cmd(355, "pbReceiveItem(:POTION)")])])   # repeatable: skipped
 }
-DATA = { "Data/MapInfos.rxdata" => { 1 => RPG::MapInfo.new("Viridian City"), 2 => RPG::MapInfo.new("Empty") },
-         "Data/Map001.rxdata" => MAP1, "Data/Map002.rxdata" => (m = RPG::Map.new; m.events = {}; m) }
+GYM = 'pbTrainerBattle(:LEADER_Misty,"Misty",_I("Splash"),false,2)'
+MAP2 = RPG::Map.new
+MAP2.events = {
+  1 => ev(1, "Misty", [RPG::Event::Page.new([cmd(111, 12, GYM), cmd(355, "$Trainer.badges[0]=true"), SELF_A]),
+                       RPG::Event::Page.new([cmd(111, 12, GYM), cmd(355, "$Trainer.badges[0]=true")], ss: "A")]),   # same fight: one boss
+  2 => ev(2, "Exit", [RPG::Event::Page.new([cmd(201, 0, 1, 5, 5, 0, 0), cmd(201, 1, 40, 1, 1, 0, 0)])]),            # 40 = variable, no fixed target
+  3 => ev(3, "Elite", [RPG::Event::Page.new([cmd(355, 'pbDoubleTrainerBattle(:ELITEFOUR_A,"Lorelei",0,"x",:ELITEFOUR_B,"Bruno",0,"y")'), SELF_A])])
+}
+DATA = { "Data/MapInfos.rxdata" => { 1 => RPG::MapInfo.new("Viridian City"), 2 => RPG::MapInfo.new("Cerulean Gym"), 3 => RPG::MapInfo.new("Empty") },
+         "Data/Map001.rxdata" => MAP1, "Data/Map002.rxdata" => MAP2,
+         "Data/Map003.rxdata" => (m = RPG::Map.new; m.events = {}; m),
+         "Data/map_connections.dat" => [[1, "N", 0, 3, "S", 0]] }
 module GameData
+  class Trainer
+    T = Struct.new(:pokemon)
+    TEAMS = { [:LEADER_Misty, "Misty", 2] => [[:STARYU, 18], [:STARMIE, 21]], [:LEADER, "Brock", 0] => [[:ONIX, 14]],
+              [:ELITEFOUR_A, "Lorelei", 0] => [[:STARMIE, 54]], [:ELITEFOUR_B, "Bruno", 0] => [[:ONIX, 53]],
+              [:YOUNGSTER, "Joey", 0] => [[:STARYU, 4]] }
+    def self.try_get(t, n, v); (x = TEAMS[[t, n, v]]) && T.new(x.map { |s, l| { species: s, level: l } }); end
+  end
+  class Species
+    X = Struct.new(:id, :name, :type1, :type2)
+    ALL = { STARYU: X.new(:STARYU, "Staryu", :WATER, :WATER), STARMIE: X.new(:STARMIE, "Starmie", :WATER, :PSYCHIC), ONIX: X.new(:ONIX, "Onix", :ROCK, :GROUND) }
+    def self.get(s); ALL.fetch(s); end
+    def self.icon_filename(s); "Graphics/Pokemon/Icons/#{s}"; end
+  end
   class Item
     X = Struct.new(:id, :name, :pocket, :move) { def is_machine?; pocket == 4; end; def is_key_item?; pocket == 8; end; def is_mega_stone?; false; end }
     ALL = [X.new(:TM80, "TM80", 4, :ROCKSLIDE), X.new(:OLDROD, "Old Rod", 8, nil), X.new(:POTION, "Potion", 2, nil), X.new(:MASTERBALL, "Master Ball", 3, nil)]
@@ -59,7 +83,8 @@ class EventHandler; def +(p); self; end; end
 module Events; def self.onMapChange; EventHandler.new; end; def self.onMapChange=(v); end; end
 module PluginManager; def self.runPlugins; end; end
 load File.join(GAME, "DualScreenExport.rb")
-load File.join(GAME, "DualScreenProgress.rb")
+load File.join(SHARED, "DualScreenBattle.rb")
+load File.join(SHARED, "DualScreenProgress.rb")
 
 class Store; def initialize; @d = {}; end; def [](k) = @d[k]; def []=(k, v); @d[k] = v; end; end
 $game_switches = Store.new; $game_variables = Store.new; $game_self_switches = Store.new
@@ -76,6 +101,17 @@ evs = DualScreenProgress.instance_variable_get(:@maps)[1]["ev"]
 kinds = evs.map { |e| [e["e"], e["k"]] }.to_h
 raise "kinds #{kinds}" unless kinds == { 1 => "trainer", 2 => "item", 3 => "static", 4 => "tutor", 7 => "trainer", 8 => "giftitem" }
 raise "label" unless ix.include?('"l":"Youngster Joey"') && ix.include?('"l":"Mewtwo Lv 50"') && ix.include?('"l":"Tutor: Snore"')
+
+raise "plain team" unless ix.include?('"team":[["Staryu",4]]')
+bosses = DualScreenProgress.instance_variable_get(:@bosses)
+raise "bosses #{bosses}" unless bosses == [
+  { "b" => "leader", "n" => 0, "map" => 2, "who" => "Misty", "fights" => [{ "l" => "Misty", "team" =>
+    [["Staryu", 18, ["WATER"], "Graphics/Pokemon/Icons/STARYU"], ["Starmie", 21, ["WATER", "PSYCHIC"], "Graphics/Pokemon/Icons/STARMIE"]] }] },
+  { "b" => "elite", "n" => nil, "map" => 2, "who" => "Lorelei & Bruno", "fights" => [
+    { "l" => "Lorelei", "team" => [["Starmie", 54, ["WATER", "PSYCHIC"], "Graphics/Pokemon/Icons/STARMIE"]] },
+    { "l" => "Bruno", "team" => [["Onix", 53, ["ROCK", "GROUND"], "Graphics/Pokemon/Icons/ONIX"]] }] }]
+raise "bosses in the index" unless ix.include?('"bosses":[{"b":"leader","n":0,"map":2,') && !ix.include?('"l":"Brock","team"')
+raise "links" unless ix.include?('"links":{"1":[3],"3":[1],"2":[1]}')
 
 def prog
   DualScreenProgress.force
@@ -109,4 +145,5 @@ DualScreenProgress.instance_variable_set(:@queue, nil)
 DualScreenProgress.instance_variable_set(:@built, false)
 DualScreenProgress.update
 raise "cache" unless DualScreenProgress.instance_variable_get(:@built) && DualScreenProgress.instance_variable_get(:@maps)[1]["ev"].size == 6
+raise "cached links and bosses" unless DualScreenProgress.instance_variable_get(:@links)[2] == [1] && DualScreenProgress.instance_variable_get(:@bosses).size == 2
 puts "ALL OK"

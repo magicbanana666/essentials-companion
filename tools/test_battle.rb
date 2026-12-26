@@ -2,6 +2,7 @@
 # java -jar jruby-complete.jar tools/test_battle.rb   (normal ruby works too)
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
+SHARED = File.expand_path("../game/shared", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond)
@@ -139,6 +140,7 @@ $Trainer = Struct.new(:party, :pokedex).new([Pkmn.new("Mine", 50)], Struct.new(:
 $PokemonBag = Struct.new(:pockets).new([nil, [[:POTION, 2]], [[:POKEBALL, 5], [:ULTRABALL, 1], [:MASTERBALL, 1]]])
 
 load File.join(GAME, "DualScreenExport.rb")
+load File.join(SHARED, "DualScreenBattle.rb")
 
 # battlers with only the basics still work
 class Bare; def pbTypes(*a); [:NORMAL]; end; def species; :X; end; def name; "X"; end; def totalhp; 1; end; def status; nil; end; def index; 1; end; def opposes?(*a); true; end; def fainted?; false; end; def level; 5; end; def hp; 1; end; def moves; []; end; end

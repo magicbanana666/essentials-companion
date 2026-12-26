@@ -109,10 +109,10 @@ if File.exist?(TRANS_SRC)
               "vsBar_RIVAL1" => [256, 128], "vsTrainer_RIVAL1" => [278, 128],
               "black_wedge_1" => [384, 192], "black_wedge_2" => [256, 512], "black_wedge_3" => [384, 192], "black_wedge_4" => [256, 512] }
     def self.transition(n); b = Bitmap.new(*SIZES[n]); b.name = n; b; end
-    def self.picture(n); Bitmap.new(512, 160); end
   end; end
   def Graphics.snap_to_bitmap; Bitmap.new(@w, 384); end
 end
+module RPG; module Cache; def self.picture(n); Bitmap.new(512, 160); end; end; end
 # transitions that break while building or playing
 module DualScreenExport; DIR = "DualScreen" unless const_defined?(:DIR); end
 module Transitions

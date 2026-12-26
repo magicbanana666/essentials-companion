@@ -1,5 +1,6 @@
 # Companion plugin for Infinite Fusion 6.x (Essentials v19 fork). Same thing as the
 # Fire Ash plugins, but in one file: game state for the app, cheats and the PokeEditor.
+# The files from game/shared add the rest and go in the same folder.
 #
 # The JSON is the same as Fire Ash's, with "game_id", "game" and "features" added, and
 # "fusion": {"head", "body"} for fused Pokémon.
@@ -17,8 +18,9 @@ module DualScreenExport
   GAME_ID   = "infinitefusion"
   HOENN     = ((Settings::GAME_ID rescue nil) == :IF_HOENN)
   GAME_NAME = HOENN ? "Pokémon Infinite Fusion: Hoenn" : "Pokémon Infinite Fusion"
-  # tabs the app may show (guide, badges and widescreen are Fire Ash only)
-  FEATURES  = ["route", "map", "team", "bag", "battle", "pc", "cheats", "editor"]
+  # tabs the app may show. The rest comes from the shared plugins, see features.
+  # Not here: guide (no walkthrough) and widescreen, those are Fire Ash only.
+  FEATURES  = ["home", "route", "map", "team", "bag", "battle", "pc", "cheats", "editor", "badges"]
 
   # IF adds Land1-4, TallGrass and Puddle variants
   BASE_ENC_TYPES = [:Land, :Land1, :Land2, :Land3, :Land4, :TallGrass, :Puddle, :Cave, :Water]
@@ -31,6 +33,16 @@ module DualScreenExport
   @species_cache = {}
 
   module_function
+
+  # only what's really installed
+  def features
+    ret = FEATURES.dup
+    ret.push("battleinfo") if defined?(DualScreenBattle)
+    ret.push("field") if DualScreenCheats.respond_to?(:field_run)
+    ret.push("progress") if defined?(DualScreenProgress)
+    ret.push("dex", "nuzlocke", "hunt") if defined?(DualScreenTrack)
+    ret
+  end
 
   # small JSON writer, mkxp has none
   def json(obj)
@@ -192,6 +204,10 @@ module DualScreenExport
     (GameData::Species.icon_filename_from_pokemon(pkmn) rescue nil) || species_icon(data)
   end
 
+  def mon_icon(pkmn)
+    pokemon_icon(pkmn)
+  end
+
   def pokemon_fusion(pkmn, data = nil)
     data ||= pkmn.species_data
     return nil if !fused_data?(data)
@@ -307,6 +323,16 @@ module DualScreenExport
     nil
   end
 
+  # Same picture as on the trainer card: 8 badges per row, the second row is for after
+  # the League. "caps" are the game's own level caps, one per badge.
+  def badge_sheet
+    img = (pbResolveBitmap("Graphics/Pictures/Trainer Card/icon_badges") rescue nil)
+    return nil if !img
+    { "image" => img, "size" => 32, "cols" => 8, "rows" => 2,
+      "count" => ((isPostgame? rescue false) ? 16 : 8),
+      "caps"  => ((HOENN ? Settings::LEVEL_CAPS_HOENN : Settings::LEVEL_CAPS_KANTO) rescue nil) }
+  end
+
   # maps and encounters, per save and mode
   def static_key
     [($Trainer.object_id rescue 0), encounter_mode.name, ($PokemonGlobal.encounter_version rescue 0),
@@ -364,8 +390,9 @@ module DualScreenExport
       "version"     => 1,
       "game"        => GAME_NAME,
       "game_id"     => GAME_ID,
-      "features"    => FEATURES,
+      "features"    => features,
       "square"      => 16,
+      "badges"      => badge_sheet,
       "regions"     => regions,
       "maps"        => maps,
       "encounters"  => encounters,
@@ -414,7 +441,7 @@ module DualScreenExport
       next if i == 0 || !pocket
       items = pocket.map do |slot|
         id, qty = slot
-        { "name" => item_name(id), "qty" => qty, "icon" => (GameData::Item.icon_filename(id) rescue nil) }
+        { "name" => item_name(id), "qty" => qty, "icon" => (GameData::Item.icon_filename(id) rescue nil), "id" => id.to_s }
       end
       out.push({ "name" => names[i] || "Pocket #{i}", "items" => items })
     end
@@ -459,6 +486,7 @@ module DualScreenExport
       end
       entry = {
         "index"  => b.index,
+        "sp"     => sp.to_s,
         "name"   => (b.name rescue sp.to_s),
         "level"  => b.level,
         "hp"     => b.hp,
@@ -489,7 +517,9 @@ module DualScreenExport
         mine.push(entry)
       end
     end
-    { "wild" => (battle.wildBattle? rescue false), "foes" => foes, "mine" => mine }
+    ret = { "wild" => (battle.wildBattle? rescue false), "foes" => foes, "mine" => mine }
+    (DualScreenBattle.enrich(battle, ret) if defined?(DualScreenBattle)) rescue nil
+    ret
   end
 
   def party_info
@@ -635,7 +665,8 @@ module DualScreenExport
     ss, os = dex_arrays
     [ $game_map.map_id, p.x, p.y, ($PokemonGlobal.surfing rescue false), party,
       ss.hash, os.hash, active_types,
-      ($Trainer.badges.hash rescue 0), ($Trainer.money rescue 0), bag ].hash
+      ($Trainer.badges.hash rescue 0), ($Trainer.money rescue 0), bag,
+      ($PokemonGlobal.repel rescue 0) ].hash
   end
 
   def export_state(battle = nil)
@@ -645,7 +676,7 @@ module DualScreenExport
       "t"        => Time.now.to_f,
       "game"     => GAME_NAME,
       "game_id"  => GAME_ID,
-      "features" => FEATURES,
+      "features" => features,
       "battle"   => battle_info(battle),
       "rebattle" => (defined?(DualScreenRebattle) ? DualScreenRebattle.state : nil),
       "bag_use"  => (defined?(DualScreenItems) ? DualScreenItems.state : nil),
@@ -663,14 +694,22 @@ module DualScreenExport
       "party"    => party_info,
       "seen"     => seen,
       "owned"    => owned,
-      "player"   => {
-        "name"   => $Trainer.name,
-        "badges" => ($Trainer.badge_count rescue 0),
-        "badge_list" => (($Trainer.badges || []).map { |b| b ? true : false } rescue []),
-        "money"  => ($Trainer.money rescue 0),
-        "region" => 0
-      }
+      "player"   => player_info
     }))
+  end
+
+  # for the Home tab. playtime is in seconds, repel is the number of steps left
+  def player_info
+    {
+      "name"   => $Trainer.name,
+      "badges" => ($Trainer.badge_count rescue 0),
+      "badge_list" => (($Trainer.badges || []).map { |b| b ? true : false } rescue []),
+      "money"  => ($Trainer.money rescue 0),
+      "region" => 0,
+      "playtime" => ((Graphics.frame_count / Graphics.frame_rate).to_i rescue nil),
+      "cap"    => (getCurrentLevelCap rescue nil),   # until the next badge
+      "repel"  => (($PokemonGlobal.repel || 0).to_i rescue 0)
+    }
   end
 
   # Frames the player has been standing still. Writing files is slow on Android and
@@ -741,8 +780,10 @@ module DualScreenHooks
   def self.install
     @hooks.each do |klass_name, meth, body|
       begin
-        klass = (Object.const_get(klass_name) rescue nil)
+        name = klass_name.sub(/\.self\z/, "")
+        klass = (Object.const_get(name) rescue nil)
         next if !klass
+        klass = klass.singleton_class if name != klass_name   # "Klass.self" = class method
         next if !klass.method_defined?(meth) && !klass.private_method_defined?(meth)
         key = [klass_name, meth]
         next if @installed[key] && klass.instance_method(meth) == @installed[key]
@@ -756,6 +797,21 @@ module DualScreenHooks
         DualScreenExport.log_error(e)
       end
     end
+  end
+end
+
+# Icon paths don't change, but looking one up takes several file checks. With full
+# boxes that was so slow on Android that the game hung and missed button presses.
+module DualScreenIconCache
+  @cache = {}
+  def self.get(key)
+    return @cache[key] if @cache.has_key?(key)
+    @cache[key] = yield
+  end
+end
+["GameData::Species", "GameData::Item"].each do |k|
+  DualScreenHooks.register(k + ".self", :icon_filename) do |obj, orig, args, blk|
+    DualScreenIconCache.get([k, args]) { obj.send(orig, *args, &blk) }
   end
 end
 
@@ -782,7 +838,9 @@ end
 
 DualScreenHooks.register("PokeBattle_Battle", :pbEndOfBattle) do |battle, orig, args, blk|
   ret = battle.send(orig, *args, &blk)
-  DualScreenExport.force
+  # write "no battle" right away, otherwise the app keeps showing the old one until
+  # the player stands still
+  DualScreenExport.battle_update(nil)
   ret
 end
 
@@ -815,8 +873,18 @@ module DualScreenPC
     return if !@scene
     @scene = nil
     @dirty_at = nil
+    @mons = @mons_key = nil
+    @busy = 0
     write({ "open" => false, "t" => Time.now.to_f })
   end
+
+  def open?; !@scene.nil?; end
+
+  # The box screen's own menus and animations also call scene.update. Don't run app
+  # commands there, sorting while the Move menu points at a slot would go wrong.
+  def busy_enter; @busy = (@busy || 0) + 1; end
+  def busy_leave; @busy = [(@busy || 1) - 1, 0].max; end
+  def invalidate; @mons_key = nil; end
 
   def flush
     return if !@scene || !@dirty_at
@@ -866,12 +934,21 @@ module DualScreenPC
       "box"      => box,
       "boxes"    => (storage.maxBoxes rescue 0),
       "box_name" => (storage[box].name rescue "Box #{box + 1}"),
-      "mons"     => (0...storage.maxPokemon(box)).map { |i| mini(storage[box, i]) },
+      "mons"     => box_minis(storage, box),
       "in_party" => @in_party,
       "sel"      => sel,
       "held"     => !held.nil?,
       "mon"      => full(pkmn)
     }
+  end
+
+  # the 30 entries stay the same while the cursor moves, so reuse them
+  def box_minis(storage, box)
+    slots = (0...storage.maxPokemon(box)).map { |i| storage[box, i] }
+    key = [box] + slots.map { |p| p && [p.object_id, p.species, (p.form rescue 0), p.level, (p.shiny? rescue false)] }
+    return @mons if @mons && @mons_key == key
+    @mons_key = key
+    @mons = slots.map { |p| mini(p) }
   end
 
   def write(obj)
@@ -880,11 +957,12 @@ module DualScreenPC
 
   # item evolutions and sorting from the app while the box is open
   def poll_commands(scene)
-    return if @in_cmd
+    return if @in_cmd || (@busy || 0) > 0
     @cmd_frame = (@cmd_frame || 0) + 1
     return if @cmd_frame % 20 != 0
     @in_cmd = true
     if DualScreenCheats.process_commands(scene)
+      invalidate
       storage = scene.instance_variable_get(:@storage)
       (scene.pbHardRefresh rescue nil)
       (scene.pbUpdateOverlay(@sel.to_i, @in_party ? storage.party : nil) rescue nil) if @sel
@@ -915,6 +993,20 @@ if defined?(PokemonStorageScene)
     def update(*args)
       __dspc_update(*args)
       DualScreenPC.poll_commands(self)
+    end
+
+    [:pbShowCommands, :pbDisplay, :pbConfirm, :pbChangeBackground, :pbSwitchBoxToRight,
+     :pbSwitchBoxToLeft, :pbJumpToBox, :pbSummary, :pbChooseItem, :pbMark].each do |m|
+      next if !method_defined?(m) || method_defined?(:"__dspc_#{m}")
+      alias_method :"__dspc_#{m}", m
+      define_method(m) do |*args, &blk|
+        DualScreenPC.busy_enter
+        begin
+          send(:"__dspc_#{m}", *args, &blk)
+        ensure
+          DualScreenPC.busy_leave
+        end
+      end
     end
 
     alias __dspc_pbCloseBox pbCloseBox unless method_defined?(:__dspc_pbCloseBox)
@@ -1012,6 +1104,11 @@ module DualScreenCheats
     out
   end
 
+  # DualScreenField.rb installed?
+  def field?
+    respond_to?(:field_run)
+  end
+
   # Lists for the editor, once per session. Base species only, so a fusion's "sid"
   # (like "B12H34") isn't in there.
   def export_editor
@@ -1035,7 +1132,7 @@ module DualScreenCheats
     items = []
     GameData::Item.each do |it|
       items.push({ "id" => it.id.to_s, "name" => it.name, "pocket" => it.pocket,
-                   "icon" => (GameData::Item.icon_filename(it.id) rescue nil) })
+                   "icon" => (GameData::Item.icon_filename(it.id) rescue nil) }.merge(field? ? item_use_info(it) : {}))
     end
     natures = []
     GameData::Nature.each do |n|
@@ -1077,7 +1174,7 @@ module DualScreenCheats
       "gender"    => (pkmn.gender rescue 2),
       "happiness" => (pkmn.happiness rescue 0),
       "learnset"  => learn.uniq
-    }
+    }.merge(field? ? field_fields(pkmn) : {})
   end
 
   def sym(v)
@@ -1120,6 +1217,13 @@ module DualScreenCheats
     1
   end
 
+  # used by the shiny hunt: a shiny stops the fast-forward
+  def speed_to_normal
+    return false if current_speed <= 1
+    set_speed(1)
+    true
+  end
+
   def set_speed(value)
     stages = speed_stages
     want = [[value.to_i, 1].max, stages.max].min
@@ -1136,12 +1240,6 @@ module DualScreenCheats
   def run(cmd)
     op = cmd["op"]
     case op
-    when "rebattle", "grow"
-      raise "The rebattle plugin is not installed" if !defined?(DualScreenRebattle)
-      DualScreenRebattle.command(cmd)
-    when "battle_use", "bag_use", "bag_give", "bag_take"
-      raise "The bag plugin is not installed" if !defined?(DualScreenItems)
-      DualScreenItems.command(cmd)
     when "money"
       $Trainer.money = cmd["value"].to_i
       "Money set to #{$Trainer.money}"
@@ -1235,8 +1333,16 @@ module DualScreenCheats
       pk.species != before ? "Evolved into #{pk.speciesName}!" : "#{pk.name} did not evolve"
     when "sort_boxes"
       sort_boxes(cmd["by"].to_s, !!cmd["reverse"])
+    when "rebattle", "grow"
+      raise "The rebattle plugin is not installed" if !defined?(DualScreenRebattle)
+      DualScreenRebattle.command(cmd)
+    when "battle_use", "bag_use", "bag_give", "bag_take"
+      raise "The bag plugin is not installed" if !defined?(DualScreenItems)
+      DualScreenItems.command(cmd)
     else
-      raise "Unknown command #{op}"
+      ret = field? ? field_run(op, cmd) : nil
+      raise "Unknown command #{op}" if ret.nil?
+      ret
     end
   end
 
@@ -1321,27 +1427,65 @@ module DualScreenCheats
 
   PC_OPS = ["use_evo_item", "sort_boxes"]   # may run while the PC box is open
 
+  # these open a screen, so they wait until nothing else is going on
+  def ui_ops
+    field? ? self::UI_OPS : []
+  end
+
+  # moves cmd.json out of the way and returns what was in it (nil = nothing)
+  def take_cmd_file
+    work = CMD_FILE + ".work"
+    File.rename(CMD_FILE, work)
+    t = File.open(work, "rb") { |f| f.read }
+    File.delete(work) rescue nil
+    t
+  rescue
+    (File.delete(CMD_FILE) rescue nil)
+    nil
+  end
+
   # pc_scene is set when called from the open PC box. Only item evolutions and sorting
   # run there, the rest stays in cmd.json until you're back on the map.
   # true = something was processed
   def process_commands(pc_scene = nil)
     return false if !File.exist?(CMD_FILE)
     text = File.open(CMD_FILE, "rb") { |f| f.read }
-    data = (parse_json(text.dup.force_encoding("UTF-8")) rescue nil)
+    data = parse_json(text.dup.force_encoding("UTF-8")) rescue nil
     cmds = (data.is_a?(Array) ? data : [data]).compact
+    # "open PC" while it's already open would reopen it as soon as you leave, so answer
+    # it now instead of queueing it
+    pc_open = pc_scene || DualScreenPC.open?
+    if pc_open && cmds.any? { |c| c.is_a?(Hash) && ["pc_open", "pc_items"].include?(c["op"]) }
+      dropped = cmds.select { |c| c.is_a?(Hash) && ["pc_open", "pc_items"].include?(c["op"]) }
+      rest = cmds - dropped
+      take_cmd_file
+      DualScreenExport.write_file(RESULT_FILE, DualScreenExport.json({ "t" => Time.now.to_f,
+        "results" => dropped.map { |c| { "id" => c["id"], "ok" => false, "msg" => "The PC is already open" } } }))
+      return true if rest.empty?
+      cmds = rest
+      text = DualScreenExport.json(rest)
+      DualScreenExport.write_file(CMD_FILE, text)
+    end
     if pc_scene
       return false if cmds.empty? || cmds.any? { |c| !c.is_a?(Hash) || !PC_OPS.include?(c["op"]) }
-    elsif text.include?("use_evo_item") && busy?
+    elsif (text.include?("use_evo_item") || cmds.any? { |c| c.is_a?(Hash) && ui_ops.include?(c["op"]) }) && busy?
       return false
     end
-    File.delete(CMD_FILE) rescue nil
+    # rename first, then read again: the app may have added commands in the meantime
+    newer = take_cmd_file
+    if newer && newer != text
+      data = parse_json(newer.dup.force_encoding("UTF-8")) rescue nil
+      cmds = (data.is_a?(Array) ? data : [data]).compact
+      cmds = cmds.select { |c| c.is_a?(Hash) && PC_OPS.include?(c["op"]) } if pc_scene
+    end
     @pc_scene = pc_scene
     results = []
     done = {}
     cmds.each do |c|
       next if !c.is_a?(Hash)
-      if c["op"] == "use_evo_item"   # a double tap queues the same command twice
-        key = [c["pid"], c["item"]]
+      # double tap = same command twice
+      key = c["op"] == "use_evo_item" ? [c["op"], c["pid"], c["item"]] : (ui_ops.include?(c["op"]) ? [c["op"], c["pid"], c["item"]] : nil)
+      if key
         next if done[key]
         done[key] = true
       end
@@ -1386,6 +1530,7 @@ module DualScreenCheats
     return if @frame % 20 != 0
     return if !DualScreenExport.idle?
     export_editor if !@editor_done && $Trainer
+    field_tick if $Trainer && field?
     process_commands if $Trainer
   rescue Exception => e
     raise e if DualScreenExport.fatal?(e)
@@ -1397,7 +1542,7 @@ DualScreenHooks.register("PokemonEncounters", :choose_wild_pokemon) do |enc, ori
   ret = enc.send(orig, *args, &blk)
   sp = DualScreenCheats.force_species
   ret = [sp, ret[1]] if ret && sp
-  ret
+  DualScreenCheats.field? ? DualScreenCheats.apply_pin(args[0], ret) : ret
 end
 
 if defined?(pbGenerateWildPokemon) && !defined?(__dscheats_pbGenerateWildPokemon)
@@ -1480,3 +1625,6 @@ class PokemonLoadScreen
   def copyKeybindings
   end
 end
+
+# DualScreenBattle.rb loads before this file and needs the hooks
+DualScreenBattle.register_hooks if defined?(DualScreenBattle)

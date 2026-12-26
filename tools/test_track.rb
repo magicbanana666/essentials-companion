@@ -2,6 +2,7 @@
 # java -jar jruby.jar tools/test_track.rb
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
+SHARED = File.expand_path("../game/shared", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
@@ -122,8 +123,10 @@ class PokeBattle_Battler
 end
 
 load File.join(GAME, "DualScreenExport.rb")
+load File.join(SHARED, "DualScreenBattle.rb")
 load File.join(GAME, "DualScreenCheats.rb")
-load File.join(GAME, "DualScreenTrack.rb")
+load File.join(SHARED, "DualScreenField.rb")
+load File.join(SHARED, "DualScreenTrack.rb")
 module DualScreenExport; def self.idle?; true; end; end
 def jread(f); DualScreenCheats.parse_json(File.read("DualScreen/" + f)); end
 def frames(n); n.times { DualScreenTrack.update }; end
@@ -220,6 +223,30 @@ frames(30)
 check "back to the first save", jread("nuzlocke.json")["dead"].length == 2
 DualScreenCheats.run({ "op" => "nuzlocke", "reset" => true })
 check "reset", jread("nuzlocke.json")["areas"] == {} && jread("nuzlocke.json")["on"]
+# Infinite Fusion: private family methods, fusions with two families
+class GameData::Species
+  attr_accessor :body_pokemon, :head_pokemon
+  def id_number; DATA.keys.index(@id) + 1; end
+end
+fused = GameData::Species.new(:B2H3, [], nil)
+fused.body_pokemon = GameData::Species.get(:IVYSAUR); fused.head_pokemon = GameData::Species.get(:PIDGEY)
+def fused.name; "Ivygey"; end
+GameData::Species::DATA[:B2H3] = fused
+check "family", DualScreenTrack.family(:IVYSAUR) == "BULBASAUR"
+GameData::Species.send(:private, :get_baby_species, :get_previous_species)
+check "family with private methods", DualScreenTrack.family(:IVYSAUR) == "BULBASAUR" && DualScreenTrack.family(:PIDGEY) == "PIDGEY"
+check "family of a fusion", DualScreenTrack.family(:B2H3) == "B1H3"
+check "dex still knows the previous stage", DualScreenTrack.dex_entry(GameData::Species.get(:IVYSAUR), {})["p"] == "BULBASAUR"
+def DualScreenExport.pokemon_icon(pk); "head of #{pk.species}"; end
+fe = DualScreenTrack.mon_entry(Pokemon.new(:B2H3, 9), "wild")
+check "fusion entry has its name and icon", fe["spn"] == "Ivygey" && fe["icon"] == "head of B2H3" && fe["fam"] == "B1H3"
+DualScreenExport.singleton_class.send(:remove_method, :pokemon_icon)
+check "others have no extra name", !DualScreenTrack.mon_entry(Pokemon.new(:PIDGEY, 9), "wild").key?("spn")
+GameData::Species.send(:public, :get_baby_species, :get_previous_species)
+# only base species when the plugin knows how many there are
+def DualScreenExport.nb_pokemon; 3; end
+check "dex without fusions", DualScreenTrack.dex_lists[1].map(&:id) == [:BULBASAUR, :IVYSAUR, :PIDGEY]
+DualScreenExport.singleton_class.send(:remove_method, :nb_pokemon)
 # memory survives a restart
 DualScreenTrack.instance_variable_set(:@data, nil)
 check "track.dat reloads", DualScreenTrack.data["hunt"]["loads"] == 3 && DualScreenTrack.data["nuz"]["Red-4242"]["on"]

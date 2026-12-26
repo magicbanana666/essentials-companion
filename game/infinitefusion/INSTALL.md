@@ -1,6 +1,7 @@
 # Dual Screen Companion – Pokémon Infinite Fusion
 
-Plugin: `DualScreenCompanion.rb` (export + cheats/editor in one file).
+Plugin: `DualScreenCompanion.rb` (export + cheats/editor in one file), plus the files in `game/shared`.
+Kanto and Hoenn use the same files.
 Tested against the Infinite Fusion 6.x source layout (Essentials v19 fork, plain `.rb` scripts).
 
 ## How Infinite Fusion loads scripts
@@ -27,13 +28,20 @@ So the plugin must live in **its own folder** whose name sorts after `998_Experi
 
    (`998_ZZ_...` sorts after `998_Experimental` because `Z` > `E`, and before `999_Main`.)
 
-2. Copy `game/infinitefusion/DualScreenCompanion.rb` and the two files in `game/shared` into it:
+2. Copy `game/infinitefusion/DualScreenCompanion.rb` and all files in `game/shared` into it:
 
    ```
+   Data/Scripts/998_ZZ_DualScreen/DualScreenBattle.rb
    Data/Scripts/998_ZZ_DualScreen/DualScreenCompanion.rb
+   Data/Scripts/998_ZZ_DualScreen/DualScreenField.rb
    Data/Scripts/998_ZZ_DualScreen/DualScreenItems.rb
+   Data/Scripts/998_ZZ_DualScreen/DualScreenProgress.rb
    Data/Scripts/998_ZZ_DualScreen/DualScreenRebattle.rb
+   Data/Scripts/998_ZZ_DualScreen/DualScreenTrack.rb
    ```
+
+   Keep the names: the game loads them in this order. Leave a shared file out and the app hides
+   what belongs to it.
 
 3. Start the game (JoiPlay or PC). No changes to `Scripts.rxdata` are needed.
    On start the plugin creates `DualScreen/` in the game folder and writes `DualScreen/boot.txt`;
@@ -55,6 +63,11 @@ Errors are never shown in-game; the first 20 are appended to `DualScreen/error.t
 | `editor.json` | once per session |
 | `pc.json` | while the PC box screen is open (`{"open":false}` on close) |
 | `perf.json` | every 2 s while standing still |
+| `progress_index.json`, `progress.json` | region guide: once after all maps are read, then when something opens or closes |
+| `dex.json` | once, then cached |
+| `hunt.json`, `nuzlocke.json` | after wild battles, catches, gifts and deaths |
+| `field.json` | settings of the field tools, wild alerts |
+| `progress_cache.dat`, `track.dat` | the plugins' own cache and memory |
 | `cmd_result.json` | after commands from `cmd.json` ran |
 | `error.txt` | only on errors |
 
@@ -64,7 +77,7 @@ and `pc.json`.
 ## Update the game
 
 An Infinite Fusion update may replace `Data/Scripts/`. Check afterwards that
-`Data/Scripts/998_ZZ_DualScreen/DualScreenCompanion.rb` is still there and copy it in again if not.
+the files in `Data/Scripts/998_ZZ_DualScreen/` are still there and copy them in again if not.
 
 ## Uninstall / undo
 

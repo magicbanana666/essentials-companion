@@ -2,6 +2,7 @@
 # java -jar jruby.jar tools/test_pc_evo.rb
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
+SHARED = File.expand_path("../game/shared", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
@@ -83,6 +84,7 @@ class PokemonStorageScene
 end
 
 load File.join(GAME, "DualScreenExport.rb")
+load File.join(SHARED, "DualScreenBattle.rb")
 def read_pc; File.exist?("DualScreen/pc.json") ? File.read("DualScreen/pc.json") : ""; end
 
 # evolution info
@@ -150,6 +152,7 @@ def pbUseItemOnPokemon(item, pk, scene)
   $used << [item, pk.personalID]; pk.species = pk.check_evolution_on_use_item(item); true
 end
 load File.join(GAME, "DualScreenCheats.rb")
+load File.join(SHARED, "DualScreenField.rb")
 class Trainer; attr_accessor :party; end
 pika_party = Pokemon.new(:PIKACHU, 20); pika_party.personalID = 111
 pika_box = Pokemon.new(:PIKACHU, 30); pika_box.personalID = 222

@@ -1,8 +1,10 @@
 # Dual Screen Companion for Pokémon Uranium 1.4.x
 
 `DualScreenCompanion.rb` is the Uranium port of the Fire Ash plugins
-(`game/fireash/DualScreenExport.rb` + `game/fireash/DualScreenCheats.rb`) in one file. It writes the
-same files into `DualScreen/` in the game folder (`state.json`, `static.json`,
+(`game/fireash/DualScreenExport.rb` + `game/fireash/DualScreenCheats.rb`) in one file.
+`DualScreenBattle.rb` and `DualScreenField.rb` are Uranium's own versions of the ones in
+`game/shared`; Progress, Track, Rebattle and Items come from `game/shared`. The installer puts
+them all in one script section, in the right order. Together they write the same files into `DualScreen/` in the game folder (`state.json`, `static.json`,
 `editor.json`, `pc.json`, `perf.json`, `alive.txt`, `boot.txt`, `cmd_result.json`)
 and reads `DualScreen/cmd.json`. `state.json` and `static.json` also hold
 `"game_id": "uranium"`, `"game": "Pokémon Uranium"` and `"features"` (`editor.json` only `game_id`).
@@ -73,8 +75,9 @@ delete the loose `Data/` folder. You can also keep `Data/` and put back
 
 ## Features
 
-`route`, `map`, `team`, `bag`, `battle`, `pc`, `cheats`, `editor`. There is no guide,
-badge screen or widescreen support for Uranium.
+`route`, `map`, `team`, `bag`, `battle`, `battleinfo`, `pc`, `cheats`, `field`, `editor`,
+`progress`, `dex`, `nuzlocke`, `hunt`, `badges`. There is no walkthrough or widescreen mode for
+Uranium. Its own Nuzlocke mode is separate from the app's tracker.
 
 | Command (`op`)   | Uranium |
 |------------------|---------|
@@ -82,8 +85,8 @@ badge screen or widescreen support for Uranium.
 | `pkmn_add`, `pkmn_edit` (species, level, nature, ability, item, shiny, happiness, name, gender, IV, EV, moves, heal) | yes |
 | `next_encounter` (species + shiny) | yes |
 | `sort_boxes` | yes, but only on the overworld, not while a PC box is open |
-| `speed` | no: Uranium has no speed-up. The command returns "Not available in Uranium". |
-| `use_evo_item` | no: the evolution blocks have no `item_id`, so the app shows no "Use" button. |
+| `speed` | yes, 1x to 5x. Not on the title or online screens. |
+| `use_evo_item` | yes |
 
 Commands only run from `Scene_Map#update` (the overworld), not in battles, menus or
 online screens. The exception is `battle_use` (items and balls, from `game/shared/DualScreenItems.rb`). Turn walk-through-walls off before saving.

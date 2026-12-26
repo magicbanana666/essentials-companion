@@ -2,6 +2,7 @@
 # java -jar jruby-complete.jar tools/test_plugins.rb   (normal ruby works too)
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
+SHARED = File.expand_path("../game/shared", __dir__)
 Dir.chdir(Dir.mktmpdir)   # the plugins write DualScreen/boot.txt on load
 
 class Scene_Map; def update; end; end
@@ -13,7 +14,9 @@ def pbGenerateWildPokemon(*a); nil; end
 module PluginManager; def self.runPlugins; :plugins_ran; end; end
 
 load File.join(GAME, "DualScreenExport.rb")
+load File.join(SHARED, "DualScreenBattle.rb")
 load File.join(GAME, "DualScreenCheats.rb")
+load File.join(SHARED, "DualScreenField.rb")
 
 # hooks are there after loading
 $exported = 0

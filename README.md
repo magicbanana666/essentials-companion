@@ -7,10 +7,10 @@ Supported games:
 | Game | Engine | Tabs |
 |---|---|---|
 | **Pokémon Fire Ash** 3.7 | Essentials v19.1 | everything below, plus a 16:9 widescreen mode for the game |
-| **Pokémon Infinite Fusion** 6.x | Essentials v19 fork | Battle, Route, Map, Team, Bag, PC, Cheats, PokeEditor (fusions shown with head + body) |
-| **Pokémon Uranium** 1.4.x | Essentials v16/17 | Battle, Route, Map, Team, Bag, PC, Cheats, PokeEditor (incl. the Nuclear type) |
+| **Pokémon Infinite Fusion** 6.x | Essentials v19 fork | Battle, Route, Map, Team, Bag, PC, Cheats, PokeEditor, Region guide, Badges, Dex, Nuzlocke, Shiny hunt (fusions shown with head + body) |
+| **Pokémon Uranium** 1.4.x | Essentials v16/17 | Battle, Route, Map, Team, Bag, PC, Cheats, PokeEditor, Region guide, Badges, Dex, Nuzlocke, Shiny hunt (incl. the Nuclear type) |
 
-**One app for all of them.** Each game gets a small in-game plugin. The plugin tells the app which game is running and what it supports; the app switches to that game's folder by itself and only shows the tabs that game has (the guide, badge case and widescreen are Fire Ash only). Open the app outside a game and it shows the game you played last. You can still pin a folder by hand in ⚙ Settings.
+**One app for all of them.** Each game gets a small in-game plugin. The plugin tells the app which game is running and what it supports; the app switches to that game's folder by itself and only shows the tabs that game has (the walkthrough and widescreen are Fire Ash only). Open the app outside a game and it shows the game you played last. You can still pin a folder by hand in ⚙ Settings.
 
 > Fan project. Not affiliated with Nintendo, Game Freak, The Pokémon Company or the teams behind these games.
 > **No game files are included** - you need your own copy of each game.
@@ -45,16 +45,18 @@ The header shows the location, badges, money, day/night, Pokédex progress and t
 
 For all games (`game/shared`):
 
+* `DualScreenProgress.rb` – reads all maps once (a few per frame while you stand still, then cached in `DualScreen/progress_cache.dat`) and writes `progress_index.json` (what exists per map, which maps connect, the gym leaders and Elite Four with their teams) and `progress.json` (what is open now, what story progress just opened, visited maps) for the region guide.
+* `DualScreenTrack.rb` – Pokédex data (`dex.json`, built a few species per frame once and cached), the shiny hunt counter (`hunt.json`: wild encounters per species, loads, shiny log, odds) and the Nuzlocke tracker (`nuzlocke.json`: encounters/gifts per area, deaths, per save). Its own memory is `DualScreen/track.dat`.
+* `DualScreenBattle.rb` – the extra battle info: damage, turn order, catch chances, foe details. Fire Ash and Infinite Fusion; Uranium has its own in `game/uranium`.
+* `DualScreenField.rb` – what the app can do on the overworld: PC anywhere, use / give / teach items, wild pin and alerts, level cap. Fire Ash and Infinite Fusion; Uranium has its own in `game/uranium`.
 * `DualScreenRebattle.rb` - battle trainers again (*Cheats > Trainers*). Talk to a trainer you have beaten and the game asks "Battle again?". Gym leaders too, story battles and evil teams not. With *Trainers grow* on, their team comes up to your level, evolves and learns better moves; a first battle is never changed.
 * `DualScreenItems.rb` - use items from the app. In battle the item or ball goes as soon as you can pick a command.
-* `DualScreenSpriteFix.rb` (Fire Ash) - after a battle on JoiPlay, the picture of people on the map, or your own on the bike, can come out empty (invisible). This checks for that and loads it again. Logs to `DualScreen/sprites_fixed.txt`.
 
 Fire Ash:
 
 * `DualScreenExport.rb` – writes the game state to `DualScreen/*.json` inside the game folder.
+* `DualScreenSpriteFix.rb` – after a battle on JoiPlay, the picture of people on the map, or your own on the bike, can come out empty (invisible). This checks for that and loads it again. Logs to `DualScreen/sprites_fixed.txt`.
 * `DualScreenCheats.rb` – executes cheat / editor commands from the app (only while you walk on the overworld) and writes the data lists for the editor.
-* `DualScreenTrack.rb` – Pokédex data (`dex.json`, built a few species per frame once and cached), the shiny hunt counter (`hunt.json`: wild encounters per species, loads, shiny log, odds) and the Nuzlocke tracker (`nuzlocke.json`: encounters/gifts per area, deaths, per save). Its own memory is `DualScreen/track.dat`.
-* `DualScreenProgress.rb` – reads all maps once (a few per frame while you stand still, then cached in `DualScreen/progress_cache.dat`) and writes `progress_index.json` (what exists per map) and `progress.json` (what is open now, what story progress just opened, visited maps) for the region guide. Uses only RMXP data with fallbacks for older Essentials, so it can be added to the other games too.
 * `WideScreen.rb` – renders the overworld at 682×384 (16:9) instead of 512×384, so you *see more* instead of stretching. Menus switch to 4:3 behind a fade; battles stay exactly as designed in the centre with the sides filled by a blurred copy of the battle background. The Poké Mart buy/sell screens are shown centred at 4:3 with the map dimmed at the sides. On maps that pack several interiors side by side (separated by a black filler tile, e.g. the Poké Mart map), everything outside the room you are in is blacked out, so the wider view never shows the neighbouring room. Battle intros, the VS screen and the Fly animation fill the whole width too. Disable it by creating an empty file `DualScreen/no_widescreen` in the game folder.
 
 Problems in a plugin are logged to `DualScreen/error.txt` / `widescreen_error.txt` and don't stop the game.
@@ -80,7 +82,7 @@ Game (JoiPlay, top screen)                     Companion app (bottom screen)
 |---|---|---|
 | Fire Ash | `game/fireash/*.rb` | inject into `Data/Scripts.rxdata`, together with `game/shared/*.rb`, see below |
 | Infinite Fusion | `game/infinitefusion/DualScreenCompanion.rb` | copy it and `game/shared/*.rb` to `Data/Scripts/998_ZZ_DualScreen/` - see [game/infinitefusion/INSTALL.md](game/infinitefusion/INSTALL.md) |
-| Uranium | `game/uranium/DualScreenCompanion.rb` | `python tools/uranium_install.py "<Uranium folder>"` unpacks `Uranium.rgssad` and injects the plugin - see [game/uranium/INSTALL.md](game/uranium/INSTALL.md) |
+| Uranium | `game/uranium/*.rb` | `python tools/uranium_install.py "<Uranium folder>"` unpacks `Uranium.rgssad` and injects the plugin with the files it needs from `game/shared` - see [game/uranium/INSTALL.md](game/uranium/INSTALL.md) |
 
 Fire Ash (Python 3 with `pip install rubymarshal`):
 
@@ -90,16 +92,18 @@ cp "Fire Ash/Data/Scripts.rxdata" "Fire Ash/Data/Scripts_backup.rxdata"
 
 python tools/inject_script.py "Fire Ash/Data/Scripts.rxdata" "Fire Ash/Data/Scripts.rxdata" \
     DualScreenExport game/fireash/DualScreenExport.rb \
+    DualScreenBattle game/shared/DualScreenBattle.rb \
     DualScreenCheats game/fireash/DualScreenCheats.rb \
+    DualScreenField  game/shared/DualScreenField.rb \
+    DualScreenProgress game/shared/DualScreenProgress.rb \
+    DualScreenTrack  game/shared/DualScreenTrack.rb \
     WideScreen       game/fireash/WideScreen.rb \
-    DualScreenProgress game/fireash/DualScreenProgress.rb \
-    DualScreenTrack  game/fireash/DualScreenTrack.rb \
     DualScreenRebattle game/shared/DualScreenRebattle.rb \
     DualScreenItems  game/shared/DualScreenItems.rb \
     DualScreenSpriteFix game/fireash/DualScreenSpriteFix.rb
 ```
 
-The tool inserts the scripts right before `Main` (re-running it replaces them) and verifies the result. To undo, restore your backup.
+The order matters. The tool inserts the scripts right before `Main` (re-running it replaces them) and verifies the result. To undo, restore your backup.
 
 ### 2. Install the app
 
@@ -132,8 +136,9 @@ A local signing key (`app/companion.keystore`, git-ignored) is generated on the 
 
 * `tools/extract_scripts.py` – dump `Scripts.rxdata` / `PluginScripts.rxdata` to `.rb` files for reading.
 * `tools/uranium_install.py` – unpacks `Uranium.rgssad` (RGSSAD v1) and injects the Uranium plugin.
-* `tools/test_plugins.rb`, `tools/test_pc_evo.rb`, `tools/test_widescreen.rb`, `tools/test_progress.rb`, `tools/test_track.rb` – stub tests for the Fire Ash plugins outside the game. Run with JRuby or MRI (`java -jar jruby.jar tools/test_plugins.rb`).
+* `tools/test_plugins.rb`, `tools/test_pc_evo.rb`, `tools/test_widescreen.rb`, `tools/test_progress.rb`, `tools/test_battle.rb`, `tools/test_field.rb`, `tools/test_track.rb` – stub tests for the Fire Ash and shared plugins outside the game. Run with JRuby or MRI (`java -jar jruby.jar tools/test_plugins.rb`).
 * `tools/test_if_plugin.rb` – stub test for the Infinite Fusion plugin (exports, a fused Pokémon, battle, commands).
+* `tools/test_track_old.rb` – `DualScreenTrack.rb` against the old API. Uranium's files have to work on Ruby 1.8: JRuby 1.7 can do that (`java -jar jruby-complete-1.7.27.jar --1.8 tools/test_track_old.rb`).
 * `tools/test_items.rb` - stub test for `DualScreenItems.rb`; add `uranium` to run it against the old API.
 * `tools/test_spritefix.rb` - stub test for `DualScreenSpriteFix.rb`.
 * Tested with Fire Ash 3.7, Infinite Fusion 6.9.3 and Uranium 1.4.1 in JoiPlay 1.22 (RPG Maker plugin) on an AYN Thor (Android 13).
@@ -142,7 +147,7 @@ A local signing key (`app/companion.keystore`, git-ignored) is generated on the 
 
 * Cheats and editor changes are applied when you are walking on the overworld (not in menus or battles). Only items work in battle. Save in-game to keep them.
 * Infinite Fusion: game speed uses the game's own speed-up (max 3×). Seen/caught counts are per base species.
-* Uranium: no game speed. Uranium's online features are not touched by the plugin.
+* Uranium: game speed goes up to 5×. Uranium's online features are not touched by the plugin.
 * Adding another Essentials game: write a plugin that produces the same JSON with its own `game_id` and `features`; add its name to `GAMES` in `app/assets/www/index.html`.
 
 ## License

@@ -1248,8 +1248,22 @@ function features() {
 }
 const has = f => features().has(f);
 const NAV_FEATURE = { home: 'home', route: 'route', map: 'map', team: 'team', bag: 'bag', badges: 'badges', guide: 'guide', cheats: 'cheats', dex: 'dex' };
+// Kanto and Hoenn are one game_id, but separate games with their own saves
+const isHoenn = () => /hoenn/i.test(STATE?.game || STATIC?.game || '');
+const gameKey = () => (gameId() || 'fireash') + (isHoenn() ? '-hoenn' : '');
+// localStorage key for things that belong to one game; Fire Ash keeps the plain names it always had
+const gk = k => gameKey() === 'fireash' ? k : k + ':' + gameKey();
+let perGame = null;
+function loadPerGame() {
+  if (!gameId() || perGame === gameKey()) return;
+  perGame = gameKey();
+  capMode = localStorage.getItem(gk('capMode')); capManual = Number(localStorage.getItem(gk('capManual')) || 50); capInfo = capSent = null;
+  try { HUNTS = JSON.parse(localStorage.getItem(gk('hunts'))) || { list: [] }; } catch (e) { HUNTS = { list: [] }; }
+  leadersByGen = null; LOCS = null; bossFor = '';
+}
 let lastFeatureKey = '';
 function applyProfile() {
+  loadPerGame();
   const key = gameId() + '|' + [...features()].sort().join(',');
   if (key === lastFeatureKey) return false;
   lastFeatureKey = key;
@@ -1669,6 +1683,8 @@ function evoReq(e) {
   else if (m === 'CriticalHits') r = [`Land ${P} critical hits in one battle`, 'Crits'];
   else if (m === 'DamageDone') r = [`Take ${P}+ damage, then a special event`, 'Event'];
   else if (m === 'Kubfu') r = ['Special event', 'Event'];
+  else if (m === 'TypeNuclear') r = [`Level ${P} with a Nuclear-type Pokémon in your party`, `Lv ${P}*`];
+  else if (m === 'Seikamater') r = [`Level 45 (female), holding ${I}`, 'Hold ' + e.param];
   else r = [`${esc(m)}${e.param != null ? ' ' + P : ''}`, m];
   return r;
 }
@@ -1874,6 +1890,10 @@ function parseGuide(text) {
   }
   if (cur.lines.join('').trim()) secs.push(cur);
   secs.forEach((s, i) => { s.i = i; s.text = s.lines.join('\n').trim(); s.key = norm(s.title); delete s.lines; });
+  // names come back in other regions (four times Route 7), so each chapter gets its own "done" key.
+  // The first one keeps the plain title: that's how it was stored before.
+  const used = {};
+  for (const s of secs) { const n = used[s.title] = (used[s.title] || 0) + 1; s.dk = n === 1 ? s.title : s.title + '#' + n; }
   return secs;
 }
 async function loadGuide(idx) {
@@ -1960,6 +1980,31 @@ function currentPlaceNames() {
   out.push(String(STATE.map.name).replace(/\s+(Gym|Pok[eé]mon Cent(er|re)|Mart|House.*|\d+F|B\d+F)$/i, ''));
   return [...new Set(out.map(norm).filter(Boolean))];
 }
+// Region you are in. Houses and gates often have no spot on the town map: keep the last one then.
+let lastRegion = null;
+function curRegion() {
+  const r = STATE?.map?.pos?.region;
+  if (r !== undefined && r !== null) lastRegion = [gameId(), r];
+  return lastRegion && lastRegion[0] === gameId() ? lastRegion[1] : null;
+}
+// Region number of a part of the walkthrough ("THE KANTO REGION"), -1 when it has none (Journeys)
+const genRegion = gen => (STATIC?.regions || []).findIndex(r => r?.name && norm(gen).includes(norm(r.name)));
+// Is this chapter about the place with that name in this region? A later part of the story can come
+// back to an old place: that chapter counts once you got that far, but never when that later region
+// has a place with the same name itself.
+function chapterFits(s, region) {
+  if (region === null || region === undefined || region < 0 || !s.gen || !STATIC?.regions) return true;
+  const g = genRegion(s.gen);
+  if (g === region) return true;
+  if (g >= 0 && STATIC.regions[g].points?.some(p => norm(p.name) === s.key)) return false;
+  const been = new Set();
+  if (PINDEX) for (const id of visitedSet()) { const p = PINDEX.maps[id]?.p; if (p) been.add(p[0]); }
+  return been.has(g >= 0 ? g : STATIC.regions.findIndex(r => r?.name === 'Alola'));
+}
+function chaptersFor(secs, names, region) {
+  const fits = secs.filter(s => !s.isGen && chapterFits(s, region)), hits = fits.filter(s => names.includes(s.key));
+  return hits.length ? hits : fits.filter(s => names.some(n => n.length > 4 && s.key.startsWith(n) && !/^\d/.test(s.key.slice(n.length))));
+}
 function hl(t, q) {
   t = esc(t);
   if (!q) return t;
@@ -1969,10 +2014,10 @@ function speciesByName(name) {
   const n = norm(name.replace(/\(.*?\)/g, ''));
   return SPECIES_BY_NAME[n] || null;
 }
-function miniMon(name, extra = '') {
+function miniMon(name, extra = '', icon = null) {   // icon: for a fusion, those aren't in the species list
   const sp = speciesByName(name);
   const st = sp ? dexState(sp.base) : 'unseen';
-  return `<div class="m"${sp ? ` data-dex="${esc(sp.id)}"` : ''}>${sp ? `<div class="icon s32" style="background-image:url('${img(sp.icon)}')"></div>` : ''}${dexMark(st)}<span>${esc(name)}</span>${extra}</div>`;
+  return `<div class="m"${sp ? ` data-dex="${esc(sp.id)}"` : ''}>${sp ? `<div class="icon s32" style="background-image:url('${img(icon || sp.icon)}')"></div>` : icon ? `<div class="icon s32" style="background-image:url('${img(icon)}')"></div>` : ''}${sp ? dexMark(st) : ''}<span>${esc(name)}</span>${extra}</div>`;
 }
 const LV_RE = /^(.+?)\s+LV\.?\s*(\d+)(?:\s*[x×]\s*(\d+))?\s*(.*)$/i;
 const PRICE_RE = /^(.+?)\s+-\s+₽?\$?([\d,.]+)\s*$/;
@@ -2075,10 +2120,10 @@ function toggleDone(title) { const s = doneSet(); s.has(title) ? s.delete(title)
 function sectionHtml(s, secs, q) {
   const prev = secs.slice(0, s.i).reverse().find(x => !x.isGen), next = secs.slice(s.i + 1).find(x => !x.isGen);
   const inGen = secs.filter(x => !x.isGen && x.gen === s.gen), pos = inGen.indexOf(s) + 1;
-  const here = currentPlaceNames().includes(s.key), done = doneSet().has(s.title);
+  const here = currentPlaceNames().includes(s.key) && chapterFits(s, curRegion()), done = doneSet().has(s.dk);
   return `<div class="gsec"><div class="ghead"><div class="gt"><h2>${esc(s.title)}</h2>
       <div class="gsub">${esc(s.gen || 'General')}${pos ? ' · chapter ' + pos + ' / ' + inGen.length : ''}${here ? '<span class="here">YOU ARE HERE</span>' : ''}</div></div>
-      <button class="done-btn${done ? ' on' : ''}" data-done="${esc(s.title)}">${done ? '✓ Done' : 'Mark done'}</button></div>
+      <button class="done-btn${done ? ' on' : ''}" data-done="${esc(s.dk)}">${done ? '✓ Done' : 'Mark done'}</button></div>
     ${richSection(s.text, q)}
     <div class="gnav">${prev ? `<button class="btn" data-s="${prev.i}">‹ ${esc(prev.title)}</button>` : '<span></span>'}${next ? `<button class="btn primary" data-s="${next.i}">${esc(next.title)} ›</button>` : ''}</div></div>`;
 }
@@ -2118,15 +2163,14 @@ async function renderGuide() {
     if (guideOpen !== null) show = [secs[guideOpen]];
     else if (guideAuto) {
       const names = currentPlaceNames();
-      show = secs.filter(s => names.includes(s.key));
-      if (!show.length) show = secs.filter(s => names.some(n => n.length > 4 && s.key.startsWith(n)));
+      show = chaptersFor(secs, names, curRegion());
     }
     if (show.length) {
       html = (guideOpen === null && show.length > 1 ? `<div class="sub2">${show.length} parts for ${esc(STATE?.map?.name || '')}</div>` : '')
         + show.map(s => sectionHtml(s, secs, '')).join('<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">');
     } else {
       // chapter index grouped per generation/region, with progress and the current location highlighted
-      const done = doneSet(), here = currentPlaceNames();
+      const done = doneSet(), names = currentPlaceNames(), isHere = s => names.includes(s.key) && chapterFits(s, curRegion());
       const gens = [];
       for (const s of secs) {
         if (s.isGen) continue;
@@ -2134,11 +2178,11 @@ async function renderGuide() {
         if (!g) gens.push(g = { gen: s.gen, list: [] });
         g.list.push(s);
       }
-      const curGen = gens.find(g => g.list.some(s => here.includes(s.key)))?.gen;
+      const curGen = gens.find(g => g.list.some(isHere))?.gen;
       html = `<div class="sub2">${guideAuto ? 'No chapter found for your current location. ' : ''}Pick a chapter:</div>` + gens.map(g => {
-        const d = g.list.filter(s => done.has(s.title)).length;
+        const d = g.list.filter(s => done.has(s.dk)).length;
         return `<details class="ggen"${g.gen === curGen || gens.length === 1 ? ' open' : ''}><summary>${esc(g.gen || 'General')}<span class="cnt">${d}/${g.list.length} done</span></summary>
-          <div class="gindex">${g.list.map(s => `<button data-s="${s.i}" class="${done.has(s.title) ? 'done' : ''}${here.includes(s.key) ? ' cur' : ''}">${esc(s.title)}</button>`).join('')}</div></details>`;
+          <div class="gindex">${g.list.map(s => `<button data-s="${s.i}" class="${done.has(s.dk) ? 'done' : ''}${isHere(s) ? ' cur' : ''}">${esc(s.title)}</button>`).join('')}</div></details>`;
       }).join('');
     }
   }
@@ -2162,15 +2206,15 @@ function showGuideDoc(doc) {
   const el = document.getElementById('v-guide'); el.innerHTML = ''; el._html = null; el.scrollTop = 0; renderGuide();
 }
 // Open the walkthrough chapter for a place; with a hint (e.g. "Mewtwo") prefer the chapter that mentions it.
-async function openWalkthrough(place, hint) {
+async function openWalkthrough(place, hint, region) {
+  if (!(region >= 0)) region = curRegion();     // places without a spot on the town map
   guideDoc = 0; localStorage.setItem('guideDoc', 0);
   document.getElementById('v-guide').innerHTML = '';
   let pick = null;
   try {
-    const secs = (await loadGuide(0)).secs, k = norm(place);
-    const hits = secs.filter(s => s.key === k).concat(secs.filter(s => s.key !== k && k.length > 4 && s.key.startsWith(k)));
+    const hits = chaptersFor((await loadGuide(0)).secs, [norm(place)], region);
     const h = hint && hint.toLowerCase();
-    pick = (h && hits.find(s => s.text.toLowerCase().includes(h))) || hits.find(s => !doneSet().has(s.title)) || hits[hits.length - 1];
+    pick = (h && hits.find(s => s.text.toLowerCase().includes(h))) || hits.find(s => !doneSet().has(s.dk)) || hits[hits.length - 1];
   } catch (e) { }
   guideOpen = pick ? pick.i : null; guideAuto = !pick; guideQuery = '';
   if (view !== 'guide') setView('guide'); else renderGuide();
@@ -2220,12 +2264,17 @@ function pointName(p) {
   const pt = STATIC?.regions?.[p[0]]?.points?.find(q => q.x === p[1] && q.y === p[2]);
   return pt?.name || null;
 }
+// A few maps sit on the square of their neighbour (Route 4 on Mt. Moon): the map's own name wins
+function ownPoint(r, name) {
+  const k = norm(name);
+  return STATIC?.regions?.[r]?.points?.find(q => norm(q.name) === k)?.name || null;
+}
 function buildLocs() {
   const key = lastPIndexGen + '|' + lastStaticGen;
   if (LOCS && locsFor === key) return;
   locsFor = key; LOCS = {}; MAP_LOC = {}; SQ_LOC = {};
   for (const [id, m] of Object.entries(PINDEX.maps)) {
-    const p = m.p, nm = (p && pointName(p)) || m.n, k = p ? p[0] + '|' + nm : 'm:' + id;
+    const p = m.p, nm = (p && (ownPoint(p[0], m.n) || pointName(p))) || m.n, k = p ? p[0] + '|' + nm : 'm:' + id;
     const loc = LOCS[k] || (LOCS[k] = { key: k, name: nm, region: p ? p[0] : -1, maps: [] });
     if (p) SQ_LOC[p.join(',')] = loc;
     loc.maps.push(Number(id)); MAP_LOC[id] = loc;
@@ -2247,6 +2296,7 @@ function locCounts(loc) {
   let open = 0, unexplored = 0, locked = 0;
   const vis = visitedSet(), cur = STATE?.map?.id;
   for (const id of loc.maps) {
+    if (!mapCounts(loc, id)) continue;
     const been = vis.has(id) || id === cur;
     for (const e of openOf(id)) { const ev = evOf(id, e); if (ev && kindOk(ev)) been ? open++ : unexplored++; }
     for (const e of PROG?.locked?.[id] || []) { const ev = evOf(id, e); if (ev && kindOk(ev)) locked++; }
@@ -2255,6 +2305,27 @@ function locCounts(loc) {
 }
 let _vis = null, _visFor = null;
 const visitedSet = () => { if (_visFor !== PROG) { _visFor = PROG; _vis = new Set((PROG?.visited || []).map(Number)); } return _vis; };
+// Maps you have not entered, but that you can walk into from where you have been, inside the same
+// place. Games also have test maps and maps of a later story on the same square; those aren't here.
+let _near = null, _nearFor = '';
+function nearMaps() {
+  const key = lastProgT + '|' + locsFor;
+  if (_near && _nearFor === key) return _near;
+  _near = new Set(); _nearFor = key;
+  const L = PINDEX.links; if (!L) return _near;
+  const vis = visitedSet(), cur = STATE?.map?.id, todo = [...vis]; if (cur && !vis.has(cur)) todo.push(cur);
+  while (todo.length) {
+    const a = todo.pop(), been = vis.has(a) || a === cur;
+    for (const b of L[a] || []) {
+      if (vis.has(b) || b === cur || _near.has(b) || !MAP_LOC[b]) continue;
+      if (been ? !locVisited(MAP_LOC[b], vis) : MAP_LOC[a] !== MAP_LOC[b]) continue;
+      _near.add(b); todo.push(b);
+    }
+  }
+  return _near;
+}
+// false for a map that only shares the square of a place you have been to
+const mapCounts = (loc, id) => !PINDEX.links || visitedSet().has(id) || id === STATE?.map?.id || nearMaps().has(id) || !locVisited(loc, visitedSet());
 const locVisited = (loc, vis) => loc.maps.some(id => vis.has(id)) || (STATE && loc.maps.includes(STATE.map.id));
 
 // "Go back" alerts, kept per save file
@@ -2319,7 +2390,7 @@ const KIND_ORDER_JS = { trainer: 0, static: 1, gift: 2, giftitem: 3, item: 4, hi
 function locBody(loc, newKeys) {
   let html = '';
   const cur = STATE?.map?.id;
-  const groups = loc.maps.map(id => [id, openOf(id).map(e => evOf(id, e)).filter(e => e && kindOk(e))]).filter(g => g[1].length);
+  const groups = loc.maps.filter(id => mapCounts(loc, id)).map(id => [id, openOf(id).map(e => evOf(id, e)).filter(e => e && kindOk(e))]).filter(g => g[1].length);
   const vs = visitedSet(), rank = id => id === cur ? 0 : vs.has(id) ? 1 : 2;
   groups.sort((a, b) => rank(a[0]) - rank(b[0]) || a[0] - b[0]);
   for (const [id, evs] of groups) {
@@ -2336,7 +2407,7 @@ function locBody(loc, newKeys) {
   const c = locCounts(loc);
   if (!html) html = '<div class="rg-more">Nothing left to do here' + (regionKinds !== 'all' ? ' (with this filter)' : '') + '.</div>';
   if (c.locked) html += `<div class="rg-more">+${c.locked} more later in the story</div>`;
-  if (!gameId() || has('guide')) html += `<div style="margin-top:6px"><button class="btn" data-walk="${esc(loc.name)}">Walkthrough: ${esc(loc.name)} ›</button></div>`;
+  if (!gameId() || has('guide')) html += `<div style="margin-top:6px"><button class="btn" data-walk="${esc(loc.name)}" data-reg="${loc.region}">Walkthrough: ${esc(loc.name)} ›</button></div>`;
   return html;
 }
 const regionName = r => r < 0 ? 'Other places' : (STATIC?.regions?.[r]?.name || 'Region ' + (r + 1));
@@ -2381,7 +2452,7 @@ function renderRegion() {
     const rn = loc.region >= 0 && loc.region !== here?.region ? ' · ' + esc(regionName(loc.region)) : '';
     const hint = evs[0].l.replace(/ (Lv|×|Egg).*$/, '').split(' ').pop();
     return `<div class="row"><div class="tx"><b>${esc(loc.name)}</b>${rn}<small>${evs.map(e => esc(e.l)).join(' · ')}</small></div>
-      <button class="btn" data-show="${esc(loc.key)}">Show</button>${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-hint="${esc(hint)}">Guide</button>` : ''}
+      <button class="btn" data-show="${esc(loc.key)}">Show</button>${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-reg="${loc.region}" data-hint="${esc(hint)}">Guide</button>` : ''}
       <button class="btn" data-dismiss="${esc(loc.key)}">✕</button></div>`;
   }).join('')}</div>`;
   html = guideTabs() + html;
@@ -2431,7 +2502,7 @@ function bindRegion(body) {
   bindRegionButtons(body);
 }
 function bindRegionButtons(root) {
-  root.querySelectorAll('[data-walk]').forEach(b => b.onclick = () => openWalkthrough(b.dataset.walk, b.dataset.hint));
+  root.querySelectorAll('[data-walk]').forEach(b => b.onclick = () => openWalkthrough(b.dataset.walk, b.dataset.hint, Number(b.dataset.reg)));
 }
 
 /* Missed important
@@ -2444,12 +2515,12 @@ if (!MI_KINDS[miKind]) miKind = 'all';
 function missedList() {
   const vis = visitedSet(), cur = STATE?.map?.id, have = new Set(PROG.imp?.have || []), miss = [], gone = [], seen = new Set();
   const add = (list, id, e, cat) => {
-    const loc = MAP_LOC[id];
-    if (!loc || !e || !locVisited(loc, vis)) return;
+    const loc = MAP_LOC[id], been = vis.has(Number(id)) || Number(id) === cur;
+    if (!loc || !e || !(been || nearMaps().has(Number(id)))) return;
     const k = loc.key + '|' + (e.it || e.l);
     if (seen.has(k)) return;
     seen.add(k);
-    list.push({ loc, id: Number(id), e, cat, been: vis.has(Number(id)) || Number(id) === cur, have: !!e.it && have.has(e.it) });
+    list.push({ loc, id: Number(id), e, cat, been, have: !!e.it && have.has(e.it) });
   };
   // entered maps first, so a double keeps the row you can find easiest
   const byBeen = o => Object.entries(o || {}).sort((a, b) => vis.has(Number(b[0])) - vis.has(Number(a[0])));
@@ -2460,7 +2531,8 @@ function missedList() {
     const e = PINDEX.maps[id]?.im?.[i];
     if (e && (e.c === 'tm' || e.c === 'key') && !have.has(e.it) && vis.has(Number(id))) add(gone, id, e, e.c);
   }
-  return { miss: miss.filter(m => !(m.have && (m.cat === 'tm' || m.cat === 'key'))), extra: miss.filter(m => m.have && (m.cat === 'tm' || m.cat === 'key')), gone };
+  const want = miss.filter(m => !(m.have && (m.cat === 'tm' || m.cat === 'key')));
+  return { miss: want.filter(m => m.been), near: want.filter(m => !m.been), extra: miss.filter(m => m.have && (m.cat === 'tm' || m.cat === 'key')), gone };
 }
 function guideTabs() {
   if (!PINDEX || !PROG?.imp) return '';
@@ -2488,7 +2560,7 @@ function missedGroups(rows) {
   const rank = l => l.key === here?.key ? 0 : l.region === here?.region ? 1 : 2;
   return [...by.values()].sort((a, b) => rank(a.loc) - rank(b.loc) || a.loc.region - b.loc.region || a.loc.name.localeCompare(b.loc.name))
     .map(({ loc, rows }) => `<div class="mi-loc"><div class="h"><b>${esc(loc.name)}</b>${loc.key === here?.key ? '<span class="chip on">you are here</span>' : loc.region !== here?.region ? `<span class="chip">${esc(regionName(loc.region))}</span>` : ''}
-      ${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-hint="${esc(rows[0].e.l.split(' ')[0])}">Guide</button>` : ''}</div>
+      ${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-reg="${loc.region}" data-hint="${esc(rows[0].e.l.split(' ')[0])}">Guide</button>` : ''}</div>
       ${rows.sort((a, b) => b.been - a.been).map(missedRow).join('')}</div>`).join('');
 }
 function renderMissed() {
@@ -2503,7 +2575,7 @@ function renderMissed() {
   if (!PROG.open || !PINDEX) { setHTML(body, `<div class="empty">Reading the game's maps… ${PROG.building ?? 0}%<br><small>Only the first time, while you stand still.</small></div>`); return; }
   if (!PROG.imp) { setHTML(body, '<div class="empty">Restart the game once: this needs the new game script.</div>'); return; }
   buildLocs();
-  const all = missedList(), pick = l => l.filter(r => miKind === 'all' || r.cat === miKind);
+  const all = missedList(), near = all.near, pick = l => l.filter(r => miKind === 'all' || r.cat === miKind);
   const miss = pick(all.miss), extra = pick(all.extra), gone = pick(all.gone);
   let html = guideTabs() + `<div class="rg-filters">${Object.entries(MI_KINDS).map(([k, l]) => {
     const n = k === 'all' ? all.miss.length : all.miss.filter(r => r.cat === k).length;
@@ -2511,6 +2583,7 @@ function renderMissed() {
   }).join('')}</div>`;
   html += miss.length ? `<div class="rg-sub">Still to get where you have been (${miss.length})</div>` + missedGroups(miss)
     : '<div class="empty">Nothing missed so far.</div>';
+  if (pick(near).length) html += `<div class="rg-sub">Close by, but you haven't been in there yet (${pick(near).length})</div>` + missedGroups(pick(near));
   if (gone.length) html += `<div class="rg-sub">Probably too late (${gone.length})</div><div class="rg-more">Not in your bag, and the story has moved on there.</div>` + missedGroups(gone);
   if (extra.length) html += `<div class="rg-sub">You have it already, but it's still there (${extra.length})</div>` + missedGroups(extra);
   if (setHTML(body, html)) {
@@ -2520,10 +2593,27 @@ function renderMissed() {
 }
 
 /* Badges */
-const BADGE_SHEET = 'Graphics/Pictures/Trainer Card/icon_badges.png';
-const BADGE_ROWS = 9;   // icon_badges.png is 384x432 = 8 badges x 9 regions
+// Badge image of each game: size of one badge, badges per region, and the regions
+function badgeInfo() {
+  if (gameId() === 'infinitefusion') return { sheet: 'Graphics/Pictures/Trainer Card/icon_badges.png', size: 32, regions: isHoenn() ? ['Hoenn'] : ['Kanto', 'Johto'] };
+  if (gameId() === 'uranium') return { sheet: 'Graphics/Pictures/badges.png', size: 48, regions: ['Tandor'] };
+  return { sheet: 'Graphics/Pictures/Trainer Card/icon_badges.png', size: 48, regions: null, rows: 9 };   // Fire Ash: 8 badges x 9 regions
+}
+const useGuideTeams = () => !gameId() || has('guide');
+// Gyms from the game itself (progress_index.json), for games without a walkthrough
+function gamePlan() {
+  const list = PINDEX?.bosses || [], cap = b => ({ name: b.who, who: b.who, n: b.n, place: PINDEX.maps[b.map]?.n || STATIC?.maps?.[b.map]?.name || '',
+    fights: b.fights.map(f => ({ title: f.l, team: f.team })), max: Math.max(...b.fights.flatMap(f => f.team.map(t => t[1]))) });
+  const plan = [];
+  for (const b of list.filter(b => b.b === 'leader').sort((a, b) => a.n - b.n)) if (!plan.some(g => g.n === b.n)) plan.push(cap(b));
+  return plan;
+}
+const gameElite = () => (PINDEX?.bosses || []).filter(b => b.b !== 'leader');
+// First gym whose badge you don't have; Infinite Fusion lets you do some of them in another order
+const nextGym = plan => { const i = plan.findIndex(g => !(STATE?.player?.badge_list || [])[g.n]); return i < 0 ? plan.length : i; };
 let leadersByGen = null;
 async function loadLeaders() {
+  if (!useGuideTeams()) return {};
   if (leadersByGen) return leadersByGen;
   const doc = await loadGuide(0);
   const out = {};
@@ -2592,21 +2682,21 @@ async function renderBoss() {
   const el = document.getElementById('v-boss');
   if (!STATE || !STATIC) { setHTML(el, waiting()); return; }
   let leaders; try { leaders = await loadLeaders(); } catch (e) { leaders = {}; }
-  const r = STATE.map?.pos?.region ?? STATE.player.region, name = STATIC.regions?.[r]?.name, got = badgesIn(r);
+  const r = STATE.map?.pos?.region ?? STATE.player.region, name = STATIC.regions?.[r]?.name, got = useGuideTeams() ? badgesIn(r) : nextGym(gamePlan());
   if (bossFor !== r + '|' + got) { bossFor = r + '|' + got; bossStep = 0; }   // new badge or region: back to the next gym
   const genKey = name && Object.keys(leaders).find(g => norm(g).includes(norm(name)));
-  const plan = genKey ? gymPlan(leaders, genKey) : [];
-  if (!plan.length) { setHTML(el, '<div class="empty">The walkthrough has no gym teams for this region.</div>'); return; }
+  const own = !useGuideTeams(), plan = own ? gamePlan() : genKey ? gymPlan(leaders, genKey) : [];
+  if (!plan.length) { setHTML(el, `<div class="empty">${own ? "Reading the gyms from the game's maps…<br><small>Only the first time, while you stand still.</small>" : 'The walkthrough has no gym teams for this region.'}</div>`); return; }
   const i = Math.max(0, Math.min(plan.length - 1, got + bossStep)), g = plan[i];
   const head = `<div class="bosshead"><button class="btn" data-boss="-1"${i <= 0 ? ' disabled' : ''}>‹</button>
-    <div><b>${g ? esc(g.who) : 'Gym ' + (i + 1)}</b><small>${esc(g?.place || name)} · ${i === got ? 'next gym' : i < got ? 'already beaten' : 'later'} · ${got}/8 badges</small></div>
+    <div><b>${g ? esc(g.who) : 'Gym ' + (i + 1)}</b><small>${esc(g?.place || name)} · ${own ? (STATE.player.badge_list?.[g.n] ? 'already beaten' : i === got ? 'next gym' : 'later') : i === got ? 'next gym' : i < got ? 'already beaten' : 'later'} · ${own ? (STATE.player.badge_list || []).filter(Boolean).length + '/' + plan.length : got + '/8'} badges</small></div>
     <button class="btn" data-boss="1"${i >= plan.length - 1 ? ' disabled' : ''}>›</button></div>`;
   if (!g) { setHTML(el, head + '<div class="empty">The walkthrough has no team for this gym.</div>'); return; }
   const party = STATE.party.map((p, n) => ({ p, n })).filter(x => !x.p.egg);
   const top = Math.max(0, ...party.map(x => x.p.level));
   let html = head + `<div class="summary"><span class="chip${top >= g.max ? ' on' : ''}">Boss up to Lv ${g.max} · yours Lv ${top}</span></div>`;
   for (const f of g.fights) {
-    const foes = f.team.map(([n, lv]) => ({ n, lv, types: speciesByName(n)?.types || [] }));
+    const foes = f.team.map(([n, lv, types, icon]) => ({ n, lv, icon, types: types || speciesByName(n)?.types || [] }));
     const label = f.title.replace(/^.*GYM LEADERS? |^Gym Leader /, '');
     const rows = party.map(x => {
       const ms = foes.map(o => bossMatch(x.p, o));
@@ -2614,13 +2704,13 @@ async function renderBoss() {
     }).sort((a, b) => b.score - a.score);
     const bring = Math.max(1, Math.min(6, Number(f.title.match(/\((\d)v\d/)?.[1]) || foes.length));
     const good = Object.keys(TYPE_EFF).map(t => [t, foes.filter(o => typeEff(t, o.types) > 1).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    html += `<h3>${esc(label)}</h3><div class="card bossteam"><div class="team">${foes.map(o => `<div>${miniMon(o.n, `<small>Lv ${o.lv}</small>`)}<span class="tps">${o.types.map(typeBadge).join('')}</span></div>`).join('')}</div>
+    html += `<h3>${esc(label)}</h3><div class="card bossteam"><div class="team">${foes.map(o => `<div>${miniMon(o.n, `<small>Lv ${o.lv}</small>`, o.icon)}<span class="tps">${o.types.map(typeBadge).join('')}</span></div>`).join('')}</div>
       ${good.length ? `<div class="chartrow"><span class="lbl">Bring</span>${good.map(([t, n]) => typeBadge(t) + (foes.length > 1 ? `<small>${n}/${foes.length}</small>` : '')).join(' ')}</div>` : ''}</div>
       <div class="bossrows">${rows.map((x, k) => `<div class="card bossrow${k < bring ? ' pick' : ''}" data-hpb="${x.n}"><div class="icon s32" style="background-image:url('${img(x.p.icon)}')"></div>
         <div class="bi"><b>${esc(x.p.name)}</b> <small>Lv ${x.p.level}</small>${k < bring ? '<span class="now">BRING</span>' : ''}
         ${x.ms.map((m, j) => { const e = m.best && effLabel(m.best.eff); return `<div class="bm">vs ${esc(foes[j].n)}: ${m.best && m.best.eff ? `<b>${esc(m.best.m.name)}</b>${e ? ` <span class="eff ${e[0]}">${e[1]}</span>` : ''}` : 'no move that hits'}${m.back > 1 ? ' <span class="risk">weak to it</span>' : m.back < 1 ? ' <span class="safe">resists it</span>' : ''}</div>`; }).join('')}</div></div>`).join('')}</div>`;
   }
-  setHTML(el, html + '<div class="sub2" style="margin-top:8px">Teams come from the walkthrough. The advice looks at types, move power and level, not at abilities or the boss\'s moves.</div>');
+  setHTML(el, html + '<div class="sub2" style="margin-top:8px">' + (own ? 'Teams come from the game itself, as they are on your difficulty.' : 'Teams come from the walkthrough.') + ' The advice looks at types, move power and level, not at abilities or the boss\'s moves.</div>');
 }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-boss]');
@@ -2637,27 +2727,29 @@ async function renderBadges() {
   const curRegion = STATE.map?.pos?.region ?? STATE.player.region;
   let leaders = {};
   try { leaders = await loadLeaders(); } catch (e) { }
-  const rows = Math.max(BADGE_ROWS, Math.ceil(list.length / 8));
+  const bi = badgeInfo(), nRows = bi.regions?.length || bi.rows, rows = bi.regions ? nRows : Math.max(nRows, Math.ceil(list.length / 8));
+  const own = useGuideTeams() ? [] : gamePlan();
   // Fire Ash also gives every badge as an item (Badges pocket) – incl. Orange League badges
   const badgeItems = ((STATE.bag || []).find(p => /badge/i.test(p.name))?.items) || [];
   let html = `<div class="summary"><span class="chip on">${badgeItems.length || STATE.player.badges} badges in your case</span>
-    ${hasList ? '' : '<span class="chip warn">Restart Fire Ash once to fill in the region slots below</span>'}</div>`;
+    ${hasList ? '' : '<span class="chip warn">Restart the game once to fill in the region slots below</span>'}</div>`;
   if (badgeItems.length) html += `<div class="breg"><div class="bh"><b>Badge case</b><span class="chip">${badgeItems.length}</span></div>
     <div class="items">${badgeItems.map(it => `<div class="it"><img src="${img(it.icon)}" onerror="this.style.visibility='hidden'"><span>${esc(it.name)}</span></div>`).join('')}</div></div>`;
+  const isCur = r => bi.regions && bi.regions.length === 1 ? r === 0 : r === curRegion;
   for (let r = 0; r < rows; r++) {
     const slots = [...Array(8)].map((_, i) => !!list[r * 8 + i]);
     const got = slots.filter(Boolean).length;
-    const name = STATIC?.regions?.[r]?.name || 'Region ' + (r + 1);
-    if (r >= BADGE_ROWS && !got) continue;
+    const name = bi.regions?.[r] || STATIC?.regions?.[r]?.name || 'Region ' + (r + 1);
+    if (r >= nRows && !got) continue;
     const genKey = Object.keys(leaders).find(g => norm(g).includes(norm(name)));
-    const ls = genKey ? leaders[genKey].filter(l => /gym leader/i.test(l.title)) : [];
-    const others = genKey ? leaders[genKey].filter(l => !/gym leader/i.test(l.title)) : [];
+    const ls = genKey ? leaders[genKey].filter(l => /gym leader/i.test(l.title)) : own.filter(g => g.n >= r * 8 && g.n < r * 8 + 8).flatMap(g => g.fights.map(f => ({ ...f, place: g.place })));
+    const others = genKey ? leaders[genKey].filter(l => !/gym leader/i.test(l.title)) : r === 0 && !useGuideTeams() ? gameElite().flatMap(b => b.fights.map(f => ({ title: f.l, team: f.team, place: PINDEX.maps[b.map]?.n || '' }))) : [];
     const card = l => `<div class="gtr${/iconic/i.test(l.title) ? ' iconic' : ''}"><div class="t">${esc(l.title)} <span style="color:var(--muted);font-weight:400;font-size:11px">· ${esc(l.place)}</span></div>
-      <div class="team">${l.team.map(([n, lv]) => miniMon(n, `<small>Lv ${lv}</small>`)).join('')}</div></div>`;
-    html += `<div class="breg${r === curRegion ? ' cur' : ''}"><div class="bh"><b>${esc(name)}</b>${r === curRegion ? '<span class="chip on">you are here</span>' : ''}
+      <div class="team">${l.team.map(([n, lv, , ic]) => miniMon(n, `<small>Lv ${lv}</small>`, ic)).join('')}</div></div>`;
+    html += `<div class="breg${isCur(r) ? ' cur' : ''}"><div class="bh"><b>${esc(name)}</b>${isCur(r) ? '<span class="chip on">you are here</span>' : ''}
         <span class="chip">${got}/8</span><div class="bprog"><i style="width:${got / 8 * 100}%"></i></div></div>
-      <div class="bslots">${slots.map((on, i) => `<div class="bslot ${on ? 'on' : 'off'}"><i style="background-image:url('${img(BADGE_SHEET)}');background-position:-${i * 48}px -${r * 48}px"></i><small>${i + 1}</small></div>`).join('')}</div>
-      ${ls.length ? `<details class="lw"${r === curRegion ? ' open' : ''}><summary>Gym leaders in the guide (${ls.length})</summary><div class="leaders">${ls.map(card).join('')}</div></details>` : ''}
+      <div class="bslots">${slots.map((on, i) => `<div class="bslot ${on ? 'on' : 'off'}"><i style="background-image:url('${img(bi.sheet)}');background-position:-${i * bi.size}px -${r * bi.size}px;width:${bi.size}px;height:${bi.size}px${bi.size < 48 ? ';zoom:1.5' : ''}"></i><small>${i + 1}</small></div>`).join('')}</div>
+      ${ls.length ? `<details class="lw"${isCur(r) ? ' open' : ''}><summary>Gym leaders${useGuideTeams() ? ' in the guide' : ''} (${ls.length})</summary><div class="leaders">${ls.map(card).join('')}</div></details>` : ''}
       ${others.length ? `<details class="lw"><summary>Elite Four & Champions (${others.length})</summary><div class="leaders">${others.map(card).join('')}</div></details>` : ''}
     </div>`;
   }
@@ -2803,7 +2895,7 @@ let CH = { item: null, qty: 1, add: null, addLv: 50, addShiny: false, enc: null,
 const GROUPS = [
   { id: 'balls', n: true, label: '🔴 All balls' }, { id: 'medicine', n: true, label: '💊 All medicine' },
   { id: 'berries', n: true, label: '🍒 All berries' }, { id: 'battle', n: true, label: '⚔ All battle items' },
-  { id: 'tms', label: '💿 All TMs (TM01–TM135)' }, { id: 'key', label: '🔑 Useful key items' }
+  { id: 'tms', get label() { return gameId() === 'fireash' ? '💿 All TMs (TM01–TM135)' : '💿 All TMs'; } }, { id: 'key', label: '🔑 Useful key items' }
 ];
 let CH_GQTY = 10;
 const giveBtn = g => `<button class="btn primary" data-group="${g.id}" style="flex:1 1 40%;padding:10px 6px">${g.label}${g.n ? ` ×<span class="gq">${CH_GQTY}</span>` : ''}</button>`;
@@ -2852,8 +2944,8 @@ function renderCheats() {
       <div class="rowc" style="margin-top:6px"><input type="number" id="ch-add-lv" value="${CH.addLv}" min="1" max="100" style="width:70px">
         <label class="toggle"><input type="checkbox" id="ch-add-shiny" ${CH.addShiny ? 'checked' : ''}> Shiny</label><span style="flex:1"></span>
         <button class="btn primary" id="ch-add-go" ${add ? '' : 'disabled'}>Add</button></div></div>
-    <div class="card" style="grid-column:1/-1"><h4>⏩ Game speed <span class="sub2" style="margin:0;font-weight:400">same as F7 / AUX, but pick directly</span></h4>
-      <div class="pills" style="margin:0">${[1, 2, 3, 4, 5].map(v => `<button data-speed="${v}" class="${(PERF?.speed || 1) === v ? 'on' : ''}" style="flex:1;font-size:14px;padding:8px 0">${v}×</button>`).join('')}</div></div>
+    <div class="card" style="grid-column:1/-1"><h4>⏩ Game speed <span class="sub2" style="margin:0;font-weight:400">${gameId() === 'fireash' ? 'same as F7 / AUX, but pick directly' : gameId() === 'uranium' ? 'back to 1× when you go online or restart' : ''}</span></h4>
+      <div class="pills" style="margin:0">${[1, 2, 3, 4, 5].slice(0, maxSpeed()).map(v => `<button data-speed="${v}" class="${(PERF?.speed || 1) === v ? 'on' : ''}" style="flex:1;font-size:14px;padding:8px 0">${v}×</button>`).join('')}</div></div>
     <div class="card"><h4>🚫 Repel</h4><div class="rowc"><button class="btn" data-repel="9999">No wild encounters</button><button class="btn" data-repel="0">Off</button></div></div>
     <div class="card" style="grid-column:1/-1"><h4>🗃 Sort PC boxes</h4>
       <div class="sub2" style="margin:0">Puts every boxed Pokémon in order, starting at box 1 (party not touched, eggs last). Also works while a PC box is open.</div>${sortBar()}</div>
@@ -2965,7 +3057,7 @@ const navBtn = v => document.querySelector(`nav button[data-v="${v}"]`);
 const VIEW_META = { nuz: { label: 'Nuzlocke', color: '#4f8a3a', ico: '💀' }, hunt: { label: 'Shiny hunt', color: '#c9a227', ico: '✨' }, boss: { label: 'Next boss', color: '#b8443a', ico: '🏆' } };
 const viewLabel = v => navBtn(v)?.querySelector('span')?.textContent || VIEW_META[v]?.label || (v.charAt(0).toUpperCase() + v.slice(1));
 const viewIcon = v => navBtn(v)?.querySelector('svg')?.outerHTML || (VIEW_META[v] ? `<b style="font-size:22px">${VIEW_META[v].ico}</b>` : '');
-const viewOn = v => { if (v === 'boss') return has('guide'); const b = navBtn(v); return !b || b.style.display !== 'none'; };   // hidden by applyProfile()?
+const viewOn = v => { if (v === 'boss') return has('guide') || (has('progress') && has('badges')); const b = navBtn(v); return !b || b.style.display !== 'none'; };   // hidden by applyProfile()?
 const navColor = v => { const b = navBtn(v); return (b && getComputedStyle(b).getPropertyValue('--c').trim()) || VIEW_META[v]?.color || '#5a6a80'; };
 function moreViews() {
   const out = [], add = v => { if (v && !NAV_MAIN.includes(v) && !NAV_FIXED.includes(v) && !out.includes(v)) out.push(v); };
@@ -3042,6 +3134,7 @@ let homeEdit = false;
 // ow = runs as a command on the overworld (dimmed during battles / with the PC open).
 // "Open a tab" shortcuts are added from the navigation (scCatalog).
 // wild encounters on/off: only when the plugin in the game knows it
+const maxSpeed = () => gameId() === 'infinitefusion' ? 3 : 5;
 const encReady = () => !!FIELD && 'enc_off' in FIELD;
 const encToggle = () => send({ op: 'encounters', on: !!FIELD.enc_off }, FIELD.enc_off ? 'Turning wild encounters on…' : 'Turning wild encounters off…');
 const catchReady = () => !!FIELD && 'catch_all' in FIELD;
@@ -3050,8 +3143,8 @@ const SC_ACTIONS = [
   { id: 'heal', ico: '❤', label: 'Heal party', feat: 'cheats', ow: true, run: () => send({ op: 'heal' }, 'Healing – applies on the overworld…') },
   { id: 'repel', ico: '🚫', label: () => STATE?.player?.repel > 0 ? 'Repel off' : 'Repel', feat: 'cheats', ow: true,
     run: () => send({ op: 'repel', steps: STATE?.player?.repel > 0 ? 0 : 9999 }) },
-  { id: 'speed', ico: '⏩', label: () => 'Speed ' + (PERF?.speed || 1) + '×', feat: 'cheats', ok: () => gameId() !== 'uranium', ow: true,
-    run: () => { const max = gameId() === 'infinitefusion' ? 3 : 5, v = (PERF?.speed || 1) % max + 1; send({ op: 'speed', value: v }, 'Game speed ' + v + '×…'); } },
+  { id: 'speed', ico: '⏩', label: () => 'Speed ' + (PERF?.speed || 1) + '×', feat: 'cheats', ok: () => gameId() !== 'uranium' || has('field'), ow: true,
+    run: () => { const v = (PERF?.speed || 1) % maxSpeed() + 1; send({ op: 'speed', value: v }, 'Game speed ' + v + '×…'); } },
   { id: 'pc_open', ico: '🖥', label: 'PC', feat: 'field', ow: true, run: () => send({ op: 'pc_open' }, 'Opening the PC…') },
   { id: 'pc_items', ico: '📦', label: 'Item storage', feat: 'field', ow: true, run: () => send({ op: 'pc_items' }, 'Opening item storage…') },
   { id: 'enc', ico: '🌿', label: () => FIELD?.enc_off ? 'Wilds: off' : 'Wilds: on', feat: 'field', ok: encReady, ow: true, run: () => encToggle() },
@@ -3184,7 +3277,7 @@ function settingsExtra(el) {
 }
 navSetup();
 
-/* Field actions (Fire Ash) */
+/* Field actions */
 // DualScreen/field.json (written by DualScreenCheats.rb): current wild pin,
 // level cap, alert toggle and the last wild alert (shown here as a toast).
 let FIELD = null, lastFieldT = 0, lastAlertT = null, sheetT = 0;
@@ -3322,7 +3415,7 @@ function itemSheetHtml(it) {
   } else if (d.out) {
     html += `<div class="rowc"><button class="btn primary" data-fsuse="">Use ${esc(it.name)}</button><span class="sub2" style="margin:0">runs in the game</span></div>`;
   }
-  if (d.hold && gameId() === 'uranium') {   // Uranium picks the Pokémon in the game
+  if (d.hold && gameId() === 'uranium' && !has('field')) {   // older plugin: pick the Pokémon in the game
     html += `<div class="rowc"><button class="btn" data-fsgive="">Give to a Pokémon</button></div>`;
   } else if (d.hold) {
     html += `<div class="fslbl">Give to…</div><div class="fsparty">` + party.map(p => {
@@ -3350,10 +3443,17 @@ function openItemSheet(key) {
 function closeItemSheet() { fsheetItem = null; document.getElementById('fsheet')?.classList.remove('open'); }
 
 /* Settings: wild alert banner + level cap */
-let capMode = localStorage.getItem('capMode'),   // null = never chosen here: leave the game's cap alone
-    capManual = Number(localStorage.getItem('capManual') || 50), capInfo = null, capSent = null;
+let capMode = null,   // null = never chosen here: leave the game's cap alone
+    capManual = 50, capInfo = null, capSent = null;
 async function gymCap() {
   if (!STATE || !STATIC) return null;
+  if (!useGuideTeams()) {
+    const plan = gamePlan(), g = plan[nextGym(plan)];
+    if (!plan.length) return null;
+    if (g) return { cap: g.max, who: g.who };
+    const top = gameElite().flatMap(b => b.fights.flatMap(f => f.team.map(t => t[1])));
+    return top.length ? { cap: Math.max(...top), who: 'Elite Four / Champion' } : null;
+  }
   let leaders; try { leaders = await loadLeaders(); } catch (e) { return null; }
   const r = STATE.map?.pos?.region ?? STATE.player.region;
   const name = STATIC.regions?.[r]?.name;
@@ -3374,6 +3474,7 @@ async function wantedCap() {
 let capBusy = false;
 async function syncCap() {
   if (!FIELD || capBusy) return;
+  loadPerGame();
   capBusy = true;
   try {
     const w = await wantedCap();
@@ -3396,18 +3497,18 @@ function fieldSettingsHtml() {
         <button data-capmode="gym" class="${capMode === 'gym' ? 'on' : ''}">Next gym leader</button>
         <button data-capmode="manual" class="${capMode === 'manual' ? 'on' : ''}">Manual</button>
         ${capMode === 'manual' ? `<input type="number" id="f-capn" min="1" max="100" value="${capManual}" style="width:70px">` : ''}</div>
-      <div class="path">${esc(cur)}${capMode === 'gym' ? (capInfo ? ` · next: ${esc(capInfo.who)} (highest Lv ${capInfo.cap})` : ' · reading the gym leaders from the walkthrough…') : ''}</div></label>`;
+      <div class="path">${esc(cur)}${capMode === 'gym' ? (capInfo ? ` · next: ${esc(capInfo.who)} (highest Lv ${capInfo.cap})` : ' · reading the gym leaders…') : ''}</div></label>`;
 }
 function bindFieldSettings(el) {
   const a = el.querySelector('#f-alert');
   if (a) a.onchange = () => send({ op: 'field_alert', on: a.checked }, a.checked ? 'Wild alert on' : 'Wild alert off');
   el.querySelectorAll('[data-capmode]').forEach(b => b.onclick = ev => {
     ev.preventDefault();
-    capMode = b.dataset.capmode; localStorage.setItem('capMode', capMode); capSent = null;
+    capMode = b.dataset.capmode; localStorage.setItem(gk('capMode'), capMode); capSent = null;
     renderSettings(); syncCap().then(() => view === 'set' && !document.activeElement?.matches?.('#f-capn') && renderSettings());
   });
   const n = el.querySelector('#f-capn');
-  if (n) n.onchange = () => { capManual = Number(n.value) || 1; localStorage.setItem('capManual', capManual); capSent = null; syncCap(); };
+  if (n) n.onchange = () => { capManual = Number(n.value) || 1; localStorage.setItem(gk('capManual'), capManual); capSent = null; syncCap(); };
 }
 
 /* all field buttons (one listener, like the evolution / sort buttons) */
@@ -3721,6 +3822,8 @@ function renderTrack() {
 function dexResolve(x) {
   if (!x) return null;
   if (SPECIES_BY_ID[x] || DEX?.species?.[x]) return x;
+  const fusion = String(x).match(/^B(\d+)H(\d+)$/);   // not in the list: show the head
+  if (fusion) return Object.values(SPECIES_BY_ID).find(s => s.num === Number(fusion[2]))?.id || null;
   return speciesByName(String(x))?.id || null;
 }
 // Open a Pokédex entry from anywhere (BACK returns to where you came from)
@@ -3958,12 +4061,12 @@ const NUZ_RES = { caught: ['Caught', 'good'], gift: ['Gift', 'good'], ran: ['Got
 function nuzMon(e, extra = '') {
   const s = speciesInfo(e.sp), r = NUZ_RES[e.res] || [e.res ? esc(e.res) : 'In battle…', ''];
   return `<div class="nuzmon" data-dex="${esc(e.sp)}"><div class="icon s32" style="background-image:url('${img(e.icon || s.icon)}')"></div>
-    <span class="n">${e.shiny ? '<b class="shiny">★</b>' : ''}${esc(s.name)} <small>Lv ${e.lv}</small></span><span class="chip ${r[1]}">${r[0]}</span>${extra}</div>`;
+    <span class="n">${e.shiny ? '<b class="shiny">★</b>' : ''}${esc(e.spn || s.name)} <small>Lv ${e.lv}</small></span><span class="chip ${r[1]}">${r[0]}</span>${extra}</div>`;
 }
 function renderNuz() {
   const el = document.getElementById('v-nuz');
   const bar = `<div class="guidebar trackbar"><button class="btn" data-go="back">‹ BACK</button><span class="dextitle">Nuzlocke</span>${trackOn('hunt') ? '<button class="btn" data-go="hunt">✨ Hunt</button>' : ''}</div>`;
-  if (!trackOn('nuzlocke')) { setHTML(el, bar + `<div class="empty">The Nuzlocke tracker needs the Fire Ash plugin.</div>`); return; }
+  if (!trackOn('nuzlocke')) { setHTML(el, bar + `<div class="empty">The Nuzlocke tracker needs the newest game script.</div>`); return; }
   if (!STATE) { setHTML(el, bar + waiting()); return; }
   if (!nuzIsOn()) {
     setHTML(el, bar + `<div class="card nuzintro"><h4>Nuzlocke mode is off</h4>
@@ -3980,12 +4083,12 @@ function renderNuz() {
   const hname = nuzAreaName(hk);
   if (here?.first) {
     html += `<div class="card nuzhere used"><div class="h"><span class="tag">HERE</span><b>${esc(hname)}</b><span class="chip bad">USED</span></div>
-      ${nuzMon(here.first)}${here.skipped.length ? `<div class="sub2">Not counted: ${here.skipped.map(e => esc(speciesInfo(e.sp).name) + ' (' + (e.why === 'dupe' ? 'dupe' : 'shiny') + ')').join(', ')}</div>` : ''}
+      ${nuzMon(here.first)}${here.skipped.length ? `<div class="sub2">Not counted: ${here.skipped.map(e => esc(e.spn || speciesInfo(e.sp).name) + ' (' + (e.why === 'dupe' ? 'dupe' : 'shiny') + ')').join(', ')}</div>` : ''}
       <button class="btn small" data-nuzback="${esc(hk)}">Give the area back</button></div>`;
   } else {
     html += `<div class="card nuzhere free"><div class="h"><span class="tag">HERE</span><b>${esc(hname)}</b><span class="chip good">FREE</span></div>
       <div class="sub2" style="margin:0">${STATIC?.encounters?.[STATE.map.id] ? 'Your first encounter here counts.' : 'No wild Pokémon on this map - a gift here would count.'}
-      ${here?.skipped?.length ? ' Not counted so far: ' + here.skipped.map(e => esc(speciesInfo(e.sp).name) + ' (' + (e.why === 'dupe' ? 'dupe' : 'shiny') + ')').join(', ') + '.' : ''}</div></div>`;
+      ${here?.skipped?.length ? ' Not counted so far: ' + here.skipped.map(e => esc(e.spn || speciesInfo(e.sp).name) + ' (' + (e.why === 'dupe' ? 'dupe' : 'shiny') + ')').join(', ') + '.' : ''}</div></div>`;
   }
   // rules
   html += `<div class="pills nuzrules"><button data-nuzopt="dupes" class="${o.dupes ? 'on' : ''}">Dupes clause</button><button data-nuzopt="shiny" class="${o.shiny ? 'on' : ''}">Shiny clause</button></div>`;
@@ -3999,7 +4102,7 @@ function renderNuz() {
   }).join('')}</div>`;
   // GRAVEYARD
   html += `<h3>Graveyard <span class="chip">${dead.length}</span></h3>` + (dead.length ? `<div class="grid nuzgrave">${dead.slice().reverse().map(d => `<div class="mon nuzdead" data-dex="${esc(d.sp)}"><div class="ibg"><div class="icon" style="background-image:url('${img(d.icon)}')"></div></div>
-      <div class="info"><div class="nm">✝ ${esc(d.name)}</div><div class="meta">${esc(speciesInfo(d.sp).name)} · Lv ${d.lv}${d.where ? ' · died at ' + esc(d.where) : ''}</div>
+      <div class="info"><div class="nm">✝ ${esc(d.name)}</div><div class="meta">${esc(d.spn || speciesInfo(d.sp).name)} · Lv ${d.lv}${d.where ? ' · died at ' + esc(d.where) : ''}</div>
       ${d.area ? `<div class="meta">from ${esc(nuzAreaName(d.area))}</div>` : ''}</div></div>`).join('')}</div>` : '<div class="sub2">Nobody has fainted yet.</div>');
   // AREAS
   const used = Object.values(areas).filter(a => a.first).sort((a, b) => a.first.t - b.first.t);
@@ -4035,8 +4138,8 @@ function trackSettingsHtml() {
 function bindTrackSettings(el) { const c = el.querySelector('#nuzmode'); if (c) c.onchange = e => nuzSet(e.target.checked); }
 
 /* Shiny hunt */
-let HUNTS = (() => { try { return JSON.parse(localStorage.getItem('hunts')) || { list: [] }; } catch (e) { return { list: [] }; } })();
-const saveHunts = () => localStorage.setItem('hunts', JSON.stringify(HUNTS));
+let HUNTS = { list: [] };   // filled by loadPerGame()
+const saveHunts = () => localStorage.setItem(gk('hunts'), JSON.stringify(HUNTS));
 const activeHunt = () => HUNTS.list.find(h => h.id === HUNTS.active && !h.done) || null;
 const huntBase = sp => SPECIES_BY_ID[sp]?.base || sp;
 function huntCount(h) {
@@ -4067,12 +4170,12 @@ setInterval(() => {
 }, 1000);
 // new entries in the plugin's shiny log: notify, end a phase or finish the hunt
 function huntShinies() {
-  const list = HUNT?.shinies || [], seen = Number(localStorage.getItem('huntShinyT') || 0);
+  const list = HUNT?.shinies || [], seen = Number(localStorage.getItem(gk('huntShinyT')) || 0);
   const maxT = list.reduce((m, s) => Math.max(m, s.t), 0);
-  if (!seen) { localStorage.setItem('huntShinyT', String(maxT || 1)); return; }
+  if (!seen) { localStorage.setItem(gk('huntShinyT'), String(maxT || 1)); return; }
   const fresh = list.filter(s => s.t > seen);
   if (!fresh.length) return;
-  localStorage.setItem('huntShinyT', String(maxT));
+  localStorage.setItem(gk('huntShinyT'), String(maxT));
   const h = activeHunt();
   for (const s of fresh) {
     if (h && huntBase(h.sp) === s.sp) { h.found = { t: s.t, n: huntCount(h), lv: s.lv }; }
@@ -4092,7 +4195,7 @@ let huntNew = { sp: null, method: 'enc' };
 function renderHunt() {
   const el = document.getElementById('v-hunt');
   let html = `<div class="guidebar trackbar"><button class="btn" data-go="back">‹ BACK</button><span class="dextitle">Shiny hunt</span>${trackOn('nuzlocke') ? '<button class="btn" data-go="nuz">Nuzlocke</button>' : ''}</div>`;
-  if (!trackOn('hunt')) { setHTML(el, html + '<div class="empty">The shiny hunt counter needs the Fire Ash plugin.</div>'); return; }
+  if (!trackOn('hunt')) { setHTML(el, html + '<div class="empty">The shiny hunt counter needs the newest game script.</div>'); return; }
   const h = activeHunt();
   if (h) {
     const s = speciesInfo(h.sp), n = huntCount(h), p = shinyP(h.sp), odds = Math.round(1 / p);

@@ -2,6 +2,7 @@
 # java -jar jruby.jar tools/test_field.rb
 require "tmpdir"
 GAME = File.expand_path("../game/fireash", __dir__)
+SHARED = File.expand_path("../game/shared", __dir__)
 Dir.chdir(Dir.mktmpdir)
 
 def check(name, cond); raise "FAIL: #{name}" unless cond; puts "ok  #{name}"; end
@@ -160,7 +161,9 @@ end
 class PokemonEncounters; def choose_wild_pokemon(t, rolls = 1); [:PIDGEY, 3]; end; end
 
 load File.join(GAME, "DualScreenExport.rb")
+load File.join(SHARED, "DualScreenBattle.rb")
 load File.join(GAME, "DualScreenCheats.rb")
+load File.join(SHARED, "DualScreenField.rb")
 DC = DualScreenCheats
 run = ->(c) { DC.run(c) }
 err = ->(c) { begin DC.run(c); nil; rescue => e; e.message; end }

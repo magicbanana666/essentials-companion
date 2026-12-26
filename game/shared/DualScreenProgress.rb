@@ -7,13 +7,18 @@
 #
 # If an open page needs a story switch or variable it's "gated". When one opens on a map
 # you've already been to, the app tells you to go back.
-# Made for Fire Ash (v19), but older Essentials should work too.
+# Same file for Fire Ash, Infinite Fusion (Kanto + Hoenn) and Uranium. Has to load after the
+# companion plugin of the game.
+#
+# Uranium might run on Ruby 1.8, see DualScreenRebattle.rb.
 module DualScreenProgress
   DIR         = (defined?(DualScreenExport::DIR) ? DualScreenExport::DIR : "DualScreen")
   INDEX_FILE  = DIR + "/progress_index.json"
   STATE_FILE  = DIR + "/progress.json"
   CACHE_FILE  = DIR + "/progress_cache.dat"
-  VERSION     = 2
+  VERSION     = 3
+  OLD         = !defined?(GameData)      # Uranium: numbered species and items
+  TIMES       = " \303\227"             # " x2" with the real multiplication sign
   BUDGET      = 0.006      # seconds of map reading per frame while indexing
   CHECK_EVERY = 45         # frames between progress checks once indexed
   # battle facilities, lotteries and shops can be repeated, so they're nothing "to do"
@@ -51,33 +56,80 @@ module DualScreenProgress
     sym.to_s.sub(/_\d+$/, "").split("_").map { |w| w.capitalize }.join(" ")
   end
 
+  # Text from an old game has no encoding, so glue it together as bytes
+  def glue(*parts)
+    OLD ? parts.map { |x| DualScreenExport.bin(x) }.join : parts.join
+  end
+
+  # number of a constant in PBItems, PBSpecies... or nil
+  def old_id(mod, sym)
+    v = mod.const_get(sym.to_s)
+    v.is_a?(Integer) ? v : nil
+  rescue NameError
+    nil
+  end
+
   def item_name(sym)
-    (GameData::Item.get(sym.to_sym).name rescue nil) ||
-      (PBItems.getName(getConst(PBItems, sym.to_sym)) rescue nil) || pretty(sym)
+    return ((id = old_id(PBItems, sym)) ? PBItems.getName(id) : pretty(sym)) if OLD
+    (GameData::Item.get(sym.to_sym).name rescue nil) || pretty(sym)
   end
 
   def species_name(sym)
     s = sym.to_s
+    return ((id = old_id(PBSpecies, s)) ? PBSpecies.getName(id) : pretty(s)) if OLD
     (GameData::Species.get(s.to_sym).name rescue nil) ||
-      (GameData::Species.get(s.sub(/_\d+$/, "").to_sym).name rescue nil) ||
-      (PBSpecies.getName(getConst(PBSpecies, s.sub(/_\d+$/, "").to_sym)) rescue nil) || pretty(s)
+      (GameData::Species.get(s.sub(/_\d+$/, "").to_sym).name rescue nil) || pretty(s)
   end
 
   def move_name(sym)
-    (GameData::Move.get(sym.to_sym).name rescue nil) ||
-      (PBMoves.getName(getConst(PBMoves, sym.to_sym)) rescue nil) || pretty(sym)
+    return ((id = old_id(PBMoves, sym)) ? PBMoves.getName(id) : pretty(sym)) if OLD
+    (GameData::Move.get(sym.to_sym).name rescue nil) || pretty(sym)
   end
 
   def trainer_type_name(sym)
-    (GameData::TrainerType.get(sym.to_sym).name rescue nil) ||
-      (PBTrainers.getName(getConst(PBTrainers, sym.to_sym)) rescue nil) || pretty(sym)
+    return ((id = old_id(PBTrainers, sym)) ? PBTrainers.getName(id) : pretty(sym)) if OLD
+    (GameData::TrainerType.get(sym.to_sym).name rescue nil) || pretty(sym)
   end
 
-  def trainer_team(type, name, version)
-    tr = (GameData::Trainer.try_get(type.to_sym, name, version) rescue nil)
-    tr ||= (GameData::Trainer.try_get(type.to_sym, name, 0) rescue nil)
+  # [[name, level], ...]. Bosses also get [types, icon], the app needs those for the
+  # "next boss" page and can't look up a fusion by name.
+  def trainer_team(type, name, version, full = false)
+    return old_team(type, name, version, full) if OLD
+    data = (getTrainersDataMode rescue nil) || GameData::Trainer      # Infinite Fusion's modes
+    tr = (data.try_get(type.to_sym, name, version) rescue nil)
+    tr ||= (data.try_get(type.to_sym, name, 0) rescue nil)
     return nil if !tr
-    (tr.pokemon || []).map { |p| [species_name(p[:species]), p[:level].to_i] }
+    (tr.pokemon || []).map { |p|
+      row = [species_name(p[:species]), p[:level].to_i]
+      row += species_extra(p[:species]) if full
+      row
+    }
+  rescue
+    nil
+  end
+
+  def species_extra(sp)
+    x = DualScreenExport
+    return [x.species_type_ids(sp).map { |t| x.type_name(t) }, x.species_icon(sp)] if OLD
+    d = GameData::Species.get(sp)
+    icon = x.respond_to?(:species_icon) ? x.species_icon(d) : GameData::Species.icon_filename(sp)
+    [[d.type1, d.type2].compact.uniq.map { |t| t.to_s }, icon]
+  rescue
+    []
+  end
+
+  # trainers.dat: [type, name, items, [[species, level, ...], ...], version]
+  def old_team(type, name, version, full)
+    id = old_id(PBTrainers, type)
+    @trainers ||= load_data("Data/trainers.dat")
+    mine = @trainers.select { |t| t[0] == id && DualScreenExport.bin(t[1]) == DualScreenExport.bin(name) }
+    tr = mine.find { |t| t[4] == version } || mine.find { |t| t[4] == 0 }
+    return nil if !tr
+    tr[3].map { |p|
+      row = [PBSpecies.getName(p[0]), p[1]]
+      row += species_extra(p[0]) if full
+      row
+    }
   rescue
     nil
   end
@@ -106,7 +158,18 @@ module DualScreenProgress
     args
   end
 
-  CONST = '(?:PB\w+::|:)(\w+)'
+  CONST = '(?:(?:::)?PB\w+::|:)(\w+)'
+  BOSS  = /\A(?:LEADER|ELITE|CHAMPION)/i
+
+  # events of these games also give items that were removed, or work them out in a script
+  def known_item?(sym)
+    return !old_id(PBItems, sym).nil? if OLD
+    !(GameData::Item.try_get(sym.to_sym) rescue nil).nil?
+  end
+
+  def item_label(sym, qty)
+    qty.to_i > 1 ? glue(item_name(sym), TIMES, qty) : item_name(sym)
+  end
 
   # [kind, label, extra] for the first interesting thing in a script, or nil
   def scan_script(s, event_name)
@@ -116,28 +179,28 @@ module DualScreenProgress
       name = a[1].to_s[/"([^"]*)"/, 1] || a[1].to_s[/'([^']*)'/, 1]
       return nil if !type || !name
       version = (a[4].to_s =~ /\A\d+\z/) ? a[4].to_i : 0
-      return ["trainer", trainer_type_name(type) + " " + name, trainer_team(type, name, version)]
+      return ["trainer", glue(trainer_type_name(type), " ", name), trainer_team(type, name, version)]
     end
     if (m = s.match(/(?:pbWildBattle|WildBattle\.start|pbWildBattleCore)\s*\(\s*#{CONST}\s*,\s*(\d+)/o))
-      return ["static", "#{species_name(m[1])} Lv #{m[2]}", [m[1].to_s]]
+      return ["static", glue(species_name(m[1]), " Lv ", m[2]), [m[1].to_s]]
     end
     if (m = s.match(/(?:Pokemon|PokeBattle_Pokemon)\.new\s*\(\s*#{CONST}\s*,\s*(\d+)/o)) ||
        (m = s.match(/pbAddPokemon(?:Silent)?\s*\(\s*#{CONST}\s*,\s*(\d+)/o)) ||
        (m = s.match(/pbAddToParty(?:Silent)?\s*\(\s*#{CONST}\s*,\s*(\d+)/o))
-      return ["gift", "#{species_name(m[1])} Lv #{m[2]}", [m[1].to_s]]
+      return ["gift", glue(species_name(m[1]), " Lv ", m[2]), [m[1].to_s]]
     end
     if (m = s.match(/pbGenerateEgg\s*\(\s*#{CONST}/o))
-      return ["gift", "#{species_name(m[1])} Egg", [m[1].to_s]]
+      return ["gift", glue(species_name(m[1]), " Egg"), [m[1].to_s]]
     end
     if (m = s.match(/pbMoveTutorChoose\s*\(\s*#{CONST}/o))
-      return ["tutor", "Tutor: " + move_name(m[1]), nil]
+      return ["tutor", glue("Tutor: ", move_name(m[1])), nil]
     end
-    if (m = s.match(/pbReceiveItem\s*\(\s*#{CONST}(?:\s*,\s*(\d+))?/o))
-      return ["giftitem", item_name(m[1]) + (m[2] && m[2].to_i > 1 ? " ×#{m[2]}" : ""), [m[1].to_s]]
+    if (m = s.match(/pbReceiveItem\s*\(\s*#{CONST}(?:\s*,\s*(\d+))?/o)) && known_item?(m[1])
+      return ["giftitem", item_label(m[1], m[2]), [m[1].to_s]]
     end
-    if (m = s.match(/pbItemBall\s*\(\s*#{CONST}(?:\s*,\s*(\d+))?/o))
+    if (m = s.match(/pbItemBall\s*\(\s*#{CONST}(?:\s*,\s*(\d+))?/o)) && known_item?(m[1])
       kind = (event_name =~ /hidden/i) ? "hidden" : "item"
-      return [kind, item_name(m[1]) + (m[2] && m[2].to_i > 1 ? " ×#{m[2]}" : ""), [m[1].to_s]]
+      return [kind, item_label(m[1], m[2]), [m[1].to_s]]
     end
     nil
   end
@@ -198,17 +261,53 @@ module DualScreenProgress
     return nil if kind == "tutor" && best[0] != "tutor"                         # repeatable, not a tutor: skip
     e = { "e" => ev.id, "k" => kind, "l" => best[1], "x" => ev.x, "y" => ev.y, "pg" => pages }
     e["team"] = best[2] if kind == "trainer" && best[2]
-    e["sp"] = best[2][0] if (kind == "static" || kind == "gift") && best[2]
+    if (kind == "static" || kind == "gift") && best[2]
+      e["sp"] = best[2][0]
+      e["ic"] = species_extra(e["sp"].to_sym)[1] if !OLD && e["sp"] =~ /\AB\d+H\d+\z/   # a fusion
+    end
     e["it"] = best[2][0] if (kind == "item" || kind == "hidden" || kind == "giftitem") && best[2]
     e
+  end
+
+  # Gym leaders, Elite Four and champions, straight from their events. The badge number is in the
+  # same event page as the battle: { "b" => "leader", "n" => badge, "who", "fights" => [{ "l", "team" }] }
+  BOSS_CALL = /(?:pb(?:Double)?TrainerBattle|customTrainerBattle|scaledLevelBattle|TrainerBattle\.start)\s*\(/
+  def find_bosses(id, ev)
+    ev.pages.each do |pg|
+      s = page_script(pg.list)
+      next if s !~ BOSS_CALL
+      badges = s.scan(/badges\s*\[\s*(\d+)\s*\]\s*=\s*true/).flatten.uniq
+      fights = []
+      s.split(BOSS_CALL)[1..-1].each do |part|
+        a = split_args(part)
+        # a double battle has a second trainer further on in the same call
+        a.each_with_index do |x, i|
+          type = x.to_s[/\A#{CONST}\s*\z/o, 1]
+          name = a[i + 1].to_s[/\A["']([^"']*)["']/, 1]
+          next if !type || !name || type !~ BOSS || fights.any? { |f| f["l"] == name }
+          version = (a[i + 4].to_s =~ /\A\d+\z/) ? a[i + 4].to_i : 0
+          team = trainer_team(type, name, version, true)
+          fights << { "l" => name, "t" => type, "team" => team } if team && !team.empty?
+        end
+      end
+      next if fights.empty?
+      kind = fights[0]["t"][BOSS].downcase
+      next if kind == "leader" && badges.length != 1      # arenas and rematches
+      n = kind == "leader" ? badges[0].to_i : nil
+      names = fights.map { |f| f["l"] }.sort
+      next if @bosses.any? { |b| b["b"] == kind && b["n"] == n && b["fights"].map { |f| f["l"] }.sort == names }
+      @bosses << { "b" => kind, "n" => n, "map" => id, "who" => fights.map { |f| f["l"] }.join(" & "),
+                   "fights" => fights.map { |f| { "l" => f["l"], "team" => f["team"] } } }
+    end
   end
 
   # "Missed important": every TM, key item, mega stone and a few rare items, also when
   # it's the prize of a trainer battle (index_event only keeps the battle then).
   RARE_ITEMS = %w[MASTERBALL ABILITYCAPSULE ABILITYPATCH BOTTLECAP GOLDBOTTLECAP LUCKYEGG EXPSHARE EXPALL
                   AMULETCOIN LEFTOVERS]
+  DEV_ITEMS  = /\ADEBUG|\ADEMHARDMODE|\ATM00\z/
   IMP_SKIP   = /lottery|vendor|cashier|prize|gauntlet|mayhem/i
-  GIVES_ITEM = /(pbReceiveItem|pbItemBall|pbStoreItem)\s*\(?\s*(?:PB\w+::|:)(\w+)/
+  GIVES_ITEM = /(pbReceiveItem|pbItemBall|pbStoreItem)\s*\(?\s*(?:(?:::)?PB\w+::|:)(\w+)/
   BATTLE     = /pbTrainerBattle|pbDoubleTrainerBattle|TrainerBattle\.start/
 
   # "tm", "key", "mega", "rare" or nil
@@ -219,9 +318,9 @@ module DualScreenProgress
   end
 
   def find_item_cat(sym)
-    return nil if sym == "EGG"
+    return nil if sym == "EGG" || sym =~ DEV_ITEMS
     return "rare" if RARE_ITEMS.include?(sym)
-    if defined?(GameData::Item)
+    if !OLD
       it = (GameData::Item.try_get(sym.to_sym) rescue nil)
       return nil if !it
       return "tm" if (it.is_machine? rescue false)
@@ -229,17 +328,22 @@ module DualScreenProgress
       return "mega" if (it.is_mega_stone? rescue false)
       return nil
     end
-    id = (getConst(PBItems, sym.to_sym) rescue nil)
-    return nil if !id
+    id = old_id(PBItems, sym)
+    return nil if !id || !$ItemData[id]
     return "tm" if (pbIsMachine?(id) rescue false)
     return "key" if (pbIsKeyItem?(id) rescue false)
-    return "mega" if (pbIsMegaStone?(id) rescue false)
+    return "mega" if sym =~ /ITE[XY]?\z/ && $ItemData[id][ITEMTYPE] == 12
     nil
   end
 
   def important_name(sym, cat)
     name = item_name(sym)
-    mv = cat == "tm" ? (GameData::Item.get(sym.to_sym).move rescue nil) : nil
+    return name if cat != "tm"
+    if OLD
+      mv = $ItemData[old_id(PBItems, sym)][ITEMMACHINE]
+      return mv.to_i > 0 ? glue(name, " ", PBMoves.getName(mv)) : name
+    end
+    mv = (GameData::Item.get(sym.to_sym).move rescue nil)
     mv ? "#{name} #{move_name(mv)}" : name
   end
 
@@ -301,7 +405,8 @@ module DualScreenProgress
   end
 
   def bag_count(sym)
-    ($PokemonBag.pbQuantity(sym.to_sym) rescue 0).to_i + ($PokemonGlobal.pcItemStorage.pbQuantity(sym.to_sym) rescue 0).to_i
+    id = OLD ? old_id(PBItems, sym) : sym.to_sym
+    ($PokemonBag.pbQuantity(id) rescue 0).to_i + ($PokemonGlobal.pcItemStorage.pbQuantity(id) rescue 0).to_i
   end
 
   def export_important
@@ -319,10 +424,9 @@ module DualScreenProgress
 
   # maps without a position use their parent's, like the town map
   def own_pos(id)
+    return (pbGetMetadata(id, MetadataMapPosition) rescue nil) if OLD
     md = (GameData::MapMetadata.try_get(id) rescue nil)
-    return md.town_map_position if md && md.town_map_position
-    p = (pbGetMetadata(id, MetadataMapPosition) rescue nil)
-    p
+    md ? md.town_map_position : nil
   end
 
   def map_pos(id, infos, depth = 0)
@@ -340,7 +444,8 @@ module DualScreenProgress
   # a few maps per frame, then cached
   def cache_key
     [VERSION, (File.size("Data/MapInfos.rxdata") rescue 0), (File.mtime("Data/MapInfos.rxdata").to_i rescue 0),
-     (File.size("Data/Scripts.rxdata") rescue 0), (System.game_title rescue "")]
+     (File.size("Data/Scripts.rxdata") rescue 0), (DualScreenExport::GAME_NAME rescue ""),
+     (OLD ? "" : (getTrainersDataMode.name rescue ""))]
   end
 
   def start_build
@@ -348,15 +453,43 @@ module DualScreenProgress
     begin
       c = File.open(CACHE_FILE, "rb") { |f| Marshal.load(f) }
       if c.is_a?(Array) && c[0] == cache_key && c[1].is_a?(Hash)
-        @maps = c[1]; @built = true; @queue = []
+        @maps = c[1]; @links = c[2] || {}; @bosses = c[3] || []; @built = true; @queue = []
         write_index if !File.exist?(INDEX_FILE)
         return
       end
     rescue
     end
     @maps = {}
+    @links = connections
+    @bosses = []
     @queue = @infos.keys.sort
     @total = [@queue.length, 1].max
+  end
+
+  # map id => ids of the maps you can walk to from there. Games have leftover test maps that sit
+  # on a normal place of the town map, this is how the app tells them apart.
+  def connections
+    out = {}
+    list = (load_data("Data/map_connections.dat") rescue nil) || (load_data("Data/connections.dat") rescue nil)
+    (list || []).each do |c|
+      next if !c.is_a?(Array) || !c[0].is_a?(Integer) || !c[3].is_a?(Integer)
+      (out[c[0]] ||= []) << c[3]
+      (out[c[3]] ||= []) << c[0]
+    end
+    out
+  rescue
+    {}
+  end
+
+  # transfer commands with a fixed target map
+  def add_links(id, ev)
+    ev.pages.each do |pg|
+      pg.list.each do |c|
+        next if c.code != 201 || c.parameters[0] != 0 || c.parameters[1] == id
+        l = (@links[id] ||= [])
+        l << c.parameters[1] if !l.include?(c.parameters[1])
+      end
+    end
   end
 
   def build_step
@@ -366,6 +499,8 @@ module DualScreenProgress
         map = load_data(sprintf("Data/Map%03d.rxdata", id))
         evs = []; imp = []
         map.events.keys.sort.each do |k|
+          add_links(id, map.events[k]) rescue nil
+          find_bosses(id, map.events[k]) rescue nil
           e = (index_event(map.events[k]) rescue nil)
           evs << e if e
           imp.concat((important_event(map.events[k]) rescue []))
@@ -378,7 +513,7 @@ module DualScreenProgress
     end
     if @queue.empty?
       @built = true
-      File.open(CACHE_FILE, "wb") { |f| Marshal.dump([cache_key, @maps], f) } rescue nil
+      File.open(CACHE_FILE, "wb") { |f| Marshal.dump([cache_key, @maps, @links, @bosses], f) } rescue nil
       write_index
       @last_sig = nil
     elsif @frame % 60 == 0
@@ -393,7 +528,10 @@ module DualScreenProgress
         "ev" => m["ev"].map { |e| e.reject { |k, _| k == "pg" } },
         "im" => (m["im"] || []).map { |e| e.reject { |k, _| k == "pg" || k == "set" } } }
     end
-    write_file(INDEX_FILE, json({ "version" => VERSION, "generated" => Time.now.to_i, "maps" => out }))
+    links = {}
+    (@links || {}).each { |id, l| links[id.to_s] = l.uniq.sort }
+    write_file(INDEX_FILE, json({ "version" => VERSION, "generated" => Time.now.to_i, "maps" => out, "links" => links,
+                                "bosses" => @bosses || [] }))
   end
 
   # which page is active now
