@@ -116,7 +116,8 @@ class PokemonPartyScreen
 end
 class PokemonStorageScene; def pbStartBox(*a); end; def pbUpdateOverlay(*a); end; def update(*a); end; def pbCloseBox(*a); end; end
 class PokemonStorageScreen; def initialize(s, st); end; def pbStartScreen(c); $log << [:storage, c]; end; end
-def pbPCItemStorage; $log << :item_storage; end
+$game_temp = Struct.new(:message_window_showing).new(false)
+def pbPCItemStorage; $log << :item_storage; $game_temp.message_window_showing = true; end   # the real one leaves it on too
 def pbRelearnMoveScreen(pk); $log << [:relearn, pk.personalID]; true; end
 def pbEnterPokemonName(help, mn, mx, init, pk); $log << [:keyboard, help]; "Sparky"; end
 def pbHatch(pk); $log << [:hatch, pk.personalID, pk.steps_to_hatch]; end
@@ -201,6 +202,7 @@ $log.clear
 check "pc_open opens the storage screen", run.({ "op" => "pc_open" }).include?("Pokémon storage") && $log == [:fade, [:storage, 0]]
 $log.clear
 check "pc_items opens item storage", run.({ "op" => "pc_items" }).include?("item storage") && $log == [:item_storage]
+check "pc_items gives control back", $game_temp.message_window_showing == false
 
 # Pokémon Center services
 $log.clear

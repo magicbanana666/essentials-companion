@@ -46,6 +46,7 @@ For all games (`game/shared`):
 
 * `DualScreenRebattle.rb` - battle trainers again (*Cheats > Trainers*). Talk to a trainer you have beaten and the game asks "Battle again?". Gym leaders too, story battles and evil teams not. With *Trainers grow* on, their team comes up to your level, evolves and learns better moves; a first battle is never changed.
 * `DualScreenItems.rb` - use items from the app. In battle the item or ball goes as soon as you can pick a command.
+* `DualScreenSpriteFix.rb` (Fire Ash) - loads the picture of people on the map again when it goes missing (invisible trainers). Logs to `DualScreen/sprites.txt` and `sprites_fixed.txt`.
 
 Fire Ash:
 
@@ -93,7 +94,8 @@ python tools/inject_script.py "Fire Ash/Data/Scripts.rxdata" "Fire Ash/Data/Scri
     DualScreenProgress game/fireash/DualScreenProgress.rb \
     DualScreenTrack  game/fireash/DualScreenTrack.rb \
     DualScreenRebattle game/shared/DualScreenRebattle.rb \
-    DualScreenItems  game/shared/DualScreenItems.rb
+    DualScreenItems  game/shared/DualScreenItems.rb \
+    DualScreenSpriteFix game/fireash/DualScreenSpriteFix.rb
 ```
 
 The tool inserts the scripts right before `Main` (re-running it replaces them) and verifies the result. To undo, restore your backup.
@@ -132,6 +134,7 @@ A local signing key (`app/companion.keystore`, git-ignored) is generated on the 
 * `tools/test_plugins.rb`, `tools/test_pc_evo.rb`, `tools/test_widescreen.rb`, `tools/test_progress.rb`, `tools/test_track.rb` – stub tests for the Fire Ash plugins outside the game. Run with JRuby or MRI (`java -jar jruby.jar tools/test_plugins.rb`).
 * `tools/test_if_plugin.rb` – stub test for the Infinite Fusion plugin (exports, a fused Pokémon, battle, commands).
 * `tools/test_items.rb` - stub test for `DualScreenItems.rb`; add `uranium` to run it against the old API.
+* `tools/test_spritefix.rb` - stub test for `DualScreenSpriteFix.rb`.
 * Tested with Fire Ash 3.7, Infinite Fusion 6.9.3 and Uranium 1.4.1 in JoiPlay 1.22 (RPG Maker plugin) on an AYN Thor (Android 13).
 
 ## Notes

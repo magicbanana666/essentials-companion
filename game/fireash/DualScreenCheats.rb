@@ -647,7 +647,13 @@ module DualScreenCheats
       }
       "Closed the Pokémon storage"
     when "pc_items"
-      pbPCItemStorage
+      begin
+        pbPCItemStorage
+      ensure
+        # its menu leaves this on (a real PC shows a message afterwards, which clears it)
+        # and then the player can't move or open the menu any more
+        $game_temp.message_window_showing = false
+      end
       "Closed the item storage"
     when "relearn"
       pk, = party_mon(cmd["pid"])
