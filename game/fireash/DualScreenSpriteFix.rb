@@ -3,7 +3,8 @@
 # but still blocks the way. It's still loaded, so the game doesn't notice.
 #
 # So look at the pictures a few times after the map is built (after a battle or a door)
-# and load the empty ones again. Repairs are logged in DualScreen/sprites_fixed.txt.
+# and load the empty ones again. The player and followers are also checked whenever they
+# get another picture (bike, running). It mostly hits 192x192: bikers and the bike. Repairs are logged in DualScreen/sprites_fixed.txt.
 module DualScreenSpriteFix
   FIXED_FILE = DualScreenExport::DIR + "/sprites_fixed.txt"
   CHECKS = [1, 10, 40, 80, 160, 320]    # map updates after the map was built
@@ -61,6 +62,7 @@ module DualScreenSpriteFix
     end
     users.each_value do |bmp, list|
       name = list[0].dssf_name
+      bmp.dssf_seen = true
       next if @blank[name] || !empty?(bmp)
       path = "Graphics/Characters/" + name
       fresh, tries = load_again(path)
@@ -71,12 +73,18 @@ module DualScreenSpriteFix
       end
       bmp.never_dispose = true
       @keep.push(bmp)
+      fresh.dssf_seen = true
+      fresh.never_dispose = true if list.any? { |s| s.character == $game_player }   # as the game does
       RPG::Cache.setKey(path, fresh)
       list.each { |s| s.dssf_reload }
       fresh.dispose                     # our own reference, the sprites have theirs now
       log("#{name} was empty, loaded again for #{list.length} (check #{count}, try #{tries})")
     end
   end
+end
+
+class BitmapWrapper
+  attr_accessor :dssf_seen
 end
 
 class Sprite_Character
@@ -111,6 +119,23 @@ class Spriteset_Map
       if DualScreenSpriteFix::CHECKS.include?(@__dssf_count)
         DualScreenSpriteFix.guard { DualScreenSpriteFix.check(@character_sprites, @__dssf_count) }
       end
+    end
+    ret
+  end
+end
+
+# player and followers
+class Spriteset_Global
+  alias __dssf_update update unless method_defined?(:__dssf_update)
+  def update(*args)
+    ret = __dssf_update(*args)
+    @__dssf_count = @__dssf_count.to_i + 1
+    DualScreenSpriteFix.guard do
+      list = [@playersprite] + (@follower_sprites.instance_variable_get(:@sprites) || [])
+      if !DualScreenSpriteFix::CHECKS.include?(@__dssf_count)
+        list = list.select { |s| (bmp = s.dssf_picture) && !bmp.dssf_seen }
+      end
+      DualScreenSpriteFix.check(list, @__dssf_count) if !list.empty?
     end
     ret
   end

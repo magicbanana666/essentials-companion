@@ -46,7 +46,7 @@ For all games (`game/shared`):
 
 * `DualScreenRebattle.rb` - battle trainers again (*Cheats > Trainers*). Talk to a trainer you have beaten and the game asks "Battle again?". Gym leaders too, story battles and evil teams not. With *Trainers grow* on, their team comes up to your level, evolves and learns better moves; a first battle is never changed.
 * `DualScreenItems.rb` - use items from the app. In battle the item or ball goes as soon as you can pick a command.
-* `DualScreenSpriteFix.rb` (Fire Ash) - after a battle on JoiPlay, the picture of people on the map can come out empty (invisible trainers). This checks for that and loads it again. Logs to `DualScreen/sprites_fixed.txt`.
+* `DualScreenSpriteFix.rb` (Fire Ash) - after a battle on JoiPlay, the picture of people on the map, or your own on the bike, can come out empty (invisible). This checks for that and loads it again. Logs to `DualScreen/sprites_fixed.txt`.
 
 Fire Ash:
 

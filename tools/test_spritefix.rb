@@ -47,8 +47,8 @@ class AnimatedBitmap
   def dispose; @bitmap.dispose; end
 end
 class Sprite_Character
-  attr_accessor :bitmap
-  def initialize(n); @character_name = n; @character_hue = 0; @charbitmap = AnimatedBitmap.new("Graphics/Characters/" + n, 0); update; end
+  attr_accessor :bitmap, :character
+  def initialize(n, c = nil); @character = c; @character_name = n; @character_hue = 0; @charbitmap = AnimatedBitmap.new("Graphics/Characters/" + n, 0); update; end
   def update; @bitmap = @charbitmap.bitmap; end
   def disposed?; false; end
 end
@@ -57,6 +57,13 @@ class Spriteset_Map
   def initialize(names); @character_sprites = names.map { |n| Sprite_Character.new(n) }; end
   def update; @character_sprites.each { |s| s.update }; end
 end
+class FollowerSprites; def initialize(s); @sprites = s; end; end
+class Spriteset_Global
+  attr_accessor :playersprite
+  def initialize(p, f); @playersprite = p; @follower_sprites = FollowerSprites.new(f); end
+  def update; @playersprite.update; end
+end
+$game_player = Object.new
 $game_map = Struct.new(:map_id).new(166)
 load SRC
 KEY = "Graphics/Characters/trchar013"
@@ -84,4 +91,21 @@ check "freed normally afterwards", now.disposed?
 $loads = 0
 set = Spriteset_Map.new(["nothing"]); 400.times { set.update }
 check "really empty picture: tried once, then left alone", $loads == 6
+
+$loads = 0; $bad_loads = 0
+walk = Sprite_Character.new("boy_walk", $game_player); pet = Sprite_Character.new("pikachu")
+glob = Spriteset_Global.new(walk, [pet])
+500.times { glob.update }
+check "player and follower fine: nothing reloaded", $loads == 2
+$bad_loads = 1
+glob.playersprite = Sprite_Character.new("boy_bike", $game_player)   # gets on the bike
+glob.update
+bike = RPG::Cache.at("Graphics/Characters/boy_bike")
+check "player on the bike repaired at once", glob.playersprite.bitmap.full && glob.playersprite.bitmap.equal?(bike)
+check "player's picture is kept like the game does", bike.never_dispose
+n = $loads; 500.times { glob.update }
+check "no more reloading afterwards", $loads == n
+$bad_loads = 1
+pet2 = Sprite_Character.new("eevee"); glob = Spriteset_Global.new(walk, [pet2]); glob.update
+check "follower repaired", pet2.bitmap.full
 puts "ALL OK"
