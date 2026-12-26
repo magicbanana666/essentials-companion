@@ -974,6 +974,7 @@ module DualScreenBattle
   end
 
   def self.catch_pct(battle, b, ball)
+    return 100.0 if defined?(DualScreenCheats) && DualScreenCheats.catch_all
     pkmn = b.pokemon
     rate = pkmn.species_data.catch_rate
     ub = ULTRA_BEASTS.include?(pkmn.species)

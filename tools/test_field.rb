@@ -116,6 +116,9 @@ class PokemonPartyScreen
 end
 class PokemonStorageScene; def pbStartBox(*a); end; def pbUpdateOverlay(*a); end; def update(*a); end; def pbCloseBox(*a); end; end
 class PokemonStorageScreen; def initialize(s, st); end; def pbStartScreen(c); $log << [:storage, c]; end; end
+module CommonBattle; def pbCaptureCalc(*a); 1; end; end
+class PokeBattle_Battle; include CommonBattle; end
+class PokeBattle_SafariZone; include CommonBattle; end
 $game_temp = Struct.new(:message_window_showing).new(false)
 def pbPCItemStorage; $log << :item_storage; $game_temp.message_window_showing = true; end   # the real one leaves it on too
 def pbRelearnMoveScreen(pk); $log << [:relearn, pk.personalID]; true; end
@@ -318,4 +321,39 @@ run.({ "op" => "level_cap", "cap" => 0 })
 b.pbGainExpOne(0, nil, 1, [], false)
 check "cap off -> EXP again", DC.level_cap.nil? && mon.level == 23
 check "unknown command still refused", err.({ "op" => "nope" }) == "Unknown command nope"
+
+# 100% catch rate
+both = lambda { [PokeBattle_Battle, PokeBattle_SafariZone].map { |k| k.allocate.pbCaptureCalc(nil, nil, 3, :SAFARIBALL) } }
+check "normal catch chances by default", both.() == [1, 1] && field.().include?('"catch_all":false')
+check "catch_all on", run.({ "op" => "catch_all", "on" => true }) == "Every ball catches now" && both.() == [4, 4]
+DC.instance_variable_set(:@field_loaded, false); DC.instance_variable_set(:@catch_all, false)
+DC.field_tick
+check "catch_all restored from field.json", DC.catch_all == true
+check "catch_all off", run.({ "op" => "catch_all", "on" => false }) == "Normal catch chances" && both.() == [1, 1]
+
+# whole groups of items
+GItem = Struct.new(:id, :pocket)
+class GameData::Item
+  LIST = [[:POTION, 2], [:ETHER, 2], [:POKEBALL, 3], [:SAFARIBALL, 3], [:TM01, 4], [:HM03, 4], [:ORANBERRY, 5], [:XATTACK, 7],
+          [:BICYCLE, 8], [:SHINYCHARM, 8], [:FIRIUMZ, 8], [:SILPHSCOPE, 8], [:SECRETPOTION, 8], [:GSBALL, 8]].map { |a| GItem.new(*a) }
+  def self.each; LIST.each { |i| yield i }; end
+end
+class GBag
+  attr_reader :h
+  def initialize(h); @h = Hash.new(0).merge(h); end
+  def pbQuantity(i); @h[i]; end
+  def pbStoreItem(i, q); @h[i] += q; true; end
+end
+give = lambda { |g, q| run.({ "op" => "give_group", "group" => g, "qty" => q }) }
+$PokemonBag = GBag.new({ :POKEBALL => 990, :TM01 => 1 })
+check "10 of every ball, never more than 999", give.("balls", 10) == "Added 10x of 2 items" && $PokemonBag.h[:POKEBALL] == 999 && $PokemonBag.h[:SAFARIBALL] == 10
+check "only that group", $PokemonBag.h.length == 3
+check "medicine x5", give.("medicine", 5) == "Added 5x of 2 items" && $PokemonBag.h[:ETHER] == 5
+check "silly amounts are limited", give.("berries", 5000) && $PokemonBag.h[:ORANBERRY] == 999
+check "all full", give.("berries", 1) == "Everything is already at the maximum"
+check "TMs: one each, only missing ones", give.("tms", 99) == "Added 1 new items" && $PokemonBag.h[:TM01] == 1 && $PokemonBag.h[:HM03] == 1
+check "useful key items without the story ones", give.("key", 99) == "Added 3 new items" && [:SILPHSCOPE, :SECRETPOTION, :GSBALL].all? { |i| $PokemonBag.h[i] == 0 }
+check "key items again: nothing new", give.("key", 1) == "You already have all of them"
+check "unknown group refused", err.({ "op" => "give_group", "group" => "badges" }) == "Unknown group"
+check "the app can see the groups", field.().include?('"groups":["medicine","balls","tms","berries","battle","key"]')
 puts "ALL OK"

@@ -481,18 +481,29 @@ module DualScreenCheats
             "trade_evolve", "hatch", "nickname"]
   TIME_SUFFIXES = ["Day", "Night", "Morning", "Afternoon", "Evening"]
 
+  # "give everything" buttons: group => pocket number
+  GIVE_POCKETS = { "medicine" => 2, "balls" => 3, "tms" => 4, "berries" => 5, "battle" => 7 }
+  # Key items that are handy and that no story event waits for. Tickets, passes, the
+  # Silph Scope, Secret Potion, GS Ball... are left out on purpose.
+  USEFUL_KEY_ITEMS = [:BICYCLE, :OLDROD, :GOODROD, :SUPERROD, :ITEMFINDER, :DOWSINGMACHINE, :POKERADAR,
+    :TOWNMAP, :INFINITEROPE, :POKEMONBOXLINK, :SPRAYDUCK, :SPRINKLOTAD, :WAILMERPAIL,
+    :OVALCHARM, :SHINYCHARM, :EXPCHARM, :CATCHINGCHARM, :MEGARING, :ZRING, :ZPOWERRING, :DYNAMAXBAND,
+    :GRACIDEA, :DNASPLICERS, :REVEALGLASS, :PRISONBOTTLE, :NSOLARIZER, :NLUNARIZER, :REINSOFUNITY,
+    :ROTOMCATALOG, :ZYGARDECUBE]
+
   @pin = nil          # { "sp", "method", "min", "max", "map" } (session only)
   @level_cap = nil    # Integer or nil (kept in field.json)
   @alert_on = true
   @alert = nil        # last wild alert { "t", "msg", "kind" }
   @enc_off = false    # no wild encounters while walking (kept in field.json)
+  @catch_all = false  # every ball catches (kept in field.json)
   @exp_limit = nil    # set while pbGainExpOne runs with a level cap
   @field_loaded = false
   @field_written = false
 
   class << self
     attr_accessor :exp_limit
-    attr_reader :pin, :level_cap, :alert_on, :enc_off
+    attr_reader :pin, :level_cap, :alert_on, :enc_off, :catch_all
   end
 
   module_function
@@ -505,6 +516,7 @@ module DualScreenCheats
     @level_cap = d["cap"].to_i > 0 ? d["cap"].to_i : nil
     @alert_on = d["alert_on"] != false
     @enc_off = d["enc_off"] == true
+    @catch_all = d["catch_all"] == true
   rescue
   end
 
@@ -512,7 +524,8 @@ module DualScreenCheats
     @field_written = true
     DualScreenExport.write_file(FIELD_FILE, DualScreenExport.json({
       "t" => Time.now.to_f, "pin" => @pin, "cap" => @level_cap, "alert_on" => @alert_on, "alert" => @alert,
-      "enc_off" => @enc_off }))
+      "enc_off" => @enc_off, "catch_all" => @catch_all,
+      "groups" => GIVE_POCKETS.keys + ["key"] }))
   rescue Exception => e
     raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
     DualScreenExport.log_error(e)
@@ -584,6 +597,30 @@ module DualScreenCheats
     i = ($Trainer.party || []).index { |p| p && p.personalID == pid.to_i }
     raise "Only for Pokémon in your party" if !i
     [$Trainer.party[i], i]
+  end
+
+  # One command for a whole group. TMs and key items: one of each you don't have yet.
+  # The rest: qty more of each, up to a full slot.
+  def give_group(group, qty)
+    pocket = GIVE_POCKETS[group]
+    raise "Unknown group" if !pocket && group != "key"
+    single = !pocket || group == "tms"
+    max = (Settings::BAG_MAX_PER_SLOT rescue 999)
+    qty = single ? 1 : [[qty.to_i, 1].max, max].min
+    n = 0
+    GameData::Item.each do |it|
+      if pocket
+        next if it.pocket != pocket
+      else
+        next if !USEFUL_KEY_ITEMS.include?(it.id) && it.id.to_s !~ /IUMZ\z/
+      end
+      have = $PokemonBag.pbQuantity(it.id)
+      add = single ? (have > 0 ? 0 : 1) : [qty, max - have].min
+      next if add <= 0
+      n += 1 if $PokemonBag.pbStoreItem(it.id, add)
+    end
+    return (single ? "You already have all of them" : "Everything is already at the maximum") if n == 0
+    single ? "Added #{n} new items" : "Added #{qty}x of #{n} items"
   end
 
   def need_item(id)
@@ -745,6 +782,12 @@ module DualScreenCheats
       @enc_off = !cmd["on"]
       write_field
       @enc_off ? "Wild encounters off" : "Wild encounters on"
+    when "give_group"
+      give_group(cmd["group"].to_s, cmd["qty"])
+    when "catch_all"
+      @catch_all = cmd["on"] ? true : false
+      write_field
+      @catch_all ? "Every ball catches now" : "Normal catch chances"
     when "rebattle", "grow"
       raise "The rebattle plugin is not installed" if !defined?(DualScreenRebattle)
       DualScreenRebattle.command(cmd)
@@ -893,4 +936,12 @@ end
 DualScreenHooks.register("PokemonEncounters", :encounter_triggered?) do |enc, orig, args, blk|
   by_step = args.length < 3 || args[2]
   (by_step && DualScreenCheats.enc_off) ? false : enc.send(orig, *args, &blk)
+end
+
+# 4 shakes = caught. The Safari Zone has its own battle class; the Bug Contest uses the
+# normal one. A trainer's Pokemon never gets here: the game blocks the ball before this.
+["PokeBattle_Battle", "PokeBattle_SafariZone"].each do |k|
+  DualScreenHooks.register(k, :pbCaptureCalc) do |battle, orig, args, blk|
+    DualScreenCheats.catch_all ? 4 : battle.send(orig, *args, &blk)
+  end
 end

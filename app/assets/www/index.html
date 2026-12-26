@@ -2699,6 +2699,19 @@ function renderEditor() {
 
 /* Cheats */
 let CH = { item: null, qty: 1, add: null, addLv: 50, addShiny: false, enc: null, encShiny: false };
+// whole groups at once; n = the amount counts
+const GROUPS = [
+  { id: 'balls', n: true, label: '🔴 All balls' }, { id: 'medicine', n: true, label: '💊 All medicine' },
+  { id: 'berries', n: true, label: '🍒 All berries' }, { id: 'battle', n: true, label: '⚔ All battle items' },
+  { id: 'tms', label: '💿 All TMs, HMs & TRs' }, { id: 'key', label: '🔑 Useful key items' }
+];
+let CH_GQTY = 10;
+const giveBtn = g => `<button class="btn primary" data-group="${g.id}" style="flex:1 1 40%;padding:10px 6px">${g.label}${g.n ? ` ×<span class="gq">${CH_GQTY}</span>` : ''}</button>`;
+function setGiveQty(v) {      // no re-render: the number field keeps its focus
+  CH_GQTY = Math.max(1, Math.min(999, Math.round(Number(v)) || 1));
+  document.querySelectorAll('#v-cheats [data-gqty]').forEach(b => b.classList.toggle('on', Number(b.dataset.gqty) === CH_GQTY));
+  document.querySelectorAll('#v-cheats .gq').forEach(s => s.textContent = CH_GQTY);
+}
 function renderCheats() {
   const el = document.getElementById('v-cheats');
   if (!STATE) { el.innerHTML = waiting(); return; }
@@ -2718,11 +2731,21 @@ function renderCheats() {
       <button class="btn primary" id="ch-item-go" ${it ? '' : 'disabled'}>Give</button></div>
       <div class="rowc" style="margin-top:6px">${['RARECANDY', 'MASTERBALL', 'PPMAX', 'MAXREVIVE', 'FULLRESTORE', 'ABILITYPATCH', 'BOTTLECAP', 'GOLDBOTTLECAP'].filter(id => ITEMS_BY_ID[id])
         .map(id => `<button class="btn small" data-quick="${id}">${esc(ITEMS_BY_ID[id].name)}</button>`).join('')}</div></div>
+    ${FIELD?.groups ? `<div class="card" style="grid-column:1/-1"><h4>🛍 Give everything of a kind</h4>
+      <div class="rowc"><div class="pills" style="margin:0;flex:1">${[1, 5, 10, 99].map(v => `<button data-gqty="${v}" class="${CH_GQTY === v ? 'on' : ''}" style="flex:1;font-size:14px;padding:8px 0">×${v}</button>`).join('')}</div>
+        <input type="number" id="ch-gqty" value="${CH_GQTY}" min="1" max="999" style="width:80px"></div>
+      <div class="rowc" style="margin-top:8px">${GROUPS.filter(g => g.n && FIELD.groups.includes(g.id)).map(giveBtn).join('')}</div>
+      <div class="sub2" style="margin:10px 0 0">One of each, only what you don't have yet:</div>
+      <div class="rowc" style="margin-top:6px">${GROUPS.filter(g => !g.n && FIELD.groups.includes(g.id)).map(giveBtn).join('')}</div>
+      <div class="sub2" style="margin-top:6px">Story items (tickets, passes, Silph Scope...) are left out, they could upset the story.</div></div>` : ''}
     <div class="card"><h4>✨ Next wild Pokémon</h4>
       <button class="pickbtn" id="ch-enc">${enc ? `<div class="icon s32" style="background-image:url('${img(enc.icon)}')"></div><span>${esc(enc.name)}</span>` : '<span class="ph">Normal encounters</span>'}</button>
       <div class="rowc" style="margin-top:6px"><label class="toggle"><input type="checkbox" id="ch-enc-shiny" ${CH.encShiny ? 'checked' : ''}> Shiny</label><span style="flex:1"></span>
       <button class="btn" id="ch-enc-off">Reset</button><button class="btn primary" id="ch-enc-go">Set</button></div>
       <div class="sub2" style="margin-top:6px">Stays active until you reset it.</div></div>
+    ${catchReady() ? `<div class="card" style="grid-column:1/-1"><h4>🔴 Catching</h4>
+      <label class="toggle"><input type="checkbox" id="ch-catch" ${FIELD.catch_all ? 'checked' : ''}> 100% catch rate: every ball catches, Safari Balls too</label>
+      <div class="sub2" style="margin-top:6px">Wild Pokémon only. Turn it on before the battle starts; it stays on until you turn it off.</div></div>` : ''}
     <div class="card"><h4>➕ Add Pokémon</h4>
       <button class="pickbtn" id="ch-add">${add ? `<div class="icon s32" style="background-image:url('${img(add.icon)}')"></div><span>${esc(add.name)}</span>` : '<span class="ph">Choose a species…</span>'}</button>
       <div class="rowc" style="margin-top:6px"><input type="number" id="ch-add-lv" value="${CH.addLv}" min="1" max="100" style="width:70px">
@@ -2746,6 +2769,10 @@ function renderCheats() {
   $('ch-heal').onclick = () => send({ op: 'heal' });
   $('ch-lv-go').onclick = () => send({ op: 'rare_candy_all', level: Math.max(1, Math.min(100, Number($('ch-lv').value) || 1)) });
   for (const [id, op] of [['ch-rebattle', 'rebattle'], ['ch-grow', 'grow']]) if ($(id)) $(id).onchange = e => { STATE.rebattle[op === 'grow' ? 'grow' : 'on'] = e.target.checked; send({ op, on: e.target.checked }); renderCheats(); };
+  el.querySelectorAll('[data-gqty]').forEach(b => b.onclick = () => { setGiveQty(b.dataset.gqty); $('ch-gqty').value = CH_GQTY; });
+  if ($('ch-gqty')) { $('ch-gqty').oninput = e => setGiveQty(e.target.value); $('ch-gqty').onchange = e => e.target.value = CH_GQTY; }
+  el.querySelectorAll('[data-group]').forEach(b => b.onclick = () => send({ op: 'give_group', group: b.dataset.group, qty: CH_GQTY }));
+  if ($('ch-catch')) $('ch-catch').onchange = e => catchToggle(e.target.checked);
   $('ch-item').onclick = () => openPicker({ title: 'items', items: itemOptions(), current: CH.item, onPick: o => { CH.item = o.id; renderCheats(); } });
   $('ch-qty').onchange = e => CH.qty = Number(e.target.value) || 1;
   $('ch-item-go').onclick = () => CH.item && send({ op: 'item', id: CH.item, qty: Number($('ch-qty').value) || 1 });
@@ -2915,6 +2942,8 @@ let homeEdit = false;
 // wild encounters on/off: only when the plugin in the game knows it
 const encReady = () => !!FIELD && 'enc_off' in FIELD;
 const encToggle = () => send({ op: 'encounters', on: !!FIELD.enc_off }, FIELD.enc_off ? 'Turning wild encounters on…' : 'Turning wild encounters off…');
+const catchReady = () => !!FIELD && 'catch_all' in FIELD;
+const catchToggle = on => { FIELD = { ...FIELD, catch_all: on }; send({ op: 'catch_all', on }, on ? 'Every ball catches – applies on the overworld…' : 'Normal catch chances again…'); };
 const SC_ACTIONS = [
   { id: 'heal', ico: '❤', label: 'Heal party', feat: 'cheats', ow: true, run: () => send({ op: 'heal' }, 'Healing – applies on the overworld…') },
   { id: 'repel', ico: '🚫', label: () => STATE?.player?.repel > 0 ? 'Repel off' : 'Repel', feat: 'cheats', ow: true,
@@ -2924,6 +2953,7 @@ const SC_ACTIONS = [
   { id: 'pc_open', ico: '🖥', label: 'PC', feat: 'field', ow: true, run: () => send({ op: 'pc_open' }, 'Opening the PC…') },
   { id: 'pc_items', ico: '📦', label: 'Item storage', feat: 'field', ow: true, run: () => send({ op: 'pc_items' }, 'Opening item storage…') },
   { id: 'enc', ico: '🌿', label: () => FIELD?.enc_off ? 'Wilds: off' : 'Wilds: on', feat: 'field', ok: encReady, ow: true, run: () => encToggle() },
+  { id: 'catch', ico: '🔴', label: () => FIELD?.catch_all ? 'Catch: 100%' : 'Catch: normal', feat: 'field', ok: catchReady, ow: true, run: () => catchToggle(!FIELD.catch_all) },
   { id: 'wildpin', ico: '📌', label: 'Wild pin', feat: 'route', run: () => setView('route') }
 ];
 const SC_DEFAULT = ['heal', 'repel', 'enc', 'speed', 'pc_open', 'v:boss', 'v:cheats', 'v:dex'];
