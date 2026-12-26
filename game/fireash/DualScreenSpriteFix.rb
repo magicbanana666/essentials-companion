@@ -1,15 +1,18 @@
-# People on the map share one picture per look (six bikers = one trchar013). When that
-# picture is thrown away while they still use it, they all turn invisible but keep
-# blocking the way. Load it again as soon as that happens.
+# People on the map share one picture per look (six bikers = one trchar013). On JoiPlay
+# that picture can come out empty after a battle: everybody who uses it turns invisible,
+# but still blocks the way. It's still loaded, so the game doesn't notice.
 #
-# DualScreen/sprites.txt shows how the people on screen are drawn, written shortly after
-# the map is built (after a battle or a door). Repairs are added to sprites_fixed.txt.
+# So look at the pictures a few times after the map is built (after a battle or a door)
+# and load the empty ones again. Repairs are logged in DualScreen/sprites_fixed.txt.
 module DualScreenSpriteFix
-  REPORT_FILE = DualScreenExport::DIR + "/sprites.txt"
-  FIXED_FILE  = DualScreenExport::DIR + "/sprites_fixed.txt"
-  DELAY = 60           # map updates before the report is written
+  FIXED_FILE = DualScreenExport::DIR + "/sprites_fixed.txt"
+  CHECKS = [1, 10, 40, 80, 160, 320]    # map updates after the map was built
+  TRIES  = 5
+  SIZE   = 48
 
-  @fixed = 0
+  @keep  = []       # empty pictures: never freed, or their memory gets used again
+  @blank = {}       # pictures that really are empty
+  @lines = 0
 
   module_function
 
@@ -21,56 +24,81 @@ module DualScreenSpriteFix
     nil
   end
 
-  def lost?(charbitmap)
-    return false if !charbitmap.is_a?(AnimatedBitmap)
-    bmp = charbitmap.bitmap
-    bmp.nil? || bmp.disposed?
-  end
-
-  def fixed(name)
-    @fixed += 1
-    return if @fixed > 50
-    File.open(FIXED_FILE, "ab") { |f| f.write("[#{Time.now}] #{name} on map #{$game_map.map_id rescue 0}\n") }
-  end
-
-  # does the frame that is shown have any visible pixel?
-  def pixels?(bmp, rect)
-    (0...rect.height).step(4) do |y|
-      (0...rect.width).step(4) { |x| return true if bmp.get_pixel(rect.x + x, rect.y + y).alpha > 0 }
+  # Checks a small copy: get_pixel on the picture itself can give remembered pixels
+  # instead of what is really drawn.
+  def empty?(bmp)
+    @small = Bitmap.new(SIZE, SIZE) if !@small || @small.disposed?
+    @small.clear
+    @small.stretch_blt(Rect.new(0, 0, SIZE, SIZE), bmp, Rect.new(0, 0, bmp.width, bmp.height))
+    (0...SIZE).step(2) do |y|
+      (0...SIZE).step(2) { |x| return false if @small.get_pixel(x, y).alpha > 0 }
     end
-    false
+    true
   end
 
-  def report(sprites)
-    lines = ["map #{$game_map.map_id} #{Time.now}"]
+  def log(text)
+    @lines += 1
+    return if @lines > 100
+    File.open(FIXED_FILE, "ab") { |f| f.write("[#{Time.now}] map #{$game_map.map_id rescue 0}: #{text}\n") }
+  end
+
+  # a new copy from the file; the empty ones stay in use meanwhile, so that every try
+  # gets other memory
+  def load_again(path)
+    TRIES.times do |i|
+      bmp = BitmapWrapper.new(path)
+      return [bmp, i + 1] if !empty?(bmp)
+      @keep.push(bmp)
+    end
+    nil
+  end
+
+  def check(sprites, count)
+    users = {}
     sprites.each do |s|
-      c = s.character
-      next if !c || c.character_name.to_s == "" || !c.should_update?
-      if s.disposed?
-        lines.push("#{c.id} #{c.character_name} SPRITE DISPOSED")
+      bmp = s.dssf_picture
+      (users[bmp.object_id] ||= [bmp, []])[1].push(s) if bmp
+    end
+    users.each_value do |bmp, list|
+      name = list[0].dssf_name
+      next if @blank[name] || !empty?(bmp)
+      path = "Graphics/Characters/" + name
+      fresh, tries = load_again(path)
+      if !fresh
+        @blank[name] = true
+        log("#{name} is still empty after #{TRIES} tries (check #{count})")
         next
       end
-      bmp = s.bitmap
-      gone = bmp.nil? || bmp.disposed?
-      r = s.src_rect
-      lines.push("#{c.id} #{c.character_name} at #{c.x},#{c.y} bitmap=#{gone ? 'GONE' : "#{bmp.width}x#{bmp.height}"}" +
-        " refs=#{(bmp.refcount rescue '?')} pixels=#{gone ? '-' : (pixels?(bmp, r) rescue '?')}" +
-        " src=#{r.x},#{r.y},#{r.width},#{r.height} pos=#{s.x},#{s.y},#{s.z} opacity=#{s.opacity} visible=#{s.visible}")
+      bmp.never_dispose = true
+      @keep.push(bmp)
+      RPG::Cache.setKey(path, fresh)
+      list.each { |s| s.dssf_reload }
+      fresh.dispose                     # our own reference, the sprites have theirs now
+      log("#{name} was empty, loaded again for #{list.length} (check #{count}, try #{tries})")
     end
-    File.open(REPORT_FILE, "wb") { |f| f.write(lines.join("\n") + "\n") }
   end
 end
 
 class Sprite_Character
-  alias __dssf_update update unless method_defined?(:__dssf_update)
-  def update
-    # forget the old name: the game's own update then loads the picture again
-    if DualScreenSpriteFix.lost?(@charbitmap)
-      DualScreenSpriteFix.guard { DualScreenSpriteFix.fixed(@character_name) }
-      @charbitmap = nil
-      @character_name = nil
-    end
-    __dssf_update
+  def dssf_name; @character_name; end
+
+  # the shared picture, or nil for tiles, animated and recoloured ones
+  def dssf_picture
+    return nil if disposed? || !@charbitmap.is_a?(AnimatedBitmap)
+    return nil if @character_name.to_s == "" || @character_name[0, 1] == "[" || @character_hue != 0
+    bmp = @charbitmap.bitmap
+    bmp.is_a?(BitmapWrapper) && !bmp.disposed? ? bmp : nil
+  end
+
+  # takes the new picture from the cache; also when off screen, where update does nothing
+  def dssf_reload
+    old = @charbitmap
+    @charbitmap = AnimatedBitmap.new("Graphics/Characters/" + @character_name, @character_hue)
+    old.dispose
+    @bushbitmap.dispose if @bushbitmap
+    @bushbitmap = nil
+    self.bitmap = @charbitmap.bitmap
+    update
   end
 end
 
@@ -78,11 +106,10 @@ class Spriteset_Map
   alias __dssf_update update unless method_defined?(:__dssf_update)
   def update(*args)
     ret = __dssf_update(*args)
-    if @__dssf_count != :done && @map == $game_map
+    if @__dssf_count.to_i < DualScreenSpriteFix::CHECKS[-1]
       @__dssf_count = @__dssf_count.to_i + 1
-      if @__dssf_count >= DualScreenSpriteFix::DELAY
-        @__dssf_count = :done
-        DualScreenSpriteFix.guard { DualScreenSpriteFix.report(@character_sprites) }
+      if DualScreenSpriteFix::CHECKS.include?(@__dssf_count)
+        DualScreenSpriteFix.guard { DualScreenSpriteFix.check(@character_sprites, @__dssf_count) }
       end
     end
     ret
