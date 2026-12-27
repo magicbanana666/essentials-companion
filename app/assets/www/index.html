@@ -2255,12 +2255,17 @@ async function pollProgress() {
       const p = await getJSONIfChanged('DualScreen/progress.json'); if (!p) throw 0;
       if (p.t !== lastProgT) {
         lastProgT = p.t; PROG = p;
-        if (p.open && (!PINDEX || Date.now() - lastPIndexTry > 30000)) await loadPIndex();
+        if (p.open && !PINDEX) await loadPIndex();
         checkAlerts();
         if (view === 'guide' && guideDoc === -1) renderRegion();
         if (view === 'guide' && guideDoc === -2) renderMissed();
       }
     } catch (e) { }
+    // the game writes a new index after an update of its scripts, maybe without any news in progress.json
+    if (PROG?.open && Date.now() - lastPIndexTry > 5000) {
+      const old = lastPIndexGen; await loadPIndex();
+      if (lastPIndexGen !== old && view === 'guide') { if (guideDoc === -1) renderRegion(); else if (guideDoc === -2) renderMissed(); }
+    }
   }
   setTimeout(pollProgress, document.hidden ? 5000 : 1500);
 }
