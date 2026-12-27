@@ -16,7 +16,7 @@ module DualScreenProgress
   INDEX_FILE  = DIR + "/progress_index.json"
   STATE_FILE  = DIR + "/progress.json"
   CACHE_FILE  = DIR + "/progress_cache.dat"
-  VERSION     = 4
+  VERSION     = 5
   OLD         = !defined?(GameData)      # Uranium: numbered species and items
   TIMES       = " \303\227"             # " x2" with the real multiplication sign
   BUDGET      = 0.006      # seconds of map reading per frame while indexing
@@ -453,7 +453,7 @@ module DualScreenProgress
     begin
       c = File.open(CACHE_FILE, "rb") { |f| Marshal.load(f) }
       if c.is_a?(Array) && c[0] == cache_key && c[1].is_a?(Hash)
-        @maps = c[1]; @links = c[2] || {}; @bosses = c[3] || []; @built = true; @queue = []
+        @maps = c[1]; @links = c[2] || {}; @bosses = c[3] || []; @ways = c[4] || {}; @built = true; @queue = []
         write_index if !File.exist?(INDEX_FILE)
         return
       end
@@ -463,6 +463,7 @@ module DualScreenProgress
     @links = connections
     @connected = {}
     @links.each_key { |k| @connected[k] = true }
+    @ways = {}                                 # from map => { to map => [event with its pages] }
     @arrive = {}                               # map => { from map => [[x, y], ...] }
     @rooms = []
     @rooms_done = false
@@ -488,6 +489,15 @@ module DualScreenProgress
 
   # transfer commands with a fixed target map
   def add_links(id, ev)
+    to = {}                                    # map => numbers of the pages that go there
+    ev.pages.each_with_index do |pg, i|
+      pg.list.each { |c| (to[c.parameters[1]] ||= []) << i if c.code == 201 && c.parameters[0] == 0 && c.parameters[1] != id }
+    end
+    # boats and guards that only let you through later in the story: remember when
+    to.each do |t, on|
+      pages = ev.pages.each_with_index.map { |pg, i| page_cond(pg) + [on.include?(i) ? 1 : 0] }
+      ((@ways[id] ||= {})[t] ||= []) << { "e" => ev.id, "pg" => pages }
+    end
     ev.pages.each do |pg|
       pg.list.each do |c|
         next if c.code != 201 || c.parameters[0] != 0
@@ -581,6 +591,32 @@ module DualScreenProgress
     nil
   end
 
+  # Keep only the ways that can be shut: no event that always takes you there
+  def clean_ways
+    @ways.each do |id, h|
+      h.delete_if { |t, l| (@connected[id] && @connected[t]) || l.any? { |w| w["pg"].all? { |p| p[5] == 1 } && w["pg"][0][0, 5].compact.empty? } }
+    end
+    @ways.delete_if { |_, h| h.empty? }
+  end
+
+  # Only what the story decides. Self switches (talk to someone first) and script switches (door
+  # animations) say nothing about whether you can get through.
+  def story_ok?(p)
+    [p[0], p[1]].each { |i| return false if i && ($data_system.switches[i] rescue nil).to_s !~ /\As:/ && !$game_switches[i] }
+    !(p[2] && ($game_variables[p[2]].to_i rescue 0) < p[3].to_i)
+  end
+
+  # { from map => [maps you can't get to from there right now] }, for the maps you have been to
+  def shut_ways(seen)
+    out = {}
+    (@ways || {}).each do |id, h|
+      next if !seen.include?(id)
+      l = h.keys.select { |t| h[t].all? { |w| w["pg"].all? { |p| p[5] != 1 || !story_ok?(p) } } }
+      out[id.to_s] = l.sort if !l.empty?
+    end
+    out
+  end
+
   def build_step
     t0 = Time.now
     while @queue.empty? && (id = @rooms.shift)
@@ -611,8 +647,9 @@ module DualScreenProgress
     @rooms = @maps.keys.sort if @queue.empty? && @rooms.empty? && !@rooms_done
     @rooms_done = true if @queue.empty?
     if @queue.empty? && @rooms.empty?
+      clean_ways
       @built = true
-      File.open(CACHE_FILE, "wb") { |f| Marshal.dump([cache_key, @maps, @links, @bosses], f) } rescue nil
+      File.open(CACHE_FILE, "wb") { |f| Marshal.dump([cache_key, @maps, @links, @bosses, @ways], f) } rescue nil
       write_index
       @last_sig = nil
     elsif @frame % 60 == 0
@@ -668,6 +705,7 @@ module DualScreenProgress
     @cond_ids ||= begin
       sw = {}; vars = {}
       @maps.each_value { |m| (m["ev"] + (m["im"] || [])).each { |e| e["pg"].each { |p| sw[p[0]] = 1 if p[0]; sw[p[1]] = 1 if p[1]; vars[p[2]] = 1 if p[2] } } }
+      (@ways || {}).each_value { |h| h.each_value { |l| l.each { |w| w["pg"].each { |p| sw[p[0]] = 1 if p[0]; sw[p[1]] = 1 if p[1]; vars[p[2]] = 1 if p[2] } } } }
       [sw.keys.sort, vars.keys.sort]
     end
   end
@@ -704,7 +742,7 @@ module DualScreenProgress
       "t" => Time.now.to_f, "version" => VERSION, "map" => $game_map.map_id,
       "save" => (($Trainer.name.to_s + "-" + ($Trainer.id rescue $Trainer.public_ID rescue 0).to_s) rescue ""),
       "visited" => visited, "open" => open, "gated" => gated, "locked" => locked, "done" => done,
-      "imp" => export_important
+      "shut" => shut_ways(visited), "imp" => export_important
     }))
   end
 

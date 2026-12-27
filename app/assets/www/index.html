@@ -2228,7 +2228,10 @@ async function openWalkItem(what, place, map, region) {
   const re = new RegExp('(?<![a-z0-9])' + reEsc(plain(what)) + '(?![a-z0-9])'), own = chaptersFor(secs, [norm(place)], region);
   const rest = secs.filter(s => !s.isGen && !own.includes(s) && chapterFits(s, region)), m = plain(map);
   const at = s => s.text.split('\n').findIndex(l => re.test(plain(l)));
-  const pick = own.find(s => at(s) >= 0) || rest.find(s => at(s) >= 0 && plain(s.text).includes(m)) || (/^(TM|HM)\d/.test(what) && rest.find(s => at(s) >= 0));   // other names turn up everywhere
+  let pick = own.find(s => at(s) >= 0) || rest.find(s => at(s) >= 0 && plain(s.text).includes(m)) || (/^(TM|HM)\d/.test(what) && rest.find(s => at(s) >= 0));   // other names turn up everywhere
+  if (!pick) {   // a place with its own chapter in a later part of the story
+    const later = secs.filter(s => s.key === norm(map)); if (later.length === 1 && at(later[0]) >= 0) pick = later[0];
+  }
   if (!pick) { toast(`The walkthrough doesn't mention ${what} for this place`, false); return; }
   guideMark = what;
   if (view !== 'guide') setView('guide');
@@ -2357,6 +2360,7 @@ function nearMaps() {
   while (todo.length) {
     const a = todo.pop(), been = vis.has(a) || a === cur;
     for (const b of L[a] || []) {
+      if (PROG.shut?.[a]?.includes(b)) continue;                 // a boat that doesn't take you yet
       if (vis.has(b) || b === cur || _near.has(b) || !MAP_LOC[b]) continue;
       if (been ? !locVisited(MAP_LOC[b], vis) : MAP_LOC[a] !== MAP_LOC[b]) continue;
       _near.add(b); todo.push(b);

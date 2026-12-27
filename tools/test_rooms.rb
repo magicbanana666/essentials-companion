@@ -33,4 +33,18 @@ check("each shop has its own door", marks({ 10 => [[2, 2]], 20 => [[6, 2]] })[0,
 check("one door: nothing to mark", marks({ 10 => [[2, 2]] }), [nil, nil, nil])
 check("same room from both cities", marks({ 10 => [[2, 2]], 20 => [[1, 2]] })[0], nil)
 check("maps you can walk into from the side", marks({ 10 => [[2, 2]], 20 => [[6, 2]] }, { 5 => true }), [nil, nil, nil])
+
+# a boat that only takes you after switch 5, a door with an animation page, a person to talk to first
+System = Struct.new(:switches)
+$data_system = System.new([nil, "s:tsOff?(\"A\")", nil, nil, nil, "Cup won"])
+$game_switches = []; $game_variables = []; $game_self_switches = {}
+way = lambda { |*pages| [{ "e" => 1, "pg" => pages }] }
+P.instance_variable_set(:@ways, { 10 => {
+  20 => way.call([nil, nil, nil, nil, nil, 0], [5, nil, nil, nil, nil, 1]),
+  30 => way.call([nil, nil, nil, nil, nil, 1], [1, nil, nil, nil, nil, 0]),
+  40 => way.call([nil, nil, nil, nil, nil, 0], [nil, nil, nil, nil, "A", 1]) } })
+check("the boat doesn't go yet", P.shut_ways([10]), { "10" => [20] })
+check("only maps you have been to", P.shut_ways([11]), {})
+$game_switches[5] = true
+check("the boat goes", P.shut_ways([10]), {})
 puts "ALL OK"
