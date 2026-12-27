@@ -2221,6 +2221,20 @@ async function openWalkthrough(place, hint, region) {
   document.getElementById('v-guide').scrollTop = 0;
 }
 
+// Opens the paragraph about one item. The chapter of its own place first, then the rest of the region.
+async function openWalkItem(what, place, map, region) {
+  if (!(region >= 0)) region = curRegion();
+  let secs; try { secs = (await loadGuide(0)).secs; } catch (e) { toast('Guide file not found', false); return; }
+  const re = new RegExp('(?<![a-z0-9])' + reEsc(plain(what)) + '(?![a-z0-9])'), own = chaptersFor(secs, [norm(place)], region);
+  const rest = secs.filter(s => !s.isGen && !own.includes(s) && chapterFits(s, region)), m = plain(map);
+  const at = s => s.text.split('\n').findIndex(l => re.test(plain(l)));
+  const pick = own.find(s => at(s) >= 0) || rest.find(s => at(s) >= 0 && plain(s.text).includes(m)) || (/^(TM|HM)\d/.test(what) && rest.find(s => at(s) >= 0));   // other names turn up everywhere
+  if (!pick) { toast(`The walkthrough doesn't mention ${what} for this place`, false); return; }
+  guideMark = what;
+  if (view !== 'guide') setView('guide');
+  await openGuideAt(0, pick.i);
+}
+
 /* Region guide
  * DualScreen/progress_index.json: per map the trainers, items, gifts, static
  * encounters and tutors (read from the map files by the plugin).
@@ -2289,7 +2303,28 @@ function curLoc() {
   return { key: 'cur', name: STATE.map.name, region: STATE.map.pos?.region ?? -1, maps: [id] };
 }
 const openOf = id => PROG?.open?.[id] || [];
-const evOf = (id, e) => PINDEX.maps[id]?.ev.find(x => x.e === e);
+// One map can hold rooms of several cities (all Bike Shops are one map). e.v = the maps with a door to
+// the room of e: a room you haven't been to doesn't count as visited.
+const roomOk = (id, e) => !e.v || !visitedSet().has(Number(id)) || Number(id) === STATE?.map?.id || e.v.some(k => visitedSet().has(k));
+const evOf = (id, e) => PINDEX.maps[id]?.ev.find(x => x.e === e && roomOk(id, x));
+// Maps without a spot on the town map (houses, shops): the place you enter them from
+let _into = null, _intoFor = 0;
+function homeLoc(id, e) {
+  if (PINDEX.maps[id]?.p) return MAP_LOC[id];
+  if (!_into || _intoFor !== lastPIndexGen) {
+    _into = {}; _intoFor = lastPIndexGen;
+    for (const [a, l] of Object.entries(PINDEX.links || {})) for (const b of l) (_into[b] = _into[b] || []).push(Number(a));
+  }
+  const vis = visitedSet(), seen = new Set([Number(id)]);
+  let todo = e?.v || _into[id] || [];
+  for (let n = 0; n < 5 && todo.length; n++) {
+    todo = [...todo].sort((a, b) => vis.has(b) - vis.has(a));     // where you came in first
+    const m = todo.find(k => PINDEX.maps[k]?.p); if (m !== undefined) return MAP_LOC[m];
+    todo.forEach(k => seen.add(k));
+    todo = todo.flatMap(k => _into[k] || []).filter(k => !seen.has(k));
+  }
+  return MAP_LOC[id];
+}
 const kindOk = e => regionKinds === 'all' || kindGroup(e.k) === regionKinds;
 // open: in maps you have been to; unexplored: in maps of this place you have not entered yet
 function locCounts(loc) {
@@ -2502,7 +2537,8 @@ function bindRegion(body) {
   bindRegionButtons(body);
 }
 function bindRegionButtons(root) {
-  root.querySelectorAll('[data-walk]').forEach(b => b.onclick = () => openWalkthrough(b.dataset.walk, b.dataset.hint, Number(b.dataset.reg)));
+  root.querySelectorAll('[data-walk]').forEach(b => b.onclick = () => b.dataset.what ? openWalkItem(b.dataset.what, b.dataset.walk, b.dataset.map, Number(b.dataset.reg))
+    : openWalkthrough(b.dataset.walk, b.dataset.hint, Number(b.dataset.reg)));
 }
 
 /* Missed important
@@ -2516,11 +2552,11 @@ function missedList() {
   const vis = visitedSet(), cur = STATE?.map?.id, have = new Set(PROG.imp?.have || []), miss = [], gone = [], seen = new Set();
   const add = (list, id, e, cat) => {
     const loc = MAP_LOC[id], been = vis.has(Number(id)) || Number(id) === cur;
-    if (!loc || !e || !(been || nearMaps().has(Number(id)))) return;
+    if (!loc || !e || !roomOk(id, e) || !(been || nearMaps().has(Number(id)))) return;
     const k = loc.key + '|' + (e.it || e.l);
     if (seen.has(k)) return;
     seen.add(k);
-    list.push({ loc, id: Number(id), e, cat, been, have: !!e.it && have.has(e.it) });
+    list.push({ loc: homeLoc(id, e) || loc, id: Number(id), e, cat, been, have: !!e.it && have.has(e.it) });
   };
   // entered maps first, so a double keeps the row you can find easiest
   const byBeen = o => Object.entries(o || {}).sort((a, b) => vis.has(Number(b[0])) - vis.has(Number(a[0])));
@@ -2544,7 +2580,7 @@ function guideTabs() {
 function bindGuideTabs(body) {
   body.querySelectorAll('[data-gtab]').forEach(b => b.onclick = () => { if (Number(b.dataset.gtab) !== guideDoc) showGuideDoc(Number(b.dataset.gtab)); });
 }
-function missedRow({ id, e, been, cat }) {
+function missedRow({ loc, id, e, been, cat }) {
   let ic = '';
   if (e.sp) { const sp = speciesInfo(e.sp); if (sp.icon) ic = `<div class="icon s32" style="background-image:url('${img(sp.icon)}')"></div>`; }
   else if (e.it && ITEMS_BY_ID?.[e.it]?.icon) ic = `<img src="${img(ITEMS_BY_ID[e.it].icon)}" onerror="this.remove()">`;
@@ -2552,15 +2588,18 @@ function missedRow({ id, e, been, cat }) {
   const how = e.vs ? 'Win the battle to get it' : KIND_SUB[e.k] || '';
   const map = PINDEX.maps[id].n, here = STATE?.map?.id === id;
   return `<div class="rg-todo"><div class="ic"${e.sp ? ` data-dex="${esc(e.sp)}"` : ''}>${ic}</div><div class="tx"><span class="l">${esc(e.l)}</span>
-    <div class="s">${esc(map)}${been ? '' : ' (not entered yet)'} · ${esc(how)} · ${e.x},${e.y}</div></div>${here ? `<span class="dir">${arrowTo(e)}</span>` : ''}</div>`;
+    <div class="s">${esc(map)}${been ? '' : ' (not entered yet)'} · ${esc(how)} · ${e.x},${e.y}</div></div>${here ? `<span class="dir">${arrowTo(e)}</span>` : ''}
+    ${!gameId() || has('guide') ? `<button class="btn small" data-walk="${esc(loc.name)}" data-reg="${loc.region}" data-what="${esc(guideWord(e))}" data-map="${esc(map)}">Guide</button>` : ''}</div>`;
 }
+// what the walkthrough calls it: "TM36 (Sludge Bomb)", "Lucky Egg", "Kecleon"
+const guideWord = e => e.l.match(/^(?:TM|HM)\d+/)?.[0] || e.l.replace(/ (?:Lv \d+|Egg|×\d+)$/, m => m === ' Egg' && !e.sp ? m : '');
 function missedGroups(rows) {
   const here = curLoc(), by = new Map();
   for (const r of rows) (by.get(r.loc.key) || by.set(r.loc.key, { loc: r.loc, rows: [] }).get(r.loc.key)).rows.push(r);
   const rank = l => l.key === here?.key ? 0 : l.region === here?.region ? 1 : 2;
   return [...by.values()].sort((a, b) => rank(a.loc) - rank(b.loc) || a.loc.region - b.loc.region || a.loc.name.localeCompare(b.loc.name))
     .map(({ loc, rows }) => `<div class="mi-loc"><div class="h"><b>${esc(loc.name)}</b>${loc.key === here?.key ? '<span class="chip on">you are here</span>' : loc.region !== here?.region ? `<span class="chip">${esc(regionName(loc.region))}</span>` : ''}
-      ${!gameId() || has('guide') ? `<button class="btn" data-walk="${esc(loc.name)}" data-reg="${loc.region}" data-hint="${esc(rows[0].e.l.split(' ')[0])}">Guide</button>` : ''}</div>
+      </div>
       ${rows.sort((a, b) => b.been - a.been).map(missedRow).join('')}</div>`).join('');
 }
 function renderMissed() {

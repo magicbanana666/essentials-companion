@@ -16,7 +16,7 @@ module DualScreenProgress
   INDEX_FILE  = DIR + "/progress_index.json"
   STATE_FILE  = DIR + "/progress.json"
   CACHE_FILE  = DIR + "/progress_cache.dat"
-  VERSION     = 3
+  VERSION     = 4
   OLD         = !defined?(GameData)      # Uranium: numbered species and items
   TIMES       = " \303\227"             # " x2" with the real multiplication sign
   BUDGET      = 0.006      # seconds of map reading per frame while indexing
@@ -461,6 +461,11 @@ module DualScreenProgress
     end
     @maps = {}
     @links = connections
+    @connected = {}
+    @links.each_key { |k| @connected[k] = true }
+    @arrive = {}                               # map => { from map => [[x, y], ...] }
+    @rooms = []
+    @rooms_done = false
     @bosses = []
     @queue = @infos.keys.sort
     @total = [@queue.length, 1].max
@@ -485,15 +490,107 @@ module DualScreenProgress
   def add_links(id, ev)
     ev.pages.each do |pg|
       pg.list.each do |c|
-        next if c.code != 201 || c.parameters[0] != 0 || c.parameters[1] == id
+        next if c.code != 201 || c.parameters[0] != 0
+        t = c.parameters[1]
+        a = ((@arrive[t] ||= {})[id] ||= [])
+        a << [c.parameters[2], c.parameters[3]] if !a.include?([c.parameters[2], c.parameters[3]])
+        next if t == id
         l = (@links[id] ||= [])
         l << c.parameters[1] if !l.include?(c.parameters[1])
       end
     end
   end
 
+  # One map can hold several rooms: all Bike Shops of Fire Ash are one map, each with its own door
+  # in another city. Marks what you can only walk to from some of those doors: e["v"] = the maps
+  # they are in. Nothing is marked when the way isn't clear (water, Cut, a puzzle).
+  def mark_rooms(id)
+    m = @maps[id]
+    from = @arrive[id]
+    return if !m || !from || from.keys.length < 2 || @connected[id]
+    list = m["ev"] + m["im"]
+    return if list.empty?
+    map = load_data(sprintf("Data/Map%03d.rxdata", id))
+    return if map.width * map.height > 8000     # that's outdoors, and it would stutter
+    room = rooms(map)
+    w = map.width
+    doors = {}                                 # room number => maps you come from
+    from.each { |src, l| l.each { |x, y| n = room[y * w + x]; (doors[n] ||= []) << src if n && !(doors[n] || []).include?(src) } }
+    # stairs and teleports inside the map itself join two rooms
+    map.events.each_value do |ev|
+      ev.pages.each { |pg| pg.list.each { |c|
+        next if c.code != 201 || c.parameters[0] != 0 || c.parameters[1] != id
+        a = near_room(room, map, ev.x, ev.y); b = room[c.parameters[3] * w + c.parameters[2]]
+        next if !a || !b || a == b
+        all = ((doors[a] || []) + (doors[b] || [])).uniq
+        doors[a] = all; doors[b] = all
+      } }
+    end
+    outside = from.keys.reject { |k| k == id }
+    list.each do |e|
+      n = near_room(room, map, e["x"], e["y"])
+      v = ((n && doors[n]) || []).reject { |k| k == id }
+      e["v"] = v.sort if !v.empty? && v.length < outside.length
+    end
+  end
+
+  # number of the walkable area of every square (nil = wall)
+  def rooms(map)
+    ts = $data_tilesets[map.tileset_id]
+    pass = ts.passages; prio = ts.priorities; data = map.data
+    w = map.width; h = map.height
+    free = Array.new(w * h, false)
+    h.times { |y| w.times { |x|
+      ok = false
+      [2, 1, 0].each { |z|
+        t = data[x, y, z].to_i
+        next if t == 0
+        if pass[t] & 0x0f == 0x0f then ok = false; break end
+        ok = true
+        break if prio[t] == 0
+      }
+      free[y * w + x] = ok
+    } }
+    room = Array.new(w * h)
+    n = 0
+    (w * h).times do |i|
+      next if !free[i] || room[i]
+      n += 1
+      room[i] = n
+      todo = [i]
+      while (j = todo.pop)
+        x = j % w
+        [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w].each { |k|
+          next if k < 0 || k >= w * h || !free[k] || room[k]
+          room[k] = n
+          todo << k
+        }
+      end
+    end
+    room
+  end
+
+  # room of a square or of the squares around it (item balls, people behind a counter)
+  def near_room(room, map, x, y)
+    [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [0, 2], [2, 0], [-2, 0]].each do |dx, dy|
+      a = x + dx; b = y + dy
+      next if a < 0 || b < 0 || a >= map.width || b >= map.height
+      n = room[b * map.width + a]
+      return n if n
+    end
+    nil
+  end
+
   def build_step
     t0 = Time.now
+    while @queue.empty? && (id = @rooms.shift)
+      begin
+        mark_rooms(id)
+      rescue Exception => e
+        raise e if e.is_a?(SystemExit) || e.class.name == "Reset"
+      end
+      return if Time.now - t0 > BUDGET && !@rooms.empty?
+    end
     while (id = @queue.shift)
       begin
         map = load_data(sprintf("Data/Map%03d.rxdata", id))
@@ -511,7 +608,9 @@ module DualScreenProgress
       end
       break if Time.now - t0 > BUDGET
     end
-    if @queue.empty?
+    @rooms = @maps.keys.sort if @queue.empty? && @rooms.empty? && !@rooms_done
+    @rooms_done = true if @queue.empty?
+    if @queue.empty? && @rooms.empty?
       @built = true
       File.open(CACHE_FILE, "wb") { |f| Marshal.dump([cache_key, @maps, @links, @bosses], f) } rescue nil
       write_index

@@ -138,6 +138,7 @@ A local signing key (`app/companion.keystore`, git-ignored) is generated on the 
 * `tools/uranium_install.py` – unpacks `Uranium.rgssad` (RGSSAD v1) and injects the Uranium plugin.
 * `tools/test_plugins.rb`, `tools/test_pc_evo.rb`, `tools/test_widescreen.rb`, `tools/test_progress.rb`, `tools/test_battle.rb`, `tools/test_field.rb`, `tools/test_track.rb` – stub tests for the Fire Ash and shared plugins outside the game. Run with JRuby or MRI (`java -jar jruby.jar tools/test_plugins.rb`).
 * `tools/test_if_plugin.rb` – stub test for the Infinite Fusion plugin (exports, a fused Pokémon, battle, commands).
+* `tools/test_rooms.rb` – the check which door leads to an item, for maps that hold several shops or houses.
 * `tools/test_track_old.rb` – `DualScreenTrack.rb` against the old API. Uranium's files have to work on Ruby 1.8: JRuby 1.7 can do that (`java -jar jruby-complete-1.7.27.jar --1.8 tools/test_track_old.rb`).
 * `tools/test_items.rb` - stub test for `DualScreenItems.rb`; add `uranium` to run it against the old API.
 * `tools/test_spritefix.rb` - stub test for `DualScreenSpriteFix.rb`.
