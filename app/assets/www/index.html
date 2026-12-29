@@ -361,6 +361,20 @@ const steadySize = (() => {
   .settings label { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line);
     border-radius: var(--radius); padding: 12px; margin-bottom: 8px; }
   .settings input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
+  /* Settings > 3D: name on the left, value on the right */
+  .setpages { display: flex; gap: 6px; margin-bottom: 8px; }
+  .setpages .btn { flex: 1; padding: 9px 4px; }
+  .set3d { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 12px; margin-bottom: 8px; }
+  .set3d.dim { opacity: .5; }
+  .opt3d { display: flex; align-items: center; gap: 8px; min-height: 54px; }
+  .opt3d + .opt3d { border-top: 1px solid var(--line); }
+  .opt3d .n { flex: 1; min-width: 0; }
+  .opt3d .n b { display: block; }
+  .opt3d .n small { color: var(--muted); }
+  .opt3d .v { min-width: 58px; text-align: center; font-weight: 700; }
+  .opt3d .btn { min-width: 46px; min-height: 40px; }
+  .opt3d .btn:disabled { opacity: .35; }
+  .opt3d .btn.sw { min-width: 76px; }
   .path { font-family: monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
 
   /* Evolution */
@@ -475,7 +489,7 @@ const steadySize = (() => {
   .mon .nm, .pk .nm { letter-spacing: .01em; }
 
   /* In-game style windows: navy box, light double frame */
-  .mon, .pk, .card, .detail, .foe, .breg, .boxcard, .it, .gtr, .gres, .gwild, .gmart, details.ggen, .settings label, .popt {
+  .mon, .pk, .card, .detail, .foe, .breg, .boxcard, .it, .gtr, .gres, .gwild, .gmart, details.ggen, .settings label, .set3d, .popt {
     background: linear-gradient(180deg, #22304f, #1a2440); border: 2px solid #4d6597; border-radius: 12px;
     box-shadow: inset 0 0 0 2px #121a2e, 0 3px 0 rgba(0,0,0,.35); }
   .pk.sel, .popt.cur, .breg.cur { border-color: var(--accent); }
@@ -603,7 +617,7 @@ const steadySize = (() => {
   body.classic.pix .gp, body.classic.pix .gsnip, body.classic input, body.classic select { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 
   /* windows */
-  body.classic :is(.mon, .card, .detail, .foe, .breg, .boxcard, .it, .gtr, .gres, .gwild, .gmart, details.ggen, .settings label, .popt,
+  body.classic :is(.mon, .card, .detail, .foe, .breg, .boxcard, .it, .gtr, .gres, .gwild, .gmart, details.ggen, .settings label, .set3d, .popt,
     .gsec, .rg-here, .rg-loc, .mi-loc, .rg-al, .ghead) {
     background: var(--winfill); border: 2px solid var(--ink); border-radius: 9px; box-shadow: var(--win); color: var(--text); }
   body.classic :is(.mon, .it, .popt, .gtr) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d3d7df, 0 2px 0 rgba(0,0,0,.22); }
@@ -740,7 +754,7 @@ const steadySize = (() => {
   body.classic.pix .mv .bot { font-size: 14px; }
   body.classic.pix .tp { font-family: system-ui, sans-serif; }
   body.classic.pix main .chip, body.classic.pix .overlay .chip { font-family: var(--pix); font-size: 15px; line-height: 1.05; }
-  body.classic.pix .toggle, body.classic.pix .settings label { font-size: 17px; }
+  body.classic.pix .toggle, body.classic.pix .settings label, body.classic.pix .opt3d { font-size: 17px; }
   body.classic.pix :is(.gtr .team div, .rg-todo .tx .team, .gwild .m, .gtr .team small) { font-size: 15px; }
   body.classic.pix .ghead .gsub, body.classic.pix .gwild .lbl, body.classic.pix .gmart .h { font-size: 14px; }
   /* Home tab, MORE menu, glance UX   * Home (party rows, trainer card, shortcuts), the "▦" MORE grid menu,
@@ -3035,9 +3049,79 @@ function renderCheats() {
   el.querySelectorAll('[data-noclip]').forEach(b => b.onclick = () => send({ op: 'noclip', on: b.dataset.noclip === '1' }));
 }
 
+/* Settings > 3D (Fire Ash with the 3D mod): camera and light of the 3D world.
+ * DualScreen/h3d.json is written by the mod: the values, their range and the normal
+ * values. Changes go through cmd.json, op "h3d". */
+let H3D = null, h3dWant = {}, h3dSend = {}, h3dTimer = null, h3dAt = 0, setPage = 'general';
+const H3D_ROWS = [
+  ['enabled', 'Voxel 3D', 'Off = the game as it was'],
+  ['angle', '3D angle', 'How far the camera looks down', '°'],
+  ['zoom', '3D zoom', 'Higher = closer', '%'],
+  ['blur', '3D blur', 'Soft focus far away and close by', '%'],
+  null,
+  ['shadows', 'Shadows', 'Of people, houses and trees'],
+  ['mirror', 'Reflections', 'Shore, trees and houses in the water'],
+  ['lights', 'Day and night light', 'Sunset, moonlight, lit windows and lamps']
+];
+const h3dVal = k => k in h3dWant ? h3dWant[k] : H3D[k];
+async function pollH3D() {
+  try {
+    // a file from before the last start of the game: that game runs without the 3D mod now
+    const N = window.Native, boot = N?.mtime ? N.mtime('DualScreen/boot.txt') : 0;
+    if (boot && N.mtime('DualScreen/h3d.json') < boot - 120000) throw new Error('old');
+    const d = await getJSONIfChanged('DualScreen/h3d.json');
+    if (d && d.t !== H3D?.t) {
+      if (!d.ranges) throw new Error('old');
+      H3D = d;
+      for (const k in h3dWant) if (d[k] === h3dWant[k]) delete h3dWant[k];
+      if (view === 'set') renderSettings();
+      if (view === 'home') render();
+    }
+  } catch (e) { delete seenMtime['DualScreen/h3d.json']; if (H3D) { H3D = null; h3dWant = {}; if (view === 'set') renderSettings(); } }
+  // the game never answered (closed, or a save was loaded): show what it really uses
+  if (H3D && Object.keys(h3dWant).length && Date.now() - h3dAt > 60000) { h3dWant = {}; if (view === 'set') renderSettings(); }
+  setTimeout(pollH3D, document.hidden ? 4000 : Object.keys(h3dWant).length ? 400 : 1500);
+}
+// quick taps go out together
+function h3dSet(k, v) {
+  h3dWant[k] = h3dSend[k] = v; h3dAt = Date.now();
+  if (view === 'set') renderSettings();
+  clearTimeout(h3dTimer);
+  h3dTimer = setTimeout(() => { const set = h3dSend; h3dSend = {}; send({ op: 'h3d', set }, 'Sent – applies when you stand still on the map…'); }, 350);
+}
+function settings3dHtml() {
+  const row = r => {
+    const [k, n, note, unit] = r, v = h3dVal(k), broken = (H3D.broken || []).includes(k);
+    const left = `<div class="n"><b>${n}</b><small>${broken ? 'Stopped after an error, back at the next start of the game' : note}</small></div>`;
+    if (!H3D.ranges[k]) return `<div class="opt3d">${left}<button class="btn sw${v ? ' primary' : ''}" data-h3="${k}">${v ? 'On' : 'Off'}</button></div>`;
+    const [lo, hi, st] = H3D.ranges[k];
+    return `<div class="opt3d">${left}<button class="btn" data-h3="${k}" data-by="${-st}" ${v <= lo ? 'disabled' : ''}>◀</button>
+      <span class="v">${k === 'blur' && !v ? 'Off' : v + unit}</span><button class="btn" data-h3="${k}" data-by="${st}" ${v >= hi ? 'disabled' : ''}>▶</button></div>`;
+  };
+  const cut = H3D_ROWS.indexOf(null), on = h3dVal('enabled');
+  const same = Object.keys(H3D.defaults).every(k => h3dVal(k) === H3D.defaults[k]);
+  return `<div class="set3d">${row(H3D_ROWS[0])}</div>
+    <div class="set3d${on ? '' : ' dim'}">${H3D_ROWS.slice(1, cut).map(row).join('')}</div>
+    <div class="set3d${on ? '' : ' dim'}">${H3D_ROWS.slice(cut + 1).map(row).join('')}</div>
+    <button class="btn" data-h3="reset" ${same ? 'disabled' : ''}>Back to normal</button>
+    <div class="sub2" style="margin-top:8px">You see a change as soon as you stand still on the map. Battles stay as they are in the game.</div>`;
+}
+function bindSettings3d(el) {
+  el.querySelectorAll('[data-h3]').forEach(b => b.onclick = () => {
+    const k = b.dataset.h3;
+    if (k === 'reset') { for (const n in H3D.defaults) if (h3dVal(n) !== H3D.defaults[n]) h3dSet(n, H3D.defaults[n]); return; }
+    if (!('by' in b.dataset)) return h3dSet(k, !h3dVal(k));
+    const [lo, hi] = H3D.ranges[k];
+    h3dSet(k, Math.max(lo, Math.min(hi, h3dVal(k) + Number(b.dataset.by))));
+  });
+}
+
 /* Settings */
 function renderSettings() {
   const el = document.getElementById('v-set');
+  const pages = H3D ? `<div class="setpages">${[['general', 'General'], ['3d', '3D']].map(([p, t]) => `<button class="btn${(setPage === '3d') === (p === '3d') ? ' primary' : ''}" data-setpage="${p}">${t}</button>`).join('')}</div>` : '';
+  const bindPages = () => el.querySelectorAll('[data-setpage]').forEach(b => b.onclick = () => { setPage = b.dataset.setpage; renderSettings(); el.scrollTop = 0; });
+  if (H3D && setPage === '3d') { el.innerHTML = pages + settings3dHtml(); bindPages(); bindSettings3d(el); return; }
   const dir = window.Native ? Native.getGameDir() : '?';
   const access = window.Native ? Native.hasStorageAccess() : true;
   const games = window.Native ? Native.listJoiPlayGames().split('\n').filter(Boolean) : [];
@@ -3057,7 +3141,7 @@ function renderSettings() {
     ${single ? `<label style="display:block"><b>Panel width</b><div>
       ${[40, 45, 50, 60, 100].map(p => `<button class="btn${pw === p ? ' primary' : ''}" style="margin:6px 6px 0 0" data-pw="${p}">${p}%</button>`).join('')}</div></label>
     <label><input type="checkbox" id="selhold" ${selHold ? 'checked' : ''}> Hold SELECT on the controller to open/close the panel</label>` : ''}`;
-  el.innerHTML = `<div class="appver">Essentials Companion ${window.Native && Native.getAppVersion ? 'v' + esc(Native.getAppVersion()) : ''}</div>
+  el.innerHTML = pages + `<div class="appver">Essentials Companion ${window.Native && Native.getAppVersion ? 'v' + esc(Native.getAppVersion()) : ''}</div>
     ${trackSettingsHtml()}
     <label><input type="checkbox" id="spoil" ${spoilers ? 'checked' : ''}> Also show Pokémon you haven't seen yet</label>
     <label><input type="checkbox" id="fpsslow" ${fpsSlowOnly ? 'checked' : ''}> Show the FPS only when the game runs slow</label>
@@ -3074,6 +3158,7 @@ function renderSettings() {
       editor.json: ${EDITOR ? 'loaded (' + EDITOR.species.length + ' species, ' + EDITOR.moves.length + ' moves, ' + EDITOR.items.length + ' items)' : 'not found yet'}<br>
       state.json: ${STATE ? 'live' : 'not found yet'}</div></label>${has('field') ? fieldSettingsHtml() : ''}
 `;
+  bindPages();
   el.querySelectorAll('[data-uisize]').forEach(b => b.onclick = ev => { ev.preventDefault(); steadySize.size(+b.dataset.uisize); renderSettings(); });
   el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { Native.setScreenMode(b.dataset.mode); renderSettings(); });
   el.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { Native.setPanelWidth(+b.dataset.pw); renderSettings(); });
@@ -3084,7 +3169,7 @@ function renderSettings() {
   bindTrackSettings(el);
   const reset = () => {
     for (const k in seenMtime) delete seenMtime[k];   // else unchanged files would never load again
-    STATIC = STATE = EDITOR = PC = PROG = PINDEX = FIELD = HUNT = NUZ = PERF = DEX = null;
+    STATIC = STATE = EDITOR = PC = PROG = PINDEX = FIELD = HUNT = NUZ = PERF = DEX = H3D = null; h3dWant = {}; setPage = 'general';
     lastT = lastStaticGen = lastEditorGen = lastPcT = lastProgT = lastPIndexGen = lastFieldT = lastHuntT = lastNuzT = lastPerfT = 0;
     dexFor = ''; lastFeatureKey = ''; lastSetKey = ''; render();
   };
@@ -3197,6 +3282,7 @@ const SC_ACTIONS = [
   { id: 'pc_items', ico: '📦', label: 'Item storage', feat: 'field', ow: true, run: () => send({ op: 'pc_items' }, 'Opening item storage…') },
   { id: 'enc', ico: '🌿', label: () => FIELD?.enc_off ? 'Wilds: off' : 'Wilds: on', feat: 'field', ok: encReady, ow: true, run: () => encToggle() },
   { id: 'catch', ico: '🔴', label: () => FIELD?.catch_all ? 'Catch: 100%' : 'Catch: normal', feat: 'field', ok: catchReady, ow: true, run: () => catchToggle(!FIELD.catch_all) },
+  { id: 'h3d', ico: '🧊', label: () => h3dVal('enabled') ? '3D: on' : '3D: off', ok: () => !!H3D, ow: true, run: () => h3dSet('enabled', !h3dVal('enabled')) },
   { id: 'wildpin', ico: '📌', label: 'Wild pin', feat: 'route', run: () => setView('route') }
 ];
 const SC_DEFAULT = ['heal', 'repel', 'enc', 'speed', 'pc_open', 'v:boss', 'v:cheats', 'v:dex'];
@@ -4488,7 +4574,7 @@ setInterval(() => {
   document.body.classList.remove('f2');
   document.querySelectorAll('.view.active, .overlay, #fsheet').forEach(v => v.classList.toggle('f2'));
 }, 400);
-poll(); pollStatic(); pollPerf(); pollResult(); pollProgress();
+poll(); pollStatic(); pollPerf(); pollResult(); pollProgress(); pollH3D();
 </script>
 </body>
 </html>
