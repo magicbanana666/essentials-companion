@@ -42,6 +42,7 @@ import java.io.File;
  */
 public class GameWatcherService extends AccessibilityService {
     static final String RUNTIME_PKG = "cyou.joiplay.runtime.rpgmaker";
+    static final String FIREASH3D_PKG = "be.vanhulle.fireash3d";
     static final long ALIVE_FRESH_MS = 4_000;
     static final long WAIT_FOR_GAME_MS = 90_000;
     static final long HIDE_DELAY_MS = 1_500;
@@ -163,7 +164,7 @@ public class GameWatcherService extends AccessibilityService {
         String pkg = pkgCs.toString();
         if (ignored(pkg, event.getClassName())) return;
 
-        if (RUNTIME_PKG.equals(pkg)) {
+        if (RUNTIME_PKG.equals(pkg) || FIREASH3D_PKG.equals(pkg)) {
             if (!gameOnTop) { gameOnTop = true; gameOnTopSince = System.currentTimeMillis(); }
             handler.removeCallbacks(hideCheck);
             startPolling();
